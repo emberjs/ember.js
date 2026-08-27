@@ -38,6 +38,20 @@ export type Operand3 = number;
 
 export type Syscall = (vm: VM, opcode: RuntimeOp) => void;
 
+export interface SyscallHandler<Name extends VmOp = VmOp> {
+  readonly type: Name;
+  readonly evaluate: Syscall;
+}
+
+/**
+ * Wraps a syscall handler with its opcode number. Nothing is registered here.
+ * The encoder registers the handler when a template pushes it, so an opcode
+ * that no template uses is dropped by the bundler.
+ */
+export function syscall<Name extends VmOp>(type: Name, evaluate: Syscall): SyscallHandler<Name> {
+  return { type, evaluate };
+}
+
 export type DebugState = {
   opcode: {
     type: VmMachineOp | VmOp;
@@ -54,7 +68,7 @@ export class AppendOpcodes {
   // This code is intentionally putting unsafe `null`s into the array that it
   // will intentionally overwrite before anyone can see them.
   // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-  private evaluateOpcode: Syscall[] = new Array(VM_SYSCALL_SIZE).fill(null);
+  private evaluateOpcode: Array<Syscall | null> = new Array(VM_SYSCALL_SIZE).fill(null);
 
   declare debugBefore?: (vm: DebugVmSnapshot, opcode: RuntimeOp) => DebugState;
   declare debugAfter?: (debug: DebugVmSnapshot, pre: DebugState) => void;
@@ -159,8 +173,14 @@ export class AppendOpcodes {
     }
   }
 
-  add<Name extends VmOp>(name: Name, evaluate: Syscall): void {
-    this.evaluateOpcode[name as number] = evaluate;
+  /**
+   * Registers a handler the first time an encoder pushes its opcode. Later
+   * calls for the same opcode are no-ops, so import order does not matter.
+   */
+  register(handler: SyscallHandler): void {
+    if (this.evaluateOpcode[handler.type] === null) {
+      this.evaluateOpcode[handler.type] = handler.evaluate;
+    }
   }
 
   evaluate(vm: VM, opcode: RuntimeOp, type: number) {
