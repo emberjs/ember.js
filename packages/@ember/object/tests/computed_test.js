@@ -1,5 +1,4 @@
 import { notifyPropertyChange } from '@ember/-internals/metal';
-import { alias, oneWay as reads } from '@ember/object/computed';
 import { isArray, A as emberA } from '@ember/array';
 import EmberObject, { defineProperty, get, set, computed, observer } from '@ember/object';
 import { moduleFor, AbstractTestCase, expectDeprecation, testUnless } from 'internal-test-helpers';
@@ -204,63 +203,6 @@ moduleFor(
       );
     }
 
-    [`${testUnless(DEPRECATIONS.DEPRECATE_COMPUTED_MACROS.isRemoved)} @test can iterate over a list of computed properties for a class`](
-      assert
-    ) {
-      expectDeprecation(
-        /from `@ember\/object\/computed` is deprecated/,
-        DEPRECATIONS.DEPRECATE_COMPUTED_MACROS.isEnabled
-      );
-
-      let MyClass = EmberObject.extend({
-        foo: computed(function () {}),
-
-        fooDidChange: observer('foo', function () {}),
-
-        bar: computed(function () {}),
-
-        qux: alias('foo'),
-      });
-
-      let SubClass = MyClass.extend({
-        baz: computed(function () {}),
-      });
-
-      SubClass.reopen({
-        bat: computed(function () {}).meta({ iAmBat: true }),
-      });
-
-      let list = [];
-
-      MyClass.eachComputedProperty(function (name) {
-        list.push(name);
-      });
-
-      assert.deepEqual(
-        list.sort(),
-        ['bar', 'foo', 'qux'],
-        'watched and unwatched computed properties are iterated'
-      );
-
-      list = [];
-
-      SubClass.eachComputedProperty(function (name, meta) {
-        list.push(name);
-
-        if (name === 'bat') {
-          assert.deepEqual(meta, { iAmBat: true });
-        } else {
-          assert.deepEqual(meta, {});
-        }
-      });
-
-      assert.deepEqual(
-        list.sort(),
-        ['bar', 'bat', 'baz', 'foo', 'qux'],
-        'all inherited properties are included'
-      );
-    }
-
     ['@test list of properties updates when an additional property is added (such cache busting)'](
       assert
     ) {
@@ -361,29 +303,6 @@ moduleFor(
 
       assert.strictEqual(get(SubClass.create(), 'foo'), 'FOO', 'super value is fetched');
       assert.strictEqual(macroCalls, 1, "the macro's getter is used");
-    }
-
-    [`${testUnless(DEPRECATIONS.DEPRECATE_COMPUTED_MACROS.isRemoved)} @test observing prop installed with computed macro reads and overriding it in create() works`](
-      assert
-    ) {
-      expectDeprecation(
-        /from `@ember\/object\/computed` is deprecated/,
-        DEPRECATIONS.DEPRECATE_COMPUTED_MACROS.isEnabled
-      );
-
-      let Obj = EmberObject.extend({
-        name: reads('model.name'),
-        nameDidChange: observer('name', function () {}),
-      });
-
-      let obj1 = Obj.create({ name: '1' });
-      let obj2 = Obj.create({ name: '2' });
-
-      assert.equal(obj1.get('name'), '1');
-      assert.equal(obj2.get('name'), '2');
-
-      obj1.destroy();
-      obj2.destroy();
     }
 
     ['@test native getters and setters work'](assert) {
@@ -526,40 +445,6 @@ moduleFor(
 
       set(options.objectAt(0), 'value', 'bar');
       assert.deepEqual(n.normalized, ['bar']);
-    }
-
-    [`${testUnless(DEPRECATIONS.DEPRECATE_COMPUTED_MACROS.isRemoved)} @test lazy computation cannot cause infinite cycles`](
-      assert
-    ) {
-      expectDeprecation(
-        /from `@ember\/object\/computed` is deprecated/,
-        DEPRECATIONS.DEPRECATE_COMPUTED_MACROS.isEnabled
-      );
-
-      // This is based off a real world bug found in ember-cp-validations:
-      // https://github.com/offirgolan/ember-cp-validations/issues/659
-      let CycleObject = class extends EmberObject {
-        @computed
-        get foo() {
-          return class extends EmberObject {
-            parent = this;
-            @alias('parent.foo')
-            alias;
-          }.create();
-        }
-
-        @computed('foo.alias')
-        get bar() {
-          return true;
-        }
-      };
-
-      let obj = CycleObject.create();
-
-      obj.bar;
-      obj.foo;
-
-      assert.ok(true);
     }
 
     ['@test computeds can have cycles'](assert) {

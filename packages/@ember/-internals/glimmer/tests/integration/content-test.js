@@ -15,7 +15,6 @@ import { DEPRECATIONS } from '@ember/-internals/deprecations';
 import { set, computed } from '@ember/object';
 import { getDebugFunction, setDebugFunction } from '@ember/debug';
 import EmberObject from '@ember/object';
-import { readOnly } from '@ember/object/computed';
 import ObjectProxy from '@ember/object/proxy';
 import { constructStyleDeprecationMessage } from '@ember/-internals/views';
 import { precompileTemplate } from '@ember/template-compilation';
@@ -635,55 +634,6 @@ class DynamicContentTest extends RenderingTestCase {
     nullObject['message'] = 'hello';
 
     runTask(() => set(this.context, 'nullObject', nullObject));
-
-    this.assertContent('hello');
-    this.assertInvariants();
-  }
-
-  [`${testUnless(DEPRECATIONS.DEPRECATE_COMPUTED_MACROS.isRemoved)} @test it can render a readOnly property of a path`]() {
-    expectDeprecation(
-      /from `@ember\/object\/computed` is deprecated/,
-      DEPRECATIONS.DEPRECATE_COMPUTED_MACROS.isEnabled
-    );
-
-    let Messenger = class extends EmberObject {
-      @readOnly('a.b.c')
-      message;
-    };
-
-    let messenger = Messenger.create({
-      a: {
-        b: {
-          c: 'hello',
-        },
-      },
-    });
-
-    this.renderPath('this.messenger.message', { messenger });
-
-    this.assertContent('hello');
-
-    this.assertStableRerender();
-
-    runTask(() => set(messenger, 'a.b.c', 'hi'));
-
-    this.assertContent('hi');
-    this.assertInvariants();
-
-    runTask(() =>
-      set(this.context, 'messenger.a.b', {
-        c: 'goodbye',
-      })
-    );
-
-    this.assertContent('goodbye');
-    this.assertInvariants();
-
-    runTask(() =>
-      set(this.context, 'messenger', {
-        message: 'hello',
-      })
-    );
 
     this.assertContent('hello');
     this.assertInvariants();

@@ -1,12 +1,10 @@
 import ArrayProxy from '@ember/array/proxy';
-import EmberObject, { computed, observer } from '@ember/object';
-import { oneWay as reads } from '@ember/object/computed';
+import { computed } from '@ember/object';
 import { A as a } from '@ember/array';
 import {
   moduleFor,
   AbstractTestCase,
   runTask,
-  runLoopSettled,
   expectDeprecation,
   testUnless,
 } from 'internal-test-helpers';
@@ -172,67 +170,6 @@ moduleFor(
 
       assert.equal(obj.length, 1, 'length was updated');
       assert.deepEqual(obj.content, ['foo'], 'content length was truncated');
-    }
-
-    async [`${testUnless(REMOVED || DEPRECATIONS.DEPRECATE_ARRAY_PROXY.isRemoved)} @test array proxy + aliasedProperty complex test`](
-      assert
-    ) {
-      expectDeprecation(
-        /from `@ember\/object\/computed` is deprecated/,
-        DEPRECATIONS.DEPRECATE_COMPUTED_MACROS.isEnabled
-      );
-
-      let aCalled, bCalled, cCalled, dCalled, eCalled;
-
-      aCalled = bCalled = cCalled = dCalled = eCalled = 0;
-
-      let obj = EmberObject.extend({
-        colors: reads('model'),
-        length: reads('colors.length'),
-
-        a: observer('length', () => aCalled++),
-        b: observer('colors.length', () => bCalled++),
-        c: observer('colors.content.length', () => cCalled++),
-        d: observer('colors.[]', () => dCalled++),
-        e: observer('colors.content.[]', () => eCalled++),
-      }).create();
-
-      // bootstrap aliases
-      obj.length;
-
-      obj.set(
-        'model',
-        ArrayProxy.create({
-          content: a(['red', 'yellow', 'blue']),
-        })
-      );
-
-      await runLoopSettled();
-
-      assert.equal(obj.get('colors.content.length'), 3);
-      assert.equal(obj.get('colors.length'), 3);
-      assert.equal(obj.get('length'), 3);
-
-      assert.equal(aCalled, 1, 'expected observer `length` to be called ONCE');
-      assert.equal(bCalled, 1, 'expected observer `colors.length` to be called ONCE');
-      assert.equal(cCalled, 1, 'expected observer `colors.content.length` to be called ONCE');
-      assert.equal(dCalled, 1, 'expected observer `colors.[]` to be called ONCE');
-      assert.equal(eCalled, 1, 'expected observer `colors.content.[]` to be called ONCE');
-
-      obj.get('colors').pushObjects(['green', 'red']);
-      await runLoopSettled();
-
-      assert.equal(obj.get('colors.content.length'), 5);
-      assert.equal(obj.get('colors.length'), 5);
-      assert.equal(obj.get('length'), 5);
-
-      assert.equal(aCalled, 2, 'expected observer `length` to be called TWICE');
-      assert.equal(bCalled, 2, 'expected observer `colors.length` to be called TWICE');
-      assert.equal(cCalled, 2, 'expected observer `colors.content.length` to be called TWICE');
-      assert.equal(dCalled, 2, 'expected observer `colors.[]` to be called TWICE');
-      assert.equal(eCalled, 2, 'expected observer `colors.content.[]` to be called TWICE');
-
-      obj.destroy();
     }
 
     async [`${testUnless(REMOVED)} @test array proxy length is reactive when accessed normally`](
