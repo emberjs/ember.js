@@ -1,0 +1,31 @@
+{
+  "name": "gxt-native-fixture-addon",
+  "version": "1.0.0",
+  "description": "A v2 addon for the checks of the gxt-native package guide: macros that read configuration and versions, a CommonJS peer, and an addon in its own node_modules.",
+  "private": true,
+  "keywords": [
+    "ember-addon"
+  ],
+  "exports": {
+    ".": "./addon/index.js"
+  },
+  "files": [
+    "addon"
+  ],
+  "dependencies": {
+    "@embroider/macros": "^1.16.0",
+    "gxt-native-fixture-inner-addon": "1.0.0",
+    "p-retry": "6.2.1"
+  },
+  "bundleDependencies": [
+    "gxt-native-fixture-inner-addon"
+  ],
+  "peerDependencies": {
+    "ember-source": ">= 4.0.0",
+    "fast-deep-equal": "^3.1.3"
+  },
+  "ember-addon": {
+    "version": 2,
+    "type": "addon"
+  }
+}

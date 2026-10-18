@@ -1,0 +1,4 @@
+{
+  "greeting": "Hallo, {name}!",
+  "items": "{count, plural, =0 {Keine Einträge} one {# Eintrag} other {# Einträge}}"
+}

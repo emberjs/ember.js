@@ -1,0 +1,57 @@
+// @ts-check
+import { defineConfig } from 'vite';
+import { babel } from '@rollup/plugin-babel';
+import { buildMacros } from '@embroider/macros/babel';
+import { appEmberSatisfiesMacro, emberAddons, emberGxtNative } from 'ember-source/vite';
+
+// The v2 addons the app depends on: the ones the tests use, among others.
+// Their code may call the build-time macros of @embroider/macros.
+const ADDONS = emberAddons();
+
+// The Babel plugins that evaluate those macros (`macroCondition`,
+// `isDevelopingApp`, `dependencySatisfies`, …), as a Babel preset: Babel asks
+// for them when it compiles the first file. By then NODE_ENV says whether
+// the build is for development, which is what the macros go by.
+/** @type {ReturnType<typeof buildMacros>['babelMacros'] | undefined} */
+let macros;
+const macroPlugins = () => ({
+  // `appEmberSatisfiesMacro` first: it answers the macro that asks for the
+  // app's Ember version, which @embroider/macros cannot read from a package
+  // that is not named `ember-source`.
+  plugins: [appEmberSatisfiesMacro, ...(macros ??= buildMacros().babelMacros)],
+});
+
+export default defineConfig({
+  plugins: [
+    // Resolves Ember into the package, compiles .gjs / .gts files, and turns
+    // off Vite's own transform of TypeScript: Babel (below) compiles the
+    // app's .js and .ts files.
+    emberGxtNative(),
+    // The app's own files: TypeScript syntax and decorators (`@tracked`,
+    // `@service`) in .js / .ts, and the macros in those and in compiled
+    // .gjs / .gts files.
+    babel({
+      babelHelpers: 'bundled',
+      extensions: ['.js', '.ts', '.gjs', '.gts'],
+      include: ['app/**', 'tests/**'],
+      configFile: false,
+      babelrc: false,
+      plugins: [
+        [
+          '@babel/plugin-transform-typescript',
+          { allowDeclareFields: true, onlyRemoveTypeImports: true },
+        ],
+        ['module:decorator-transforms', { runtime: { import: 'decorator-transforms/runtime' } }],
+      ],
+      presets: [macroPlugins],
+    }),
+    // The macros in the addons, and in the runtime of @embroider/macros.
+    babel({
+      babelHelpers: 'bundled',
+      include: [...ADDONS, '@embroider/macros'].map((name) => new RegExp(`/node_modules/${name}/`)),
+      configFile: false,
+      babelrc: false,
+      presets: [macroPlugins],
+    }),
+  ],
+});

@@ -1,0 +1,9 @@
+{
+  "_comment": "Size budget of the modern apps built from the gxt-native dist (smoke-tests/modern-app: strict, mount, lists), checked by scripts/bundle-modern-app-gate.mjs --budgets in the modern-app job of .github/workflows/gxt-native.yml. `brotli` records the boot JS of each app in brotli bytes (Ember, @lifeart/gxt and the app's code), as that job prints it. The job fails when an app is larger than its recorded size by more than `headroomPercent`: 0.5 % is about 350 to 380 B brotli here, so a change that adds a few hundred raw bytes passes and one that adds about a kilobyte of code does not. To accept a new size, copy the line `to record these sizes` that the job prints into `brotli` (the failure message names the one value that is over). Lower a value when an app shrinks, so that the headroom stays what it says.",
+  "headroomPercent": 0.5,
+  "brotli": {
+    "gxt-native-dist": 76030,
+    "gxt-native-dist-mount": 67286,
+    "gxt-native-dist-lists": 73313
+  }
+}
