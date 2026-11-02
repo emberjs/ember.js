@@ -545,6 +545,7 @@ export function renderComponent(
       isInteractive: env?.isInteractive ?? true,
       hasDOM: env && 'hasDOM' in env ? Boolean(env?.['hasDOM']) : true,
     });
+    associateDestroyableChild(owner, renderer);
     RENDERER_CACHE.set(owner, renderer);
   }
 
@@ -592,11 +593,6 @@ export function renderComponent(
 
   let root = renderer.render(component, { into: renderTarget, args });
   let innerResult = root.result;
-
-  // Destroying the root (rather than only its inner result) also removes it
-  // from the renderer, so nothing keeps it -- or `into` -- alive afterwards.
-  associateDestroyableChild(owner, root);
-
   let result: RenderResult = {
     destroy() {
       destroy(root);
