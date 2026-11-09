@@ -1,10 +1,15 @@
 import {
   moduleFor,
   RenderingTestCase,
+  runTask,
   strip,
   expectClassicComponentDeprecation,
 } from 'internal-test-helpers';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
+import { set } from '@ember/object';
+import { precompileTemplate } from '@ember/template-compilation';
+import { setComponentTemplate } from '@glimmer/manager';
+import { Component } from '../../utils/helpers';
 import { ClassicRenderingTestCase } from '../../utils/classic-rendering-test-case';
 
 moduleFor(
@@ -29,24 +34,101 @@ if (!DEPRECATIONS.DEPRECATE_EMBER_COMPONENT.isRemoved) {
   moduleFor(
     '{{-with-dynamic-var}} (classic root)',
     class extends ClassicRenderingTestCase {
-      ['@test does not allow setting values other than outletState']() {
+      ['@test allows setting/getting any variable']() {
         expectClassicComponentDeprecation();
 
-        expectAssertion(() => {
-          this.render(strip`
+        this.render(strip`
           {{#-with-dynamic-vars foo="bar"}}
             {{-get-dynamic-var 'foo'}}
           {{/-with-dynamic-vars}}
         `);
-        }, /Using `-with-dynamic-scope` is only supported for `outletState` \(you used `foo`\)./);
+
+        this.assertText('bar');
       }
 
-      ['@test does not allow getting values other than outletState']() {
+      ['@test an unset variable is undefined']() {
         expectClassicComponentDeprecation();
 
-        expectAssertion(() => {
-          this.render(`{{-get-dynamic-var 'foo'}}`);
-        }, /Using `-get-dynamic-scope` is only supported for `outletState` \(you used `foo`\)./);
+        this.render(`[{{-get-dynamic-var 'foo'}}]`);
+
+        this.assertText('[]');
+      }
+
+      ['@test an inner block shadows a variable until the block ends']() {
+        expectClassicComponentDeprecation();
+
+        this.render(strip`
+          {{#-with-dynamic-vars foo="outer"}}
+            {{#-with-dynamic-vars foo="inner"}}
+              {{-get-dynamic-var 'foo'}}
+            {{/-with-dynamic-vars}}
+            -{{-get-dynamic-var 'foo'}}
+          {{/-with-dynamic-vars}}
+        `);
+
+        this.assertText('inner-outer');
+      }
+
+      ['@test a variable is visible inside a curly component, and its own variables stay inside']() {
+        expectClassicComponentDeprecation();
+
+        this.owner.register(
+          'component:x-reader',
+          setComponentTemplate(
+            precompileTemplate(
+              `{{-get-dynamic-var 'foo'}}{{#-with-dynamic-vars foo="from-component"}}:{{-get-dynamic-var 'foo'}}{{/-with-dynamic-vars}}`
+            ),
+            class extends Component {}
+          )
+        );
+
+        this.render(strip`
+          {{#-with-dynamic-vars foo="from-caller"}}
+            <XReader />
+            :{{-get-dynamic-var 'foo'}}
+          {{/-with-dynamic-vars}}
+        `);
+
+        this.assertText('from-caller:from-component:from-caller');
+      }
+
+      ['@test names of DynamicScope members are plain variables']() {
+        expectClassicComponentDeprecation();
+
+        this.owner.register(
+          'component:x-child',
+          setComponentTemplate(precompileTemplate('child component'), class extends Component {})
+        );
+
+        this.render(strip`
+          {{#-with-dynamic-vars view="v" child="c" get="g" set="s"}}
+            {{-get-dynamic-var 'view'}}
+            {{-get-dynamic-var 'child'}}
+            {{-get-dynamic-var 'get'}}
+            {{-get-dynamic-var 'set'}}
+            <XChild />
+          {{/-with-dynamic-vars}}
+        `);
+
+        this.assertText('vcgschild component');
+      }
+
+      ['@test a variable updates when its value changes']() {
+        expectClassicComponentDeprecation();
+
+        this.render(
+          strip`
+            {{#-with-dynamic-vars foo=this.value}}
+              {{-get-dynamic-var 'foo'}}
+            {{/-with-dynamic-vars}}
+          `,
+          { value: 'one' }
+        );
+
+        this.assertText('one');
+
+        runTask(() => set(this.context, 'value', 'two'));
+        this.assertText('two');
       }
     }
   );
