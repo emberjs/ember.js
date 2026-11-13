@@ -407,6 +407,34 @@ module('@glimmer/validator: tracking', () => {
       assert.strictEqual(getValue(cache), 2, 'cache not busted when tag2 dirtied');
     });
 
+    test('it ignores tags consumed in a track frame within an untrack frame', (assert) => {
+      let tag1 = createTag();
+      let tag2 = createTag();
+      let count = 0;
+
+      let cache = createCache(() => {
+        consumeTag(tag1);
+
+        untrack(() => {
+          track(() => consumeTag(tag2));
+        });
+
+        return ++count;
+      });
+
+      assert.strictEqual(getValue(cache), 1, 'called correctly the first time');
+      assert.strictEqual(getValue(cache), 1, 'memoized result returned second time');
+
+      dirtyTag(tag2);
+      assert.strictEqual(getValue(cache), 1, 'cache not busted when tag2 dirtied');
+
+      dirtyTag(tag1);
+      assert.strictEqual(getValue(cache), 2, 'cache busted when tag1 dirtied');
+
+      dirtyTag(tag2);
+      assert.strictEqual(getValue(cache), 2, 'cache not busted when tag2 dirtied again');
+    });
+
     test('nested memoizations work, and automatically propogate', (assert) => {
       let innerTag = createTag();
       let outerTag = createTag();
