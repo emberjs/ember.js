@@ -585,6 +585,66 @@ module('{{on}} Modifier', function (hooks) {
       "stopping propagation in the caller's listener prevents the ancestor listener"
     );
   });
+
+  test('listeners for different events on one element are all added', async function (assert) {
+    let calls = [];
+    let onEnter = () => calls.push('enter');
+    let onClick = () => calls.push('click');
+
+    await render(
+      <template>
+        <button {{on 'mouseenter' onEnter}} {{on 'click' onClick}}>Click Me</button>
+      </template>
+    );
+
+    assertCounts(assert, { adds: 2, removes: 0 });
+
+    find('button').dispatchEvent(new Event('mouseenter'));
+    await click('button');
+    assert.deepEqual(calls, ['enter', 'click'], 'both listeners run');
+  });
+
+  test('each {{on}} for the same event on one element adds and updates its own listener', async function (assert) {
+    let calls = [];
+
+    class Listeners {
+      @tracked first = () => calls.push('first');
+      @tracked second = () => calls.push('second');
+    }
+
+    let listeners = new Listeners();
+
+    await render(
+      <template>
+        <button {{on 'click' listeners.first}} {{on 'click' listeners.second}}>Click Me</button>
+      </template>
+    );
+
+    assertCounts(assert, { adds: 2, removes: 0 });
+
+    await click('button');
+    assert.deepEqual(calls, ['first', 'second'], 'both listeners run, in order');
+
+    listeners.first = () => calls.push('first updated');
+    await settled();
+    assertCounts(assert, { adds: 3, removes: 1 });
+
+    calls = [];
+    await click('button');
+    assert.deepEqual(
+      calls,
+      ['second', 'first updated'],
+      'the updated listener was removed and added again, after the other one'
+    );
+
+    listeners.second = () => calls.push('second updated');
+    await settled();
+    assertCounts(assert, { adds: 4, removes: 2 });
+
+    calls = [];
+    await click('button');
+    assert.deepEqual(calls, ['first updated', 'second updated'], 'each listener updated once');
+  });
 });
 
 module('Rendering test: non-interactive `on` modifier', function (hooks) {
