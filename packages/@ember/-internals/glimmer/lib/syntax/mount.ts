@@ -17,7 +17,9 @@ import { internalHelper } from '../helpers/internal-helper';
 /**
   The `{{mount}}` helper lets you embed a routeless engine in a template.
   Mounting an engine will cause an instance to be booted and its `application`
-  template to be rendered.
+  template to be rendered. As with a route, the `application` template can be a
+  component, which receives the engine's model as `@model` and its application
+  controller as `@controller`.
 
   For example, the following template mounts the `ember-chat` engine:
 
