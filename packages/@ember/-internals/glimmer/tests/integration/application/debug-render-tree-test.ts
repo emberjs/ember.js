@@ -565,6 +565,87 @@ if (ENV._DEBUG_RENDER_TREE) {
         ]);
       }
 
+      async '@test {{mount}} with a component as the application template'() {
+        this.add(
+          'template:application',
+          precompileTemplate('<div id="mounted">{{mount "baz" model=this.engineModel}}</div>', {
+            moduleName: 'my-app/templates/application.hbs',
+          })
+        );
+
+        this.add(
+          'engine:baz',
+          class extends Engine {
+            Resolver = ModuleBasedTestResolver;
+
+            init(properties: object | undefined) {
+              super.init(properties);
+              this.register(
+                'template:application',
+                setComponentTemplate(
+                  precompileTemplate('{{@model}}', {
+                    moduleName: 'baz/templates/application.hbs',
+                  }),
+                  templateOnly()
+                )
+              );
+            }
+
+            buildInstance(options?: EngineInstanceOptions): EngineInstance {
+              let instance: EngineInstance & {
+                isBazEngineInstance?: boolean;
+              } = super.buildInstance(options);
+              instance['isBazEngineInstance'] = true;
+              return instance;
+            }
+          }
+        );
+
+        let model = 'some model';
+
+        await this.visit('/');
+
+        runTask(() => {
+          this.controllerFor('application')!.set('engineModel', model);
+        });
+
+        let isGeneratedController = (instance: object) =>
+          instance.toString() === '(generated application controller)';
+
+        this.assertRenderTree([
+          {
+            type: 'engine',
+            name: 'baz',
+            args: { positional: [], named: { model } },
+            instance: (instance: Record<string, boolean>) =>
+              instance['isBazEngineInstance'] === true,
+            bounds: this.elementBounds(this.$('#mounted')[0]!),
+            children: [
+              {
+                type: 'route-template',
+                name: 'application',
+                args: { positional: [], named: { model } },
+                instance: isGeneratedController,
+                bounds: this.elementBounds(this.$('#mounted')[0]!),
+                children: [
+                  {
+                    type: 'component',
+                    // Named after its invocation, as a route's component is `@Component`.
+                    name: 'this.Component',
+                    args: ({ named }: { named: Record<string, unknown> }) =>
+                      named['model'] === model &&
+                      isGeneratedController(named['controller'] as object),
+                    instance: null,
+                    bounds: this.nodeBounds(this.$('#mounted')[0]!.lastChild),
+                    children: [],
+                  },
+                ],
+              },
+            ],
+          },
+        ]);
+      }
+
       async '@test routable engine'() {
         this.add(
           'template:index',

@@ -17,6 +17,8 @@ import { precompileTemplate } from '@ember/template-compilation';
 import { backtrackingMessageFor } from '../utils/debug-stack';
 import Component from '@glimmer/component';
 import { setComponentTemplate } from '@glimmer/manager';
+import Service, { service } from '@ember/service';
+import { template } from '@ember/template-compiler';
 
 moduleFor(
   '{{mount}} single param assertion',
@@ -556,6 +558,292 @@ moduleFor(
         );
         this.assert.ok(engineProbe === outer, 'its layout runs with the engine instance');
       });
+    }
+  }
+);
+
+moduleFor(
+  '{{mount}} with a component as the application template',
+  class extends ApplicationTestCase {
+    constructor() {
+      super(...arguments);
+
+      let engineRegistrations = (this.engineRegistrations = {});
+
+      this.add(
+        'engine:chat',
+        class extends Engine {
+          router = null;
+          Resolver = ModuleBasedTestResolver;
+
+          init() {
+            super.init(...arguments);
+
+            Object.keys(engineRegistrations).forEach((fullName) => {
+              this.register(fullName, engineRegistrations[fullName]);
+            });
+          }
+        }
+      );
+    }
+
+    async ['@test it renders a template-only component with the model']() {
+      this.engineRegistrations['template:application'] = template(
+        '<h2>Chat here, {{@model.username}}</h2>'
+      );
+      this.add(
+        'template:index',
+        precompileTemplate('{{mount "chat" model=(hash username="dgeb")}}')
+      );
+
+      await this.visit('/');
+
+      this.assertInnerHTML('<h2>Chat here, dgeb</h2>');
+    }
+
+    async ['@test it renders a component class owned by the engine, with its services and a bound model'](
+      assert
+    ) {
+      let component, controller;
+
+      this.engineRegistrations['service:greeting'] = class extends Service {
+        word = 'Hello';
+      };
+      this.engineRegistrations['template:application'] = class extends Component {
+        @service greeting;
+
+        constructor(owner, args) {
+          super(owner, args);
+          component = this;
+        }
+
+        static {
+          template('<h2>{{this.greeting.word}}, {{@model.username}}</h2>', { component: this });
+        }
+      };
+      this.add(
+        'controller:index',
+        class extends Controller {
+          username = 'dgeb';
+
+          init() {
+            super.init(...arguments);
+            controller = this;
+          }
+        }
+      );
+      this.add(
+        'template:index',
+        precompileTemplate('{{mount "chat" model=(hash username=this.username)}}')
+      );
+
+      await this.visit('/');
+
+      this.assertInnerHTML('<h2>Hello, dgeb</h2>');
+      assert.strictEqual(
+        getOwner(component),
+        getOwner(component.greeting),
+        'the component has the owner of the engine instance'
+      );
+      assert.strictEqual(
+        getEngineParent(getOwner(component)),
+        this.applicationInstance,
+        'that engine instance is mounted in the application'
+      );
+
+      runTask(() => set(controller, 'username', 'chancancode'));
+
+      this.assertInnerHTML('<h2>Hello, chancancode</h2>');
+    }
+
+    async ['@test it renders a replaced model and keeps @controller.model in step']() {
+      let controller;
+
+      this.engineRegistrations['template:application'] = template(
+        '{{@model.username}}|{{@controller.model.username}}'
+      );
+      this.add(
+        'controller:index',
+        class extends Controller {
+          chatModel = undefined;
+
+          init() {
+            super.init(...arguments);
+            controller = this;
+          }
+        }
+      );
+      this.add('template:index', precompileTemplate('{{mount "chat" model=this.chatModel}}'));
+
+      await this.visit('/');
+
+      this.assertText('|');
+
+      runTask(() => set(controller, 'chatModel', { username: 'dgeb' }));
+
+      this.assertText('dgeb|dgeb');
+
+      runTask(() => set(controller, 'chatModel', { username: 'chancancode' }));
+
+      this.assertText('chancancode|chancancode');
+    }
+
+    async ['@test two mounts of the same engine render independent components'](assert) {
+      let owners = [];
+
+      this.engineRegistrations['template:application'] = class extends Component {
+        constructor(owner, args) {
+          super(owner, args);
+          owners.push(owner);
+        }
+
+        static {
+          template('[{{@model.username}}]', { component: this });
+        }
+      };
+      this.add(
+        'template:index',
+        precompileTemplate(
+          '{{mount "chat" model=(hash username="dgeb")}}{{mount "chat" model=(hash username="chancancode")}}'
+        )
+      );
+
+      await this.visit('/');
+
+      this.assertText('[dgeb][chancancode]');
+      assert.strictEqual(owners.length, 2, 'two components were created');
+      assert.notStrictEqual(owners[0], owners[1], 'each has its own engine instance');
+    }
+
+    async ['@test it switches between an engine with a component and one with a template factory']() {
+      let controller;
+
+      this.engineRegistrations['template:application'] = template('component {{@model.username}}');
+      this.add(
+        'engine:legacy',
+        class extends Engine {
+          router = null;
+          Resolver = ModuleBasedTestResolver;
+
+          init() {
+            super.init(...arguments);
+            this.register(
+              'template:application',
+              precompileTemplate('template {{@model.username}}')
+            );
+          }
+        }
+      );
+      this.add(
+        'controller:index',
+        class extends Controller {
+          engineName = 'chat';
+
+          init() {
+            super.init(...arguments);
+            controller = this;
+          }
+        }
+      );
+      this.add(
+        'template:index',
+        precompileTemplate('{{mount this.engineName model=(hash username="dgeb")}}')
+      );
+
+      await this.visit('/');
+
+      this.assertText('component dgeb');
+
+      runTask(() => set(controller, 'engineName', 'legacy'));
+
+      this.assertText('template dgeb');
+
+      runTask(() => set(controller, 'engineName', 'chat'));
+
+      this.assertText('component dgeb');
+    }
+
+    async ['@test it asserts when the engine has no application template'](assert) {
+      if (!DEBUG) {
+        assert.ok(true, 'nothing to do in prod builds, assertion is stripped');
+        return;
+      }
+
+      this.add('template:index', precompileTemplate('{{mount "chat"}}'));
+
+      await assert.rejectsAssertion(
+        this.visit('/'),
+        /The `chat` engine has no `template:application` to render./
+      );
+    }
+
+    async ['@test it asserts when the application template is neither a component nor a template factory'](
+      assert
+    ) {
+      if (!DEBUG) {
+        assert.ok(true, 'nothing to do in prod builds, assertion is stripped');
+        return;
+      }
+
+      this.engineRegistrations['template:application'] = { notATemplate: true };
+      this.add('template:index', precompileTemplate('{{mount "chat"}}'));
+
+      await assert.rejectsAssertion(
+        this.visit('/'),
+        /Expected `template:application` in the `chat` engine to resolve into a component or a `TemplateFactory`, got: `\[object Object\]`./
+      );
+    }
+
+    async ["@test it passes the engine's application controller as @controller"]() {
+      this.engineRegistrations['controller:application'] = class extends Controller {
+        name = 'the engine controller';
+      };
+      this.engineRegistrations['template:application'] = template('{{@controller.name}}');
+      this.add('template:index', precompileTemplate('{{mount "chat"}}'));
+
+      await this.visit('/');
+
+      this.assertText('the engine controller');
+    }
+
+    async ['@test it destroys the component when the engine is unmounted'](assert) {
+      let destroyed = false;
+      let controller;
+
+      this.engineRegistrations['template:application'] = class extends Component {
+        willDestroy() {
+          super.willDestroy(...arguments);
+          destroyed = true;
+        }
+
+        static {
+          template('chat', { component: this });
+        }
+      };
+      this.add(
+        'controller:index',
+        class extends Controller {
+          showChat = true;
+
+          init() {
+            super.init(...arguments);
+            controller = this;
+          }
+        }
+      );
+      this.add(
+        'template:index',
+        precompileTemplate('{{#if this.showChat}}{{mount "chat"}}{{/if}}')
+      );
+
+      await this.visit('/');
+
+      this.assertText('chat');
+
+      runTask(() => set(controller, 'showChat', false));
+
+      this.assertText('');
+      assert.true(destroyed, 'the component was destroyed');
     }
   }
 );
