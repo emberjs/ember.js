@@ -40,10 +40,7 @@ interface EngineState {
 // it the way an outlet invokes a route's component.
 const ComponentApplicationTemplate = precompileTemplate(
   `<this.Component @model={{@model}} @controller={{this.controller}} />`,
-  {
-    moduleName: 'packages/@ember/-internals/glimmer/lib/component-managers/mount.hbs',
-    strictMode: true,
-  }
+  { strictMode: true }
 );
 
 interface EngineDefinitionState {
