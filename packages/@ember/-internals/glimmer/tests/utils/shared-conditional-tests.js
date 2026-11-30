@@ -9,7 +9,7 @@ import {
 } from 'internal-test-helpers';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
-import { htmlSafe } from '@ember/-internals/glimmer';
+import { Helper, htmlSafe } from '@ember/-internals/glimmer';
 import { get, set } from '@ember/object';
 import EmberObject from '@ember/object';
 import ObjectProxy from '@ember/object/proxy';
@@ -644,19 +644,25 @@ export class TogglingHelperConditionalsTest extends TogglingConditionalsTest {
       assert.ok(!falsyEvaluated, 'x-falsy is not evaluated');
     };
 
-    this.registerHelper('x-truthy', {
-      compute() {
-        truthyEvaluated = true;
-        return 'T';
-      },
-    });
+    this.registerCustomHelper(
+      'x-truthy',
+      class extends Helper {
+        compute() {
+          truthyEvaluated = true;
+          return 'T';
+        }
+      }
+    );
 
-    this.registerHelper('x-falsy', {
-      compute() {
-        falsyEvaluated = true;
-        return 'F';
-      },
-    });
+    this.registerCustomHelper(
+      'x-falsy',
+      class extends Helper {
+        compute() {
+          falsyEvaluated = true;
+          return 'F';
+        }
+      }
+    );
 
     let template = this.wrappedTemplateFor({
       cond: 'this.cond',
@@ -988,19 +994,25 @@ export class TogglingSyntaxConditionalsTest extends TogglingConditionalsTest {
       assert.ok(!falsyEvaluated, 'x-falsy is not evaluated');
     };
 
-    this.registerHelper('x-truthy', {
-      compute() {
-        truthyEvaluated = true;
-        return 'T';
-      },
-    });
+    this.registerCustomHelper(
+      'x-truthy',
+      class extends Helper {
+        compute() {
+          truthyEvaluated = true;
+          return 'T';
+        }
+      }
+    );
 
-    this.registerHelper('x-falsy', {
-      compute() {
-        falsyEvaluated = true;
-        return 'F';
-      },
-    });
+    this.registerCustomHelper(
+      'x-falsy',
+      class extends Helper {
+        compute() {
+          falsyEvaluated = true;
+          return 'F';
+        }
+      }
+    );
 
     let template = this.wrappedTemplateFor({
       cond: 'this.cond',

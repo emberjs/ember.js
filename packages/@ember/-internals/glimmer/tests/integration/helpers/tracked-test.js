@@ -15,6 +15,7 @@ import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
 
 import Component from '@glimmer/component';
+import { Helper } from '@ember/-internals/glimmer';
 
 const EMBER_A = DEPRECATIONS.DEPRECATE_EMBER_ARRAY_A;
 
@@ -358,12 +359,15 @@ moduleFor(
         setComponentTemplate(precompileTemplate(`{{hello-world}}`), class extends Component {})
       );
 
-      this.registerHelper('hello-world', {
-        compute() {
-          computeCount++;
-          return `${trackedInstance.value}-value`;
-        },
-      });
+      this.registerCustomHelper(
+        'hello-world',
+        class extends Helper {
+          compute() {
+            computeCount++;
+            return `${trackedInstance.value}-value`;
+          }
+        }
+      );
 
       this.render('<Person/>');
 
