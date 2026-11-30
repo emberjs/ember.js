@@ -214,8 +214,6 @@ class PlainHelper {
     if (owner) {
       setOwner(this, owner);
     }
-
-    assert('expected compute to be defined', (this as { compute?: unknown }).compute);
   }
 
   recompute() {

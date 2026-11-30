@@ -1,8 +1,8 @@
 import Helper from '@ember/component/helper';
-import EmberObject from '@ember/object';
+import EmberObject, { set } from '@ember/object';
 import { getOwner } from '@ember/owner';
 import { isDestroyed, registerDestructor } from '@ember/destroyable';
-import { RenderingTestCase, moduleFor, runDestroy, runTask } from 'internal-test-helpers';
+import { RenderingTestCase, moduleFor, runTask } from 'internal-test-helpers';
 
 /*
   The flag is a build-time value. Build with
@@ -102,6 +102,19 @@ if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
         assert.verifySteps(['compute first', 'compute second']);
       }
 
+      ['@test compute can be a class field']() {
+        this.registerCustomHelper(
+          'some-helper',
+          class extends Helper {
+            compute = ([value]) => `got ${value}`;
+          }
+        );
+
+        this.render('{{some-helper "x"}}');
+
+        this.assertText('got x');
+      }
+
       ['@test a destructor runs once when the template output goes away'](assert) {
         let instance;
 
@@ -120,11 +133,11 @@ if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
           }
         );
 
-        this.render('{{some-helper}}');
+        this.render('{{#if this.show}}{{some-helper}}{{/if}}', { show: true });
 
         assert.verifySteps([]);
 
-        runDestroy(this.component);
+        runTask(() => set(this.context, 'show', false));
 
         assert.verifySteps(['destructor']);
         assert.true(isDestroyed(instance));
@@ -151,9 +164,9 @@ if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
           }
         );
 
-        this.render('{{some-helper}}');
+        this.render('{{#if this.show}}{{some-helper}}{{/if}}', { show: true });
 
-        runDestroy(this.component);
+        runTask(() => set(this.context, 'show', false));
 
         assert.verifySteps([]);
         assert.true(isDestroyed(instance));
