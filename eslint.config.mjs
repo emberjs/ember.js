@@ -1,4 +1,5 @@
 import emberInternal from 'eslint-plugin-ember-internal';
+import emberEslintParser from 'ember-eslint-parser';
 import emberLocal from './eslint-rules/index.cjs';
 import importPlugin from 'eslint-plugin-import';
 import qunitPluginRecommended from 'eslint-plugin-qunit/configs/recommended';
@@ -18,7 +19,9 @@ export default [
     ignores: [
       'blueprints/*/*files/**/*.js',
       'blueprints/*/*files/**/*.ts',
+      'blueprints/*/*files/**/*.gjs',
       'tests/node-blueprints/tests/fixtures/**/*.js',
+      'tests/node-blueprints/tests/fixtures/**/*.gjs',
       'docs/',
       '**/.*',
       '**/dist/',
@@ -81,6 +84,14 @@ export default [
       'import/no-unresolved': 'off',
     },
   },
+  {
+    // .gts would also need the TypeScript blocks below, whose parserOptions.project
+    // only covers .ts files.
+    files: ['**/*.gjs'],
+    languageOptions: {
+      parser: emberEslintParser,
+    },
+  },
   ...tseslint.configs.recommended.map((config) => ({
     ...config,
     files: ['**/*.ts'],
@@ -139,7 +150,7 @@ export default [
   },
   {
     // TODO: files: ['packages/**/*.[jt]s'],
-    files: ['packages/**/*.js'],
+    files: ['packages/**/*.js', 'packages/**/*.gjs'],
 
     languageOptions: {
       globals: {
@@ -201,9 +212,9 @@ export default [
   },
   {
     files: [
-      'packages/*/tests/**/*.[jt]s',
-      'packages/@ember/*/tests/**/*.[jt]s',
-      'packages/@ember/-internals/*/tests/**/*.[jt]s',
+      'packages/*/tests/**/*.{js,ts,gjs}',
+      'packages/@ember/*/tests/**/*.{js,ts,gjs}',
+      'packages/@ember/-internals/*/tests/**/*.{js,ts,gjs}',
       'packages/internal-test-helpers/**/*.[jt]s',
     ],
 

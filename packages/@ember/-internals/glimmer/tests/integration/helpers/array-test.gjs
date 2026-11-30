@@ -291,8 +291,9 @@ module('Helpers test: {{array}}', function (hooks) {
     state.personTwo = 'Godfrey';
     await settled();
 
-    assert.ok(
-      firstArray !== fooBarInstance.args.people,
+    assert.notStrictEqual(
+      firstArray,
+      fooBarInstance.args.people,
       'should have created an entirely new array'
     );
   });

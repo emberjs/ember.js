@@ -1,3 +1,7 @@
+// The block params below shadow `foo` and the outlet, mount and component
+// keywords on purpose, and ember-eslint-parser doesn't count uses of
+// keyword-named block params.
+/* eslint-disable no-unused-vars */
 import { tracked } from '@glimmer/tracking';
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'ember-qunit';

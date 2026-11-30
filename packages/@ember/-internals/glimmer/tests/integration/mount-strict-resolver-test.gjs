@@ -16,13 +16,15 @@ module('{{mount}} with an engine that uses the strict resolver', function (hooks
   test('it renders a template-only component from ./templates/application', async function (assert) {
     class ChatEngine extends Engine {
       modules = {
-        './templates/application.gjs': <template><h2>Chat here, {{@model.username}}</h2></template>,
+        './templates/application.gjs': <template>
+          <h2>Chat here, {{@model.username}}</h2>
+        </template>,
       };
     }
 
     this.owner.register('engine:chat', ChatEngine);
 
-    await render(<template>{{mount "chat" model=(hash username="dgeb")}}</template>);
+    await render(<template>{{mount 'chat' model=(hash username='dgeb')}}</template>);
 
     assert.dom('h2').hasText('Chat here, dgeb');
   });
@@ -42,7 +44,9 @@ module('{{mount}} with an engine that uses the strict resolver', function (hooks
         component = this;
       }
 
-      <template><h2>{{this.greeting.word}}, {{@model.username}}</h2></template>
+      <template>
+        <h2>{{this.greeting.word}}, {{@model.username}}</h2>
+      </template>
     }
 
     class ChatEngine extends Engine {
@@ -60,7 +64,7 @@ module('{{mount}} with an engine that uses the strict resolver', function (hooks
 
     this.owner.register('engine:chat', ChatEngine);
 
-    await render(<template>{{mount "chat" model=(hash username=state.username)}}</template>);
+    await render(<template>{{mount 'chat' model=(hash username=state.username)}}</template>);
 
     assert.dom('h2').hasText('Hello, dgeb');
     assert.strictEqual(
@@ -91,7 +95,7 @@ module('{{mount}} with an engine that uses the strict resolver', function (hooks
 
     this.owner.register('engine:chat', ChatEngine);
 
-    await render(<template>{{mount "chat" model=(hash username="dgeb")}}</template>);
+    await render(<template>{{mount 'chat' model=(hash username='dgeb')}}</template>);
 
     assert.dom('h2').hasText('Chat here, dgeb');
   });

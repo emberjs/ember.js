@@ -7,9 +7,7 @@ import { setupRenderingTest } from 'ember-qunit';
 module('render error cleanup', function (hooks) {
   setupRenderingTest(hooks);
 
-  /**
-   * An open tracking frame makes each later test fail.
-   */
+  // An open tracking frame makes each later test fail.
   hooks.afterEach(() => {
     resetTracking();
   });
@@ -17,6 +15,7 @@ module('render error cleanup', function (hooks) {
   test('a render error whose cleanup throws still resets tracking [GH#21681]', function (assert) {
     if (!DEBUG) {
       assert.expect(0);
+      // eslint-disable-next-line qunit/no-early-return -- debug-only
       return;
     }
 
@@ -28,16 +27,12 @@ module('render error cleanup', function (hooks) {
 
     let into = { element, nextSibling: marker };
 
-    /**
-     * The cursor is now stale.
-     * The render fails at its first insert before `marker`,
-     * and the VM fails again when it closes the open block.
-     */
+    // The cursor is now stale.
+    // The render fails at its first insert before `marker`,
+    // and the VM fails again when it closes the open block.
     element.innerHTML = '';
 
-    /**
-     * The message text of this error differs between browsers.
-     */
+    // The message text of this error differs between browsers.
     assert.throws(
       () => {
         renderComponent(<template>hello</template>, { into, owner: this.owner });
