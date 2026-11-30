@@ -153,6 +153,36 @@ QUnit.module('[glimmer-syntax] Code generation', () => {
   });
 
   /**
+   * `b.path('...')` reads `[...]` segments the same way the parser does,
+   * so a built path and a parsed path print the same.
+   */
+  test('b.path() with segment literals matches the parsed path', (assert) => {
+    let paths = [
+      'this.list.[1]',
+      'array.[0]',
+      'foo.[true]',
+      'foo.[bar baz]',
+      'foo.[bar.baz]',
+      'foo.[a\\]b]',
+      '[foo bar]',
+      '@[foo bar].baz',
+    ];
+
+    for (let path of paths) {
+      let source = `{{${path}}}`;
+      let built = b.path(path);
+      let parsed = (parse(source).body[0] as ASTv1.MustacheStatement).path as ASTv1.PathExpression;
+
+      assert.deepEqual(
+        { head: built.head.original, tail: built.tail },
+        { head: parsed.head.original, tail: parsed.tail },
+        `${path}: same segments`
+      );
+      assert.strictEqual(print(b.mustache(built)), source, `${path}: prints back`);
+    }
+  });
+
+  /**
    * These cases start from built nodes, the way a codemod calls print().
    *
    * Where each case comes from:
