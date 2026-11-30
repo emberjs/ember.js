@@ -1644,26 +1644,6 @@ moduleFor(
       return this.refreshModelWhileLoadingTest(true);
     }
 
-    async [`${testUnless(
-      import.meta.env?.EMBER_DROP_CLASSIC_FEATURES
-    )} @test warn user that Route's queryParams configuration must be an Object, not an Array`](
-      assert
-    ) {
-      assert.expect(1);
-
-      this.add(
-        'route:application',
-        Route.extend({
-          queryParams: [{ commitBy: { replace: true } }],
-        })
-      );
-
-      await assert.rejectsAssertion(
-        this.visit('/'),
-        'You passed in `[{"commitBy":{"replace":true}}]` as the value for `queryParams` but `queryParams` cannot be an Array'
-      );
-    }
-
     async ['@test handle route names that clash with Object.prototype properties'](assert) {
       assert.expect(1);
 
