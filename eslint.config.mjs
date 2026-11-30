@@ -20,8 +20,10 @@ export default [
       'blueprints/*/*files/**/*.js',
       'blueprints/*/*files/**/*.ts',
       'blueprints/*/*files/**/*.gjs',
+      'blueprints/*/*files/**/*.gts',
       'tests/node-blueprints/tests/fixtures/**/*.js',
       'tests/node-blueprints/tests/fixtures/**/*.gjs',
+      'tests/node-blueprints/tests/fixtures/**/*.gts',
       'docs/',
       '**/.*',
       '**/dist/',
@@ -84,28 +86,26 @@ export default [
       'import/no-unresolved': 'off',
     },
   },
-  {
-    // .gts would also need the TypeScript blocks below, whose parserOptions.project
-    // only covers .ts files.
-    files: ['**/*.gjs'],
-    languageOptions: {
-      parser: emberEslintParser,
-    },
-  },
   ...tseslint.configs.recommended.map((config) => ({
     ...config,
-    files: ['**/*.ts'],
+    files: ['**/*.ts', '**/*.gts'],
   })),
   {
+    // tsconfig.json only includes .ts files, so .gts gets the rules below but
+    // not type information.
     files: ['**/*.ts'],
     languageOptions: {
-      ecmaVersion: 5,
-      sourceType: 'module',
-
       parserOptions: {
         project: './tsconfig.json',
         tsconfigRootDir: __dirname,
       },
+    },
+  },
+  {
+    files: ['**/*.ts', '**/*.gts'],
+    languageOptions: {
+      ecmaVersion: 5,
+      sourceType: 'module',
     },
 
     rules: {
@@ -146,6 +146,13 @@ export default [
       // TODO: Disabled when upgrading typescript-eslint from 5 to 8
       '@typescript-eslint/no-unsafe-function-type': 'off',
       '@typescript-eslint/no-unsafe-declaration-merging': 'off',
+    },
+  },
+  {
+    // After the TypeScript blocks, so that it also sets the parser for .gts.
+    files: ['**/*.gjs', '**/*.gts'],
+    languageOptions: {
+      parser: emberEslintParser,
     },
   },
   {
@@ -212,9 +219,9 @@ export default [
   },
   {
     files: [
-      'packages/*/tests/**/*.{js,ts,gjs}',
-      'packages/@ember/*/tests/**/*.{js,ts,gjs}',
-      'packages/@ember/-internals/*/tests/**/*.{js,ts,gjs}',
+      'packages/*/tests/**/*.{js,ts,gjs,gts}',
+      'packages/@ember/*/tests/**/*.{js,ts,gjs,gts}',
+      'packages/@ember/-internals/*/tests/**/*.{js,ts,gjs,gts}',
       'packages/internal-test-helpers/**/*.[jt]s',
     ],
 
