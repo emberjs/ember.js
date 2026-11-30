@@ -1,5 +1,5 @@
 import type { Renderer } from '@ember/-internals/glimmer';
-import { _resetRenderers, helper, Helper } from '@ember/-internals/glimmer';
+import { _resetRenderers, helper } from '@ember/-internals/glimmer';
 import { EventDispatcher } from '@ember/-internals/views';
 import { setComponentTemplate } from '@ember/component';
 import type { EmberPrecompileOptions } from 'ember-template-compiler';
@@ -132,15 +132,9 @@ export default abstract class RenderingTestCase extends AbstractTestCase {
 
   registerHelper<T, P extends unknown[], N extends Record<string, unknown>>(
     name: string,
-    funcOrClassBody: (positional: P, named: N) => T | Record<string, unknown>
+    func: (positional: P, named: N) => T
   ) {
-    if (typeof funcOrClassBody === 'function') {
-      this.owner.register(`helper:${name}`, helper(funcOrClassBody));
-    } else if (typeof funcOrClassBody === 'object' && funcOrClassBody !== null) {
-      this.owner.register(`helper:${name}`, Helper.extend(funcOrClassBody));
-    } else {
-      throw new Error(`Cannot register ${funcOrClassBody} as a helper`);
-    }
+    this.owner.register(`helper:${name}`, helper(func));
   }
 
   registerCustomHelper(name: string, definition: InternalFactory<object>) {
