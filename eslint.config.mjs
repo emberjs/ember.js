@@ -1,4 +1,5 @@
 import emberInternal from 'eslint-plugin-ember-internal';
+import emberEslintParser from 'ember-eslint-parser';
 import emberLocal from './eslint-rules/index.cjs';
 import importPlugin from 'eslint-plugin-import';
 import qunitPluginRecommended from 'eslint-plugin-qunit/configs/recommended';
@@ -18,7 +19,11 @@ export default [
     ignores: [
       'blueprints/*/*files/**/*.js',
       'blueprints/*/*files/**/*.ts',
+      'blueprints/*/*files/**/*.gjs',
+      'blueprints/*/*files/**/*.gts',
       'tests/node-blueprints/tests/fixtures/**/*.js',
+      'tests/node-blueprints/tests/fixtures/**/*.gjs',
+      'tests/node-blueprints/tests/fixtures/**/*.gts',
       'docs/',
       '**/.*',
       '**/dist/',
@@ -83,18 +88,24 @@ export default [
   },
   ...tseslint.configs.recommended.map((config) => ({
     ...config,
-    files: ['**/*.ts'],
+    files: ['**/*.ts', '**/*.gts'],
   })),
   {
+    // tsconfig.json only includes .ts files, so .gts gets the rules below but
+    // not type information.
     files: ['**/*.ts'],
     languageOptions: {
-      ecmaVersion: 5,
-      sourceType: 'module',
-
       parserOptions: {
         project: './tsconfig.json',
         tsconfigRootDir: __dirname,
       },
+    },
+  },
+  {
+    files: ['**/*.ts', '**/*.gts'],
+    languageOptions: {
+      ecmaVersion: 5,
+      sourceType: 'module',
     },
 
     rules: {
@@ -138,8 +149,15 @@ export default [
     },
   },
   {
+    // After the TypeScript blocks, so that it also sets the parser for .gts.
+    files: ['**/*.gjs', '**/*.gts'],
+    languageOptions: {
+      parser: emberEslintParser,
+    },
+  },
+  {
     // TODO: files: ['packages/**/*.[jt]s'],
-    files: ['packages/**/*.js'],
+    files: ['packages/**/*.js', 'packages/**/*.gjs'],
 
     languageOptions: {
       globals: {
@@ -201,9 +219,9 @@ export default [
   },
   {
     files: [
-      'packages/*/tests/**/*.[jt]s',
-      'packages/@ember/*/tests/**/*.[jt]s',
-      'packages/@ember/-internals/*/tests/**/*.[jt]s',
+      'packages/*/tests/**/*.{js,ts,gjs,gts}',
+      'packages/@ember/*/tests/**/*.{js,ts,gjs,gts}',
+      'packages/@ember/-internals/*/tests/**/*.{js,ts,gjs,gts}',
       'packages/internal-test-helpers/**/*.[jt]s',
     ],
 
@@ -224,6 +242,13 @@ export default [
     rules: {
       'disable-features/disable-async-await': 'off',
       'disable-features/disable-generator-functions': 'off',
+    },
+  },
+  {
+    // The .gjs files are all tests, so their comments aren't API docs.
+    files: ['packages/**/*.gjs'],
+    rules: {
+      'ember-internal/require-yuidoc-access': 'off',
     },
   },
   {

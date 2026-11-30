@@ -234,7 +234,7 @@ module('Helpers test: {{hash}}', function (hooks) {
 
     await render(
       <template>
-        <FooBar @firstName="Godfrey" as |values|>{{values.firstName}}</FooBar>
+        <FooBar @firstName='Godfrey' as |values|>{{values.firstName}}</FooBar>
       </template>
     );
 

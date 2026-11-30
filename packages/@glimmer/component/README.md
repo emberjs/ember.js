@@ -23,9 +23,7 @@ export default class MyComponent extends Component {
     return this.args.foo * 2;
   }
 
-  <template>
-    {{@foo}} * 2 === {{this.doubled}}
-  </template>
+  <template>{{@foo}} * 2 === {{this.doubled}}</template>
 }
 ```
 

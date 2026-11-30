@@ -248,6 +248,7 @@ module('Helpers test: {{fn}}', function (hooks) {
   test('asserts if the provided function accesses `this` without being bound prior to passing to fn', async function (assert) {
     if (!DEBUG) {
       assert.expect(0);
+      // eslint-disable-next-line qunit/no-early-return -- debug-only, like the tests above
       return;
     }
 

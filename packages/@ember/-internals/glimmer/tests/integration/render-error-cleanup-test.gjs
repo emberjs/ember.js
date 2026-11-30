@@ -17,6 +17,7 @@ module('render error cleanup', function (hooks) {
   test('a render error whose cleanup throws still resets tracking [GH#21681]', function (assert) {
     if (!DEBUG) {
       assert.expect(0);
+      // eslint-disable-next-line qunit/no-early-return -- debug-only
       return;
     }
 
