@@ -238,6 +238,13 @@ export default [
     },
   },
   {
+    // The .gjs files are all tests, so their comments aren't API docs.
+    files: ['packages/**/*.gjs'],
+    rules: {
+      'ember-internal/require-yuidoc-access': 'off',
+    },
+  },
+  {
     ...nodePlugin.configs['flat/recommended'],
     files: [
       '**/rollup.config.mjs',
