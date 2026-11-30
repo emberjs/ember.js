@@ -119,17 +119,18 @@ module("{{mount}} with an engine from the application's modules", function (hook
       };
     }
 
-    app = Application.create({
-      modules: {
+    class App extends Application {
+      modules = {
         './engines/chat.js': ChatEngine,
         './templates/application.gjs': <template>
           {{mount 'chat' model=(hash username='dgeb')}}
         </template>,
-      },
-      rootElement: '#qunit-fixture',
-      autoboot: false,
-    });
+      };
+      rootElement = '#qunit-fixture';
+      autoboot = false;
+    }
 
+    app = App.create();
     instance = await app.visit('/');
 
     assert.dom('h2', document.querySelector('#qunit-fixture')).hasText('Chat here, dgeb');
