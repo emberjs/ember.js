@@ -3,6 +3,8 @@ import { setupRenderingTest } from 'ember-qunit';
 import { render, settled } from '@ember/test-helpers';
 
 import Component from '@glimmer/component';
+import Application from '@ember/application';
+import { run } from '@ember/runloop';
 import { tracked } from '@glimmer/tracking';
 import Engine, { getEngineParent } from '@ember/engine';
 import { hash } from '@ember/helper';
@@ -94,5 +96,42 @@ module('{{mount}} with an engine that uses the strict resolver', function (hooks
     await render(<template>{{mount "chat" model=(hash username="dgeb")}}</template>);
 
     assert.dom('h2').hasText('Chat here, dgeb');
+  });
+});
+
+module("{{mount}} with an engine from the application's modules", function (hooks) {
+  let app;
+  let instance;
+
+  hooks.afterEach(function () {
+    run(() => {
+      instance?.destroy();
+      app?.destroy();
+    });
+  });
+
+  test('it mounts an engine resolved from ./engines', async function (assert) {
+    class ChatEngine extends Engine {
+      modules = {
+        './templates/application.gjs': <template>
+          <h2>Chat here, {{@model.username}}</h2>
+        </template>,
+      };
+    }
+
+    app = Application.create({
+      modules: {
+        './engines/chat.js': ChatEngine,
+        './templates/application.gjs': <template>
+          {{mount 'chat' model=(hash username='dgeb')}}
+        </template>,
+      },
+      rootElement: '#qunit-fixture',
+      autoboot: false,
+    });
+
+    instance = await app.visit('/');
+
+    assert.dom('h2', document.querySelector('#qunit-fixture')).hasText('Chat here, dgeb');
   });
 });
