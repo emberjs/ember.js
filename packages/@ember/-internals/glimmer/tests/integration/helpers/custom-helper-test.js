@@ -118,6 +118,10 @@ moduleFor(
       this.assertText('2');
 
       assert.verifySteps([], 'the helper is not destroyed on recomputation');
+
+      runDestroy(this.root);
+
+      assert.verifySteps(['destructor']);
     }
 
     ['@test class-based helper lifecycle'](assert) {
@@ -190,6 +194,10 @@ moduleFor(
       this.assertText('2');
 
       assert.verifySteps([], 'the helper is not destroyed on recomputation');
+
+      runDestroy(this.root);
+
+      assert.verifySteps(['destructor']);
     }
 
     // https://github.com/emberjs/ember.js/issues/14774
@@ -227,6 +235,10 @@ moduleFor(
       this.assertText('2');
 
       assert.verifySteps([], 'the helper is not destroyed on recomputation');
+
+      runDestroy(this.root);
+
+      assert.verifySteps(['destructor']);
     }
 
     ['@test helper params can be returned']() {
