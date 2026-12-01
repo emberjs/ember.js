@@ -1547,10 +1547,6 @@ class Route<Model = unknown> extends RouteBase {
     return route?.currentModel;
   }
 
-  willDestroy() {
-    this.teardownViews();
-  }
-
   /**
     @private
 
@@ -2100,6 +2096,10 @@ const ROUTE_DEFAULTS = {
 const CLASSIC_ROUTE_DEFAULTS = {
   templateName: null,
   controllerName: null,
+
+  willDestroy(this: Route) {
+    this.teardownViews();
+  },
 
   send(this: Route, name: string, ...args: any[]) {
     assert(

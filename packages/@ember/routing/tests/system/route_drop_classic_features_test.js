@@ -94,12 +94,15 @@ if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
         assert.true(isDestroyed(route));
       }
 
-      ['@test a route has no destroy method'](assert) {
+      ['@test a route has no destroy or willDestroy method'](assert) {
         let owner = buildOwner();
 
         owner.register('route:index', class extends Route {});
 
-        assert.false('destroy' in owner.lookup('route:index'));
+        let route = owner.lookup('route:index');
+
+        assert.false('destroy' in route);
+        assert.false('willDestroy' in route);
 
         runDestroy(owner);
       }
