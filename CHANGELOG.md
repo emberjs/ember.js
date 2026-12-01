@@ -1,5 +1,9 @@
 # Ember Changelog
 
+## v7.5.0-beta.4 (December 1, 2026)
+
+- [#21807](https://github.com/emberjs/ember.js/pull/21807) [BUGFIX] Allow a component as a mounted engine's application template
+
 ## v7.5.0-beta.3 (November 16, 2026)
 
 - [#21771](https://github.com/emberjs/ember.js/pull/21771) [BUGFIX] LinkTo: do not read unknown properties from models
