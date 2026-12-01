@@ -1,5 +1,9 @@
 # Ember Changelog
 
+## v7.4.2 (December 1, 2026)
+
+- [#21778](https://github.com/emberjs/ember.js/pull/21778) [BUGFIX] Correct the destroyable hierarchy in base renderer
+
 ## v7.4.1 (November 16, 2026)
 
 - [#21771](https://github.com/emberjs/ember.js/pull/21771) [BUGFIX] LinkTo: do not read unknown properties from models
