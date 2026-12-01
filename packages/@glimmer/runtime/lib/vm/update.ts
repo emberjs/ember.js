@@ -170,8 +170,8 @@ export class TryOpcode extends BlockOpcode implements ExceptionHandler {
      * `this` must own everything that this render makes,
      * so that destroying `this` destroys it too.
      *
-     * `this` owns one new object, the drop,
-     * and the render puts everything it makes under the drop.
+     * `this` owns one new object, the render's lifetime,
+     * and the render puts everything it makes under it.
      * The first render of a block works the same way.
      *
      * Why not put each new thing directly under `this`:
@@ -183,11 +183,11 @@ export class TryOpcode extends BlockOpcode implements ExceptionHandler {
      * and they would be destroyed in a different order
      * than the order they were made in.
      *
-     * `this` owns the drop before the render starts.
+     * `this` owns the lifetime before the render starts.
      * If the render throws,
      * what it made so far is still destroyed with `this`.
      */
-    associateDestroyableChild(this, vm.drop);
+    associateDestroyableChild(this, vm.lifetime);
 
     let children = (this.children = []);
 

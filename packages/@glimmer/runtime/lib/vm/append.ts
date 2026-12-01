@@ -56,12 +56,15 @@ import RenderResultImpl from './render-result';
 import EvaluationStackImpl from './stack';
 import { ListBlockOpcode, ListItemOpcode, TryOpcode } from './update';
 
-/*
- * The VM's own root destroyable, on the fast path like the block opcodes.
+/**
+ * The object that owns everything one render makes.
+ * Destroying it destroys the whole render.
  *
- * Introduction and background in https://github.com/emberjs/ember.js/pull/21571
+ * It has its own class so that its destroyable meta is on the fast path,
+ * like the block opcodes.
+ * Background in https://github.com/emberjs/ember.js/pull/21571
  */
-class Drop {
+class RenderLifetime {
   [DESTROYABLE_META_KEY]: object | undefined;
 }
 
@@ -78,11 +81,11 @@ class Stacks {
   constructor(
     scope: Scope,
     dynamicScope: DynamicScope,
-    readonly drop: object
+    readonly lifetime: object
   ) {
     this.scope.push(scope);
     this.dynamicScope.push(dynamicScope);
-    this.destroyable.push(drop);
+    this.destroyable.push(lifetime);
 
     if (LOCAL_DEBUG) {
       this.debug = (): DebugStacks => {
@@ -238,10 +241,10 @@ export class VM {
   readonly context: EvaluationContext;
 
   /**
-   * `drop` is the root destroyable of everything that this VM renders.
+   * `lifetime` owns everything that this VM renders.
    *
-   * - A top-level render makes its own, and its render result owns it.
-   * - `TryOpcode` lets the VM make one, and owns it.
+   * - A top-level render makes a new one, and its render result owns it.
+   * - `TryOpcode` lets the VM make a new one, and owns it.
    * - `ListBlockOpcode` passes itself, so a new item is its direct child,
    *   as in the first render.
    */
@@ -249,7 +252,7 @@ export class VM {
     { scope, dynamicScope, stack, pc }: ClosureState,
     context: EvaluationContext,
     tree: TreeBuilder,
-    drop: object = new Drop()
+    lifetime: object = new RenderLifetime()
   ) {
     if (DEBUG) {
       // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- @fixme
@@ -261,7 +264,7 @@ export class VM {
     this.#tree = tree;
     this.context = context;
 
-    this.#stacks = new Stacks(scope, dynamicScope, drop);
+    this.#stacks = new Stacks(scope, dynamicScope, lifetime);
 
     this.args = new VMArgumentsImpl();
     this.lowlevel = new LowLevelVM(evalStack, context, externs(this), evalStack.registers);
@@ -688,11 +691,11 @@ export class VM {
   }
 
   /**
-   * The root destroyable of this render.
-   * Its owner destroys what the render made.
+   * The object that owns everything this render makes.
+   * Whoever owns it destroys what the render made.
    */
-  get drop(): object {
-    return this.#stacks.drop;
+  get lifetime(): object {
+    return this.#stacks.lifetime;
   }
 
   /**
@@ -885,7 +888,7 @@ export class VM {
           env,
           this.popUpdating(),
           this.#tree.popBlock(),
-          this.#stacks.drop
+          this.#stacks.lifetime
         ),
       };
     }
@@ -963,8 +966,8 @@ export class Closure {
     this.context = context;
   }
 
-  evaluate(tree: TreeBuilder, drop?: object): VM {
-    return new VM(this.state, this.context, tree, drop);
+  evaluate(tree: TreeBuilder, lifetime?: object): VM {
+    return new VM(this.state, this.context, tree, lifetime);
   }
 }
 
