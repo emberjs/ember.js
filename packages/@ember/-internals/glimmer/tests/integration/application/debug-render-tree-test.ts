@@ -954,6 +954,8 @@ if (ENV._DEBUG_RENDER_TREE) {
       }
 
       async '@feature(EMBER_GLIMMER_SET_COMPONENT_TEMPLATE) templateOnlyComponent()'() {
+        this.add('controller:application', ApplicationController);
+
         this.add(
           'template:application',
           precompileTemplate(
@@ -1020,6 +1022,8 @@ if (ENV._DEBUG_RENDER_TREE) {
       }
 
       async '@feature(EMBER_GLIMMER_SET_COMPONENT_TEMPLATE) templateOnlyComponent() + setComponentTemplate()'() {
+        this.add('controller:application', ApplicationController);
+
         this.add(
           'template:application',
           precompileTemplate(
