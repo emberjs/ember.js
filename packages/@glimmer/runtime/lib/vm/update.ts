@@ -167,14 +167,25 @@ export class TryOpcode extends BlockOpcode implements ExceptionHandler {
     let vm = state.evaluate(tree);
 
     /**
-     * What this render makes goes into one drop, as in the first render.
+     * `this` must own everything that this render makes,
+     * so that destroying `this` destroys it too.
      *
-     * The old children leave `this` only when the destroy queue runs.
-     * If the new children were direct children of `this`,
-     * that removal would reorder them, and so their destroy order.
+     * `this` owns one new object, the drop,
+     * and the render puts everything it makes under the drop.
+     * The first render of a block works the same way.
      *
-     * The drop belongs to `this` before the render runs,
-     * so a render that throws is destroyed with `this` too.
+     * Why not put each new thing directly under `this`:
+     * `destroyChildren(this)` above does not take the old children
+     * out of `this` right away.
+     * Each one leaves later, when the destroy queue runs,
+     * and the last child in the list moves into its place.
+     * The new things would change places,
+     * and they would be destroyed in a different order
+     * than the order they were made in.
+     *
+     * `this` owns the drop before the render starts.
+     * If the render throws,
+     * what it made so far is still destroyed with `this`.
      */
     associateDestroyableChild(this, vm.drop);
 
