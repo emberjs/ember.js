@@ -32,10 +32,10 @@ moduleFor(
 
         let SettingRoute = class extends Route {
           setupController() {
-            this.controller.set('selectedMenuItem', menuItem);
+            this.controller.selectedMenuItem = menuItem;
           }
           deactivate() {
-            this.controller.set('selectedMenuItem', null);
+            this.controller.selectedMenuItem = null;
           }
         };
         this.add('route:index', SettingRoute);

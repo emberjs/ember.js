@@ -1326,7 +1326,7 @@ moduleFor(
 
       assert.equal(this.appRouter.currentPath, 'memere.loading', 'Initial route should be loading');
 
-      memereController.set('test', 3);
+      memereController.test = 3;
 
       assert.equal(
         this.appRouter.currentPath,

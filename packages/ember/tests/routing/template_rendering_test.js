@@ -1,6 +1,7 @@
 /* eslint-disable no-console */
 import Route from '@ember/routing/route';
 import Controller from '@ember/controller';
+import { tracked } from '@glimmer/tracking';
 import EmberObject from '@ember/object';
 import {
   moduleFor,
@@ -280,6 +281,12 @@ moduleFor(
         'template:sample',
         precompileTemplate('Hi{{#if this.showTheThing}}{{outlet}}{{/if}}Bye')
       );
+      this.add(
+        'controller:sample',
+        class extends Controller {
+          @tracked showTheThing;
+        }
+      );
       this.add('template:sample.inner', precompileTemplate('Yay'));
       this.add('template:sample.inner2', precompileTemplate('Boo'));
       this.router.map(function () {
@@ -295,7 +302,7 @@ moduleFor(
           rootElement = document.getElementById('qunit-fixture');
           assert.equal(rootElement.textContent.trim(), 'HiBye', 'initial render');
 
-          run(() => this.applicationInstance.lookup('controller:sample').set('showTheThing', true));
+          run(() => (this.applicationInstance.lookup('controller:sample').showTheThing = true));
 
           assert.equal(rootElement.textContent.trim(), 'HiYayBye', 'second render');
           return this.visit('/2');
@@ -326,7 +333,7 @@ moduleFor(
       this.add(
         'controller:index',
         class extends Controller {
-          showFirst = true;
+          @tracked showFirst = true;
         }
       );
 
@@ -371,7 +378,7 @@ moduleFor(
           'the other component does not install its modifier'
         );
 
-        run(() => indexController.set('showFirst', false));
+        run(() => (indexController.showFirst = false));
 
         assert.strictEqual(
           myComponentCounter,
