@@ -46,6 +46,10 @@
 - [#21725](https://github.com/emberjs/ember.js/pull/21725) Keep pushObject/removeObject on DataAdapter#releaseMethods until 8.0.0
 - [#21602](https://github.com/emberjs/ember.js/pull/21602) Decode the opcode header once per instruction via RuntimeOp.seek
 
+## v7.4.2 (December 1, 2026)
+
+- [#21778](https://github.com/emberjs/ember.js/pull/21778) [BUGFIX] Correct the destroyable hierarchy in base renderer
+
 ## v7.4.1 (November 16, 2026)
 
 - [#21771](https://github.com/emberjs/ember.js/pull/21771) [BUGFIX] LinkTo: do not read unknown properties from models
