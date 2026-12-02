@@ -2468,6 +2468,9 @@ importers:
       '@ember/owner':
         specifier: workspace:*
         version: link:../@ember/owner
+      '@ember/reactive':
+        specifier: workspace:*
+        version: link:../@ember/reactive
       '@ember/routing':
         specifier: workspace:*
         version: link:../@ember/routing
@@ -2504,6 +2507,9 @@ importers:
       '@glimmer/env':
         specifier: workspace:*
         version: link:../@glimmer/env
+      '@glimmer/interfaces':
+        specifier: workspace:*
+        version: link:../@glimmer/interfaces
       '@glimmer/manager':
         specifier: workspace:*
         version: link:../@glimmer/manager
