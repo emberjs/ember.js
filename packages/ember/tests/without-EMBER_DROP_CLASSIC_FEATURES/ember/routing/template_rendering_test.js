@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 import Route from '@ember/routing/route';
 import Controller from '@ember/controller';
 import EmberObject from '@ember/object';
@@ -14,376 +13,388 @@ import { setComponentTemplate } from '@glimmer/manager';
 import { service } from '@ember/service';
 import { precompileTemplate } from '@ember/template-compilation';
 
-let originalConsoleError;
+if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+  /* eslint-disable no-console */
 
-moduleFor(
-  'Route - template rendering',
-  class extends ApplicationTestCase {
-    constructor() {
-      super(...arguments);
-      this.add('template:home', precompileTemplate('<h3 class="hours">Hours</h3>'));
-      this.add(
-        'template:camelot',
-        precompileTemplate('<section id="camelot"><h3>Is a silly place</h3></section>')
-      );
-      this.add(
-        'template:homepage',
-        precompileTemplate('<h3 id="troll">Megatroll</h3><p>{{this.name}}</p>')
-      );
+  let originalConsoleError;
 
-      this.router.map(function () {
-        this.route('home', { path: '/' });
-      });
+  moduleFor(
+    'without EMBER_DROP_CLASSIC_FEATURES: Route - template rendering',
+    class extends ApplicationTestCase {
+      constructor() {
+        super(...arguments);
+        this.add('template:home', precompileTemplate('<h3 class="hours">Hours</h3>'));
+        this.add(
+          'template:camelot',
+          precompileTemplate('<section id="camelot"><h3>Is a silly place</h3></section>')
+        );
+        this.add(
+          'template:homepage',
+          precompileTemplate('<h3 id="troll">Megatroll</h3><p>{{this.name}}</p>')
+        );
 
-      originalConsoleError = console.error;
-    }
+        this.router.map(function () {
+          this.route('home', { path: '/' });
+        });
 
-    teardown() {
-      super.teardown();
-      console.error = originalConsoleError;
-    }
+        originalConsoleError = console.error;
+      }
 
-    get currentPath() {
-      let currentPath;
-      expectDeprecation(() => {
-        currentPath = this.applicationInstance.lookup('controller:application').get('currentPath');
-      }, 'Accessing `currentPath` on `controller:application` is deprecated, use the `currentPath` property on `service:router` instead.');
-      return currentPath;
-    }
+      teardown() {
+        super.teardown();
+        console.error = originalConsoleError;
+      }
 
-    async ['@test warn on URLs not included in the route set'](assert) {
-      await this.visit('/');
+      get currentPath() {
+        let currentPath;
+        expectDeprecation(() => {
+          currentPath = this.applicationInstance
+            .lookup('controller:application')
+            .get('currentPath');
+        }, 'Accessing `currentPath` on `controller:application` is deprecated, use the `currentPath` property on `service:router` instead.');
+        return currentPath;
+      }
 
-      await assert.rejects(this.visit('/what-is-this-i-dont-even'), /\/what-is-this-i-dont-even/);
-    }
+      async ['@test warn on URLs not included in the route set'](assert) {
+        await this.visit('/');
 
-    ['@test render uses templateName from route'](assert) {
-      this.add(
-        'template:the_real_home_template',
-        precompileTemplate('<p>THIS IS THE REAL HOME</p>')
-      );
-      this.add(
-        'route:home',
-        class extends Route {
-          templateName = 'the_real_home_template';
-        }
-      );
+        await assert.rejects(this.visit('/what-is-this-i-dont-even'), /\/what-is-this-i-dont-even/);
+      }
 
-      return this.visit('/').then(() => {
-        let text = this.$('p').text();
+      ['@test render uses templateName from route'](assert) {
+        this.add(
+          'template:the_real_home_template',
+          precompileTemplate('<p>THIS IS THE REAL HOME</p>')
+        );
+        this.add(
+          'route:home',
+          class extends Route {
+            templateName = 'the_real_home_template';
+          }
+        );
 
-        assert.equal(text, 'THIS IS THE REAL HOME', 'the homepage template was rendered');
-      });
-    }
+        return this.visit('/').then(() => {
+          let text = this.$('p').text();
 
-    ['@test Generated names can be customized when providing routes with dot notation'](assert) {
-      assert.expect(4);
+          assert.equal(text, 'THIS IS THE REAL HOME', 'the homepage template was rendered');
+        });
+      }
 
-      this.add('template:index', precompileTemplate('<div>Index</div>'));
-      this.add(
-        'template:application',
-        precompileTemplate("<h1>Home</h1><div class='main'>{{outlet}}</div>")
-      );
-      this.add('template:foo', precompileTemplate("<div class='middle'>{{outlet}}</div>"));
-      this.add('template:bar', precompileTemplate("<div class='bottom'>{{outlet}}</div>"));
-      this.add('template:bar.baz', precompileTemplate('<p>{{this.name}}Bottom!</p>'));
+      ['@test Generated names can be customized when providing routes with dot notation'](assert) {
+        assert.expect(4);
 
-      this.router.map(function () {
-        this.route('foo', { path: '/top' }, function () {
-          this.route('bar', { path: '/middle', resetNamespace: true }, function () {
-            this.route('baz', { path: '/bottom' });
+        this.add('template:index', precompileTemplate('<div>Index</div>'));
+        this.add(
+          'template:application',
+          precompileTemplate("<h1>Home</h1><div class='main'>{{outlet}}</div>")
+        );
+        this.add('template:foo', precompileTemplate("<div class='middle'>{{outlet}}</div>"));
+        this.add('template:bar', precompileTemplate("<div class='bottom'>{{outlet}}</div>"));
+        this.add('template:bar.baz', precompileTemplate('<p>{{this.name}}Bottom!</p>'));
+
+        this.router.map(function () {
+          this.route('foo', { path: '/top' }, function () {
+            this.route('bar', { path: '/middle', resetNamespace: true }, function () {
+              this.route('baz', { path: '/bottom' });
+            });
           });
         });
-      });
 
-      this.add(
-        'route:foo',
-        class extends Route {
-          setupController() {
-            assert.ok(true, 'FooBarRoute was called');
-            return super.setupController(...arguments);
-          }
-        }
-      );
-
-      this.add(
-        'route:bar.baz',
-        class extends Route {
-          setupController() {
-            assert.ok(true, 'BarBazRoute was called');
-            return super.setupController(...arguments);
-          }
-        }
-      );
-
-      this.add(
-        'controller:bar',
-        class extends Controller {
-          name = 'Bar';
-        }
-      );
-
-      this.add(
-        'controller:bar.baz',
-        class extends Controller {
-          name = 'BarBaz';
-        }
-      );
-
-      return this.visit('/top/middle/bottom').then(() => {
-        assert.ok(true, '/top/middle/bottom has been handled');
-        let rootElement = document.getElementById('qunit-fixture');
-        assert.equal(
-          getTextOf(rootElement.querySelector('.main .middle .bottom p')),
-          'BarBazBottom!',
-          'The templates were rendered into their appropriate parents'
-        );
-      });
-    }
-
-    ["@test Child routes render into their parent route's template by default"](assert) {
-      this.add('template:index', precompileTemplate('<div>Index</div>'));
-      this.add(
-        'template:application',
-        precompileTemplate("<h1>Home</h1><div class='main'>{{outlet}}</div>")
-      );
-      this.add('template:top', precompileTemplate("<div class='middle'>{{outlet}}</div>"));
-      this.add('template:middle', precompileTemplate("<div class='bottom'>{{outlet}}</div>"));
-      this.add('template:middle.bottom', precompileTemplate('<p>Bottom!</p>'));
-
-      this.router.map(function () {
-        this.route('top', function () {
-          this.route('middle', { resetNamespace: true }, function () {
-            this.route('bottom');
-          });
-        });
-      });
-
-      return this.visit('/top/middle/bottom').then(() => {
-        assert.ok(true, '/top/middle/bottom has been handled');
-        let rootElement = document.getElementById('qunit-fixture');
-        assert.equal(
-          getTextOf(rootElement.querySelector('.main .middle .bottom p')),
-          'Bottom!',
-          'The templates were rendered into their appropriate parents'
-        );
-      });
-    }
-
-    ['@test Application template does not duplicate when re-rendered'](assert) {
-      this.add(
-        'template:application',
-        precompileTemplate('<h3 class="render-once">I render once</h3>{{outlet}}')
-      );
-
-      this.router.map(function () {
-        this.route('posts');
-      });
-
-      this.add(
-        'route:application',
-        class extends Route {
-          model() {
-            return [];
-          }
-        }
-      );
-
-      return this.visit('/posts').then(() => {
-        assert.ok(true, '/posts has been handled');
-        let rootElement = document.getElementById('qunit-fixture');
-        assert.equal(getTextOf(rootElement.querySelector('h3.render-once')), 'I render once');
-      });
-    }
-
-    ['@test Child routes should render inside the application template if the application template causes a redirect'](
-      assert
-    ) {
-      this.add('template:application', precompileTemplate('<h3>App</h3> {{outlet}}'));
-      this.add('template:posts', precompileTemplate('posts'));
-
-      this.router.map(function () {
-        this.route('posts');
-        this.route('photos');
-      });
-
-      this.add(
-        'route:application',
-        class extends Route {
-          @service
-          router;
-          afterModel() {
-            this.router.transitionTo('posts');
-          }
-        }
-      );
-
-      return this.visit('/posts').then(() => {
-        let rootElement = document.getElementById('qunit-fixture');
-        assert.equal(rootElement.textContent.trim(), 'App posts');
-      });
-    }
-
-    async ["@test The template is not re-rendered when the route's model changes"](assert) {
-      this.router.map(function () {
-        this.route('page', { path: '/page/:name' });
-      });
-
-      this.add(
-        'route:page',
-        class extends Route {
-          model(params) {
-            return EmberObject.create({ name: params.name });
-          }
-        }
-      );
-
-      let insertionCount = 0;
-      this.add(
-        'component:foo-bar',
-        setComponentTemplate(
-          precompileTemplate(''),
-          class extends Component {
-            constructor(owner, args) {
-              super(owner, args);
-              insertionCount += 1;
+        this.add(
+          'route:foo',
+          class extends Route {
+            setupController() {
+              assert.ok(true, 'FooBarRoute was called');
+              return super.setupController(...arguments);
             }
           }
-        )
-      );
+        );
 
-      this.add('template:page', precompileTemplate('<p>{{@model.name}}{{foo-bar}}</p>'));
+        this.add(
+          'route:bar.baz',
+          class extends Route {
+            setupController() {
+              assert.ok(true, 'BarBazRoute was called');
+              return super.setupController(...arguments);
+            }
+          }
+        );
 
-      let rootElement = document.getElementById('qunit-fixture');
+        this.add(
+          'controller:bar',
+          class extends Controller {
+            name = 'Bar';
+          }
+        );
 
-      await this.visit('/page/first');
+        this.add(
+          'controller:bar.baz',
+          class extends Controller {
+            name = 'BarBaz';
+          }
+        );
 
-      assert.ok(true, '/page/first has been handled');
-      assert.equal(getTextOf(rootElement.querySelector('p')), 'first');
-      assert.equal(insertionCount, 1);
-
-      await this.visit('/page/second');
-
-      assert.ok(true, '/page/second has been handled');
-      assert.equal(getTextOf(rootElement.querySelector('p')), 'second');
-      assert.equal(insertionCount, 1, 'view should have inserted only once');
-      let router = this.applicationInstance.lookup('router:main');
-
-      await run(() => router.transitionTo('page', EmberObject.create({ name: 'third' })));
-
-      assert.equal(getTextOf(rootElement.querySelector('p')), 'third');
-      assert.equal(insertionCount, 1, 'view should still have inserted only once');
-    }
-
-    ['@test {{outlet}} works when created after initial render'](assert) {
-      this.add(
-        'template:sample',
-        precompileTemplate('Hi{{#if this.showTheThing}}{{outlet}}{{/if}}Bye')
-      );
-      this.add('template:sample.inner', precompileTemplate('Yay'));
-      this.add('template:sample.inner2', precompileTemplate('Boo'));
-      this.router.map(function () {
-        this.route('sample', { path: '/' }, function () {
-          this.route('inner', { path: '/' });
-          this.route('inner2', { path: '/2' });
+        return this.visit('/top/middle/bottom').then(() => {
+          assert.ok(true, '/top/middle/bottom has been handled');
+          let rootElement = document.getElementById('qunit-fixture');
+          assert.equal(
+            getTextOf(rootElement.querySelector('.main .middle .bottom p')),
+            'BarBazBottom!',
+            'The templates were rendered into their appropriate parents'
+          );
         });
-      });
+      }
 
-      let rootElement;
-      return this.visit('/')
-        .then(() => {
-          rootElement = document.getElementById('qunit-fixture');
-          assert.equal(rootElement.textContent.trim(), 'HiBye', 'initial render');
+      ["@test Child routes render into their parent route's template by default"](assert) {
+        this.add('template:index', precompileTemplate('<div>Index</div>'));
+        this.add(
+          'template:application',
+          precompileTemplate("<h1>Home</h1><div class='main'>{{outlet}}</div>")
+        );
+        this.add('template:top', precompileTemplate("<div class='middle'>{{outlet}}</div>"));
+        this.add('template:middle', precompileTemplate("<div class='bottom'>{{outlet}}</div>"));
+        this.add('template:middle.bottom', precompileTemplate('<p>Bottom!</p>'));
 
-          run(() => this.applicationInstance.lookup('controller:sample').set('showTheThing', true));
-
-          assert.equal(rootElement.textContent.trim(), 'HiYayBye', 'second render');
-          return this.visit('/2');
-        })
-        .then(() => {
-          assert.equal(rootElement.textContent.trim(), 'HiBooBye', 'third render');
+        this.router.map(function () {
+          this.route('top', function () {
+            this.route('middle', { resetNamespace: true }, function () {
+              this.route('bottom');
+            });
+          });
         });
+
+        return this.visit('/top/middle/bottom').then(() => {
+          assert.ok(true, '/top/middle/bottom has been handled');
+          let rootElement = document.getElementById('qunit-fixture');
+          assert.equal(
+            getTextOf(rootElement.querySelector('.main .middle .bottom p')),
+            'Bottom!',
+            'The templates were rendered into their appropriate parents'
+          );
+        });
+      }
+
+      ['@test Application template does not duplicate when re-rendered'](assert) {
+        this.add(
+          'template:application',
+          precompileTemplate('<h3 class="render-once">I render once</h3>{{outlet}}')
+        );
+
+        this.router.map(function () {
+          this.route('posts');
+        });
+
+        this.add(
+          'route:application',
+          class extends Route {
+            model() {
+              return [];
+            }
+          }
+        );
+
+        return this.visit('/posts').then(() => {
+          assert.ok(true, '/posts has been handled');
+          let rootElement = document.getElementById('qunit-fixture');
+          assert.equal(getTextOf(rootElement.querySelector('h3.render-once')), 'I render once');
+        });
+      }
+
+      ['@test Child routes should render inside the application template if the application template causes a redirect'](
+        assert
+      ) {
+        this.add('template:application', precompileTemplate('<h3>App</h3> {{outlet}}'));
+        this.add('template:posts', precompileTemplate('posts'));
+
+        this.router.map(function () {
+          this.route('posts');
+          this.route('photos');
+        });
+
+        this.add(
+          'route:application',
+          class extends Route {
+            @service
+            router;
+            afterModel() {
+              this.router.transitionTo('posts');
+            }
+          }
+        );
+
+        return this.visit('/posts').then(() => {
+          let rootElement = document.getElementById('qunit-fixture');
+          assert.equal(rootElement.textContent.trim(), 'App posts');
+        });
+      }
+
+      async ["@test The template is not re-rendered when the route's model changes"](assert) {
+        this.router.map(function () {
+          this.route('page', { path: '/page/:name' });
+        });
+
+        this.add(
+          'route:page',
+          class extends Route {
+            model(params) {
+              return EmberObject.create({ name: params.name });
+            }
+          }
+        );
+
+        let insertionCount = 0;
+        this.add(
+          'component:foo-bar',
+          setComponentTemplate(
+            precompileTemplate(''),
+            class extends Component {
+              constructor(owner, args) {
+                super(owner, args);
+                insertionCount += 1;
+              }
+            }
+          )
+        );
+
+        this.add('template:page', precompileTemplate('<p>{{@model.name}}{{foo-bar}}</p>'));
+
+        let rootElement = document.getElementById('qunit-fixture');
+
+        await this.visit('/page/first');
+
+        assert.ok(true, '/page/first has been handled');
+        assert.equal(getTextOf(rootElement.querySelector('p')), 'first');
+        assert.equal(insertionCount, 1);
+
+        await this.visit('/page/second');
+
+        assert.ok(true, '/page/second has been handled');
+        assert.equal(getTextOf(rootElement.querySelector('p')), 'second');
+        assert.equal(insertionCount, 1, 'view should have inserted only once');
+        let router = this.applicationInstance.lookup('router:main');
+
+        await run(() => router.transitionTo('page', EmberObject.create({ name: 'third' })));
+
+        assert.equal(getTextOf(rootElement.querySelector('p')), 'third');
+        assert.equal(insertionCount, 1, 'view should still have inserted only once');
+      }
+
+      ['@test {{outlet}} works when created after initial render'](assert) {
+        this.add(
+          'template:sample',
+          precompileTemplate('Hi{{#if this.showTheThing}}{{outlet}}{{/if}}Bye')
+        );
+        this.add('template:sample.inner', precompileTemplate('Yay'));
+        this.add('template:sample.inner2', precompileTemplate('Boo'));
+        this.router.map(function () {
+          this.route('sample', { path: '/' }, function () {
+            this.route('inner', { path: '/' });
+            this.route('inner2', { path: '/2' });
+          });
+        });
+
+        let rootElement;
+        return this.visit('/')
+          .then(() => {
+            rootElement = document.getElementById('qunit-fixture');
+            assert.equal(rootElement.textContent.trim(), 'HiBye', 'initial render');
+
+            run(() =>
+              this.applicationInstance.lookup('controller:sample').set('showTheThing', true)
+            );
+
+            assert.equal(rootElement.textContent.trim(), 'HiYayBye', 'second render');
+            return this.visit('/2');
+          })
+          .then(() => {
+            assert.equal(rootElement.textContent.trim(), 'HiBooBye', 'third render');
+          });
+      }
+
+      ['@test Components inside an outlet have their modifiers installed when the route is displayed'](
+        assert
+      ) {
+        this.add(
+          'template:index',
+          precompileTemplate(
+            '{{#if this.showFirst}}{{my-component}}{{else}}{{other-component}}{{/if}}'
+          )
+        );
+
+        let myComponentCounter = 0;
+        let otherComponentCounter = 0;
+        let indexController;
+
+        this.router.map(function () {
+          this.route('index', { path: '/' });
+        });
+
+        this.add(
+          'controller:index',
+          class extends Controller {
+            showFirst = true;
+          }
+        );
+
+        this.add(
+          'route:index',
+          class extends Route {
+            setupController(controller) {
+              indexController = controller;
+            }
+          }
+        );
+
+        this.add(
+          'component:my-component',
+          setComponentTemplate(
+            precompileTemplate('<div {{this.inserted}}></div>'),
+            class extends Component {
+              inserted = defineSimpleModifier(() => {
+                myComponentCounter++;
+              });
+            }
+          )
+        );
+
+        this.add(
+          'component:other-component',
+          setComponentTemplate(
+            precompileTemplate('<div {{this.inserted}}></div>'),
+            class extends Component {
+              inserted = defineSimpleModifier(() => {
+                otherComponentCounter++;
+              });
+            }
+          )
+        );
+
+        return this.visit('/').then(() => {
+          assert.strictEqual(
+            myComponentCounter,
+            1,
+            'the displayed component installs its modifier'
+          );
+          assert.strictEqual(
+            otherComponentCounter,
+            0,
+            'the other component does not install its modifier'
+          );
+
+          run(() => indexController.set('showFirst', false));
+
+          assert.strictEqual(
+            myComponentCounter,
+            1,
+            'the removed component does not install its modifier again'
+          );
+          assert.strictEqual(
+            otherComponentCounter,
+            1,
+            'the newly displayed component installs its modifier'
+          );
+        });
+      }
     }
-
-    ['@test Components inside an outlet have their modifiers installed when the route is displayed'](
-      assert
-    ) {
-      this.add(
-        'template:index',
-        precompileTemplate(
-          '{{#if this.showFirst}}{{my-component}}{{else}}{{other-component}}{{/if}}'
-        )
-      );
-
-      let myComponentCounter = 0;
-      let otherComponentCounter = 0;
-      let indexController;
-
-      this.router.map(function () {
-        this.route('index', { path: '/' });
-      });
-
-      this.add(
-        'controller:index',
-        class extends Controller {
-          showFirst = true;
-        }
-      );
-
-      this.add(
-        'route:index',
-        class extends Route {
-          setupController(controller) {
-            indexController = controller;
-          }
-        }
-      );
-
-      this.add(
-        'component:my-component',
-        setComponentTemplate(
-          precompileTemplate('<div {{this.inserted}}></div>'),
-          class extends Component {
-            inserted = defineSimpleModifier(() => {
-              myComponentCounter++;
-            });
-          }
-        )
-      );
-
-      this.add(
-        'component:other-component',
-        setComponentTemplate(
-          precompileTemplate('<div {{this.inserted}}></div>'),
-          class extends Component {
-            inserted = defineSimpleModifier(() => {
-              otherComponentCounter++;
-            });
-          }
-        )
-      );
-
-      return this.visit('/').then(() => {
-        assert.strictEqual(myComponentCounter, 1, 'the displayed component installs its modifier');
-        assert.strictEqual(
-          otherComponentCounter,
-          0,
-          'the other component does not install its modifier'
-        );
-
-        run(() => indexController.set('showFirst', false));
-
-        assert.strictEqual(
-          myComponentCounter,
-          1,
-          'the removed component does not install its modifier again'
-        );
-        assert.strictEqual(
-          otherComponentCounter,
-          1,
-          'the newly displayed component installs its modifier'
-        );
-      });
-    }
-  }
-);
+  );
+}

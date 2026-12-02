@@ -8,104 +8,106 @@ import {
   runDestroy,
   testUnless,
 } from 'internal-test-helpers';
-import { DEPRECATIONS } from '../../-internals/deprecations';
+import { DEPRECATIONS } from '../../../../../@ember/-internals/deprecations';
 
-moduleFor(
-  'inject - decorator (TS)',
-  class extends AbstractTestCase {
-    [`${testUnless(
-      DEPRECATIONS.DEPRECATE_IMPORT_INJECT.isRemoved
-    )} @test works with native decorators`](assert: QUnit['assert']) {
-      expectDeprecation(
-        /Importing `inject` from `@ember\/service` is deprecated. Please import `service` instead./,
-        DEPRECATIONS.DEPRECATE_IMPORT_INJECT.isEnabled
-      );
+if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+  moduleFor(
+    'without EMBER_DROP_CLASSIC_FEATURES: inject - decorator (TS)',
+    class extends AbstractTestCase {
+      [`${testUnless(
+        DEPRECATIONS.DEPRECATE_IMPORT_INJECT.isRemoved
+      )} @test works with native decorators`](assert: QUnit['assert']) {
+        expectDeprecation(
+          /Importing `inject` from `@ember\/service` is deprecated. Please import `service` instead./,
+          DEPRECATIONS.DEPRECATE_IMPORT_INJECT.isEnabled
+        );
 
-      let owner = buildOwner();
+        let owner = buildOwner();
 
-      class MainService extends Service {}
+        class MainService extends Service {}
 
-      class Foo extends EmberObject {
-        @inject('main') main!: MainService;
+        class Foo extends EmberObject {
+          @inject('main') main!: MainService;
+        }
+
+        owner.register('service:main', MainService);
+        owner.register('foo:main', Foo);
+
+        let foo = owner.lookup('foo:main') as Foo;
+
+        assert.ok(foo.main instanceof Service, 'service injected correctly');
+
+        runDestroy(owner);
       }
 
-      owner.register('service:main', MainService);
-      owner.register('foo:main', Foo);
+      [`${testUnless(
+        DEPRECATIONS.DEPRECATE_IMPORT_INJECT.isRemoved
+      )} @test uses the decorated property key if not provided`](assert: QUnit['assert']) {
+        expectDeprecation(
+          /Importing `inject` from `@ember\/service` is deprecated. Please import `service` instead./,
+          DEPRECATIONS.DEPRECATE_IMPORT_INJECT.isEnabled
+        );
 
-      let foo = owner.lookup('foo:main') as Foo;
+        let owner = buildOwner();
 
-      assert.ok(foo.main instanceof Service, 'service injected correctly');
+        class MainService extends Service {}
 
-      runDestroy(owner);
+        class Foo extends EmberObject {
+          @inject main!: MainService;
+        }
+
+        owner.register('service:main', MainService);
+        owner.register('foo:main', Foo);
+
+        let foo = owner.lookup('foo:main') as Foo;
+
+        assert.ok(foo.main instanceof Service, 'service injected correctly');
+
+        runDestroy(owner);
+      }
     }
+  );
 
-    [`${testUnless(
-      DEPRECATIONS.DEPRECATE_IMPORT_INJECT.isRemoved
-    )} @test uses the decorated property key if not provided`](assert: QUnit['assert']) {
-      expectDeprecation(
-        /Importing `inject` from `@ember\/service` is deprecated. Please import `service` instead./,
-        DEPRECATIONS.DEPRECATE_IMPORT_INJECT.isEnabled
-      );
+  moduleFor(
+    'without EMBER_DROP_CLASSIC_FEATURES: service - decorator (TS)',
+    class extends AbstractTestCase {
+      ['@test works with native decorators'](assert: QUnit['assert']) {
+        let owner = buildOwner();
 
-      let owner = buildOwner();
+        class MainService extends Service {}
 
-      class MainService extends Service {}
+        class Foo extends EmberObject {
+          @service('main') main!: MainService;
+        }
 
-      class Foo extends EmberObject {
-        @inject main!: MainService;
+        owner.register('service:main', MainService);
+        owner.register('foo:main', Foo);
+
+        let foo = owner.lookup('foo:main') as Foo;
+
+        assert.ok(foo.main instanceof Service, 'service injected correctly');
+
+        runDestroy(owner);
       }
 
-      owner.register('service:main', MainService);
-      owner.register('foo:main', Foo);
+      ['@test uses the decorated property key if not provided'](assert: QUnit['assert']) {
+        let owner = buildOwner();
 
-      let foo = owner.lookup('foo:main') as Foo;
+        class MainService extends Service {}
 
-      assert.ok(foo.main instanceof Service, 'service injected correctly');
+        class Foo extends EmberObject {
+          @service main!: MainService;
+        }
 
-      runDestroy(owner);
-    }
-  }
-);
+        owner.register('service:main', MainService);
+        owner.register('foo:main', Foo);
 
-moduleFor(
-  'service - decorator (TS)',
-  class extends AbstractTestCase {
-    ['@test works with native decorators'](assert: QUnit['assert']) {
-      let owner = buildOwner();
+        let foo = owner.lookup('foo:main') as Foo;
 
-      class MainService extends Service {}
+        assert.ok(foo.main instanceof Service, 'service injected correctly');
 
-      class Foo extends EmberObject {
-        @service('main') main!: MainService;
+        runDestroy(owner);
       }
-
-      owner.register('service:main', MainService);
-      owner.register('foo:main', Foo);
-
-      let foo = owner.lookup('foo:main') as Foo;
-
-      assert.ok(foo.main instanceof Service, 'service injected correctly');
-
-      runDestroy(owner);
     }
-
-    ['@test uses the decorated property key if not provided'](assert: QUnit['assert']) {
-      let owner = buildOwner();
-
-      class MainService extends Service {}
-
-      class Foo extends EmberObject {
-        @service main!: MainService;
-      }
-
-      owner.register('service:main', MainService);
-      owner.register('foo:main', Foo);
-
-      let foo = owner.lookup('foo:main') as Foo;
-
-      assert.ok(foo.main instanceof Service, 'service injected correctly');
-
-      runDestroy(owner);
-    }
-  }
-);
+  );
+}

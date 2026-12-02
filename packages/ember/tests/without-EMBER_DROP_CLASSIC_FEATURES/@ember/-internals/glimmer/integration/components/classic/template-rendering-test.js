@@ -10,90 +10,92 @@ import { Component as EmberComponent } from '@ember/-internals/glimmer';
 import { precompileTemplate } from '@ember/template-compilation';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
-if (!DEPRECATIONS.DEPRECATE_EMBER_COMPONENT.isRemoved) {
-  moduleFor(
-    'Route - template rendering (classic component)',
-    class extends ApplicationTestCase {
-      ['@test Components inside an outlet have their didInsertElement hook invoked when the route is displayed'](
-        assert
-      ) {
-        expectClassicComponentDeprecation();
+if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+  if (!DEPRECATIONS.DEPRECATE_EMBER_COMPONENT.isRemoved) {
+    moduleFor(
+      'without EMBER_DROP_CLASSIC_FEATURES: Route - template rendering (classic component)',
+      class extends ApplicationTestCase {
+        ['@test Components inside an outlet have their didInsertElement hook invoked when the route is displayed'](
+          assert
+        ) {
+          expectClassicComponentDeprecation();
 
-        this.add(
-          'template:index',
-          precompileTemplate(
-            '{{#if this.showFirst}}{{my-component}}{{else}}{{other-component}}{{/if}}'
-          )
-        );
+          this.add(
+            'template:index',
+            precompileTemplate(
+              '{{#if this.showFirst}}{{my-component}}{{else}}{{other-component}}{{/if}}'
+            )
+          );
 
-        let myComponentCounter = 0;
-        let otherComponentCounter = 0;
-        let indexController;
+          let myComponentCounter = 0;
+          let otherComponentCounter = 0;
+          let indexController;
 
-        this.router.map(function () {
-          this.route('index', { path: '/' });
-        });
+          this.router.map(function () {
+            this.route('index', { path: '/' });
+          });
 
-        this.add(
-          'controller:index',
-          class extends Controller {
-            showFirst = true;
-          }
-        );
-
-        this.add(
-          'route:index',
-          class extends Route {
-            setupController(controller) {
-              indexController = controller;
+          this.add(
+            'controller:index',
+            class extends Controller {
+              showFirst = true;
             }
-          }
-        );
+          );
 
-        this.add(
-          'component:my-component',
-          class extends EmberComponent {
-            didInsertElement() {
-              myComponentCounter++;
+          this.add(
+            'route:index',
+            class extends Route {
+              setupController(controller) {
+                indexController = controller;
+              }
             }
-          }
-        );
+          );
 
-        this.add(
-          'component:other-component',
-          class extends EmberComponent {
-            didInsertElement() {
-              otherComponentCounter++;
+          this.add(
+            'component:my-component',
+            class extends EmberComponent {
+              didInsertElement() {
+                myComponentCounter++;
+              }
             }
-          }
-        );
-
-        return this.visit('/').then(() => {
-          assert.strictEqual(
-            myComponentCounter,
-            1,
-            'didInsertElement invoked on displayed component'
-          );
-          assert.strictEqual(
-            otherComponentCounter,
-            0,
-            'didInsertElement not invoked on displayed component'
           );
 
-          run(() => indexController.set('showFirst', false));
+          this.add(
+            'component:other-component',
+            class extends EmberComponent {
+              didInsertElement() {
+                otherComponentCounter++;
+              }
+            }
+          );
 
-          assert.strictEqual(
-            myComponentCounter,
-            1,
-            'didInsertElement not invoked on displayed component'
-          );
-          assert.strictEqual(
-            otherComponentCounter,
-            1,
-            'didInsertElement invoked on displayed component'
-          );
-        });
+          return this.visit('/').then(() => {
+            assert.strictEqual(
+              myComponentCounter,
+              1,
+              'didInsertElement invoked on displayed component'
+            );
+            assert.strictEqual(
+              otherComponentCounter,
+              0,
+              'didInsertElement not invoked on displayed component'
+            );
+
+            run(() => indexController.set('showFirst', false));
+
+            assert.strictEqual(
+              myComponentCounter,
+              1,
+              'didInsertElement not invoked on displayed component'
+            );
+            assert.strictEqual(
+              otherComponentCounter,
+              1,
+              'didInsertElement invoked on displayed component'
+            );
+          });
+        }
       }
-    }
-  );
+    );
+  }
 }
