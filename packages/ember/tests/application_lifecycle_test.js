@@ -32,10 +32,11 @@ moduleFor(
 
         let SettingRoute = class extends Route {
           setupController() {
-            this.controller.selectedMenuItem = menuItem;
+            this.controller.set('selectedMenuItem', menuItem);
           }
           deactivate() {
-            this.controller.selectedMenuItem = null;
+            /* `set` asserts on a destroyed controller, so this catches a wrong teardown order. */
+            this.controller.set('selectedMenuItem', null);
           }
         };
         this.add('route:index', SettingRoute);

@@ -34,6 +34,7 @@ class ApplicationController extends Controller {
   @tracked engineName?: string | null;
   @tracked engineModel?: unknown;
   @tracked showSecond?: boolean;
+  @tracked showMore?: boolean;
   @tracked message?: string;
 }
 
@@ -295,6 +296,8 @@ if (ENV._DEBUG_RENDER_TREE) {
 
         await this.visit('/');
 
+        let controller = this.controllerFor('application') as ApplicationController;
+
         this.assertRenderTree([
           {
             type: 'engine',
@@ -318,7 +321,7 @@ if (ENV._DEBUG_RENDER_TREE) {
         ]);
 
         runTask(() => {
-          (this.controllerFor('application') as ApplicationController).engineName = 'bar';
+          controller.engineName = 'bar';
         });
 
         this.assertRenderTree([
@@ -363,7 +366,7 @@ if (ENV._DEBUG_RENDER_TREE) {
         ]);
 
         runTask(() => {
-          (this.controllerFor('application') as ApplicationController).engineName = undefined;
+          controller.engineName = undefined;
         });
 
         this.assertRenderTree([
@@ -395,10 +398,8 @@ if (ENV._DEBUG_RENDER_TREE) {
         };
 
         runTask(() => {
-          this.controllerFor('application')!.setProperties({
-            showMore: true,
-            engineModel: model,
-          });
+          controller.showMore = true;
+          controller.engineModel = model;
         });
 
         this.assertRenderTree([
@@ -452,7 +453,7 @@ if (ENV._DEBUG_RENDER_TREE) {
         ]);
 
         runTask(() => {
-          (this.controllerFor('application') as ApplicationController).engineName = 'bar';
+          controller.engineName = 'bar';
         });
 
         this.assertRenderTree([
@@ -553,10 +554,8 @@ if (ENV._DEBUG_RENDER_TREE) {
         ]);
 
         runTask(() => {
-          this.controllerFor('application')!.setProperties({
-            showMore: false,
-            engineName: undefined,
-          });
+          controller.showMore = false;
+          controller.engineName = undefined;
         });
 
         this.assertRenderTree([
@@ -624,8 +623,10 @@ if (ENV._DEBUG_RENDER_TREE) {
 
         await this.visit('/');
 
+        let controller = this.controllerFor('application') as ApplicationController;
+
         runTask(() => {
-          (this.controllerFor('application') as ApplicationController).engineModel = model;
+          controller.engineModel = model;
         });
 
         let isGeneratedController = (instance: object) =>
@@ -903,6 +904,8 @@ if (ENV._DEBUG_RENDER_TREE) {
 
         await this.visit('/');
 
+        let controller = this.controllerFor('application') as ApplicationController;
+
         this.assertRenderTree([
           {
             type: 'component',
@@ -915,7 +918,7 @@ if (ENV._DEBUG_RENDER_TREE) {
         ]);
 
         runTask(() => {
-          (this.controllerFor('application') as ApplicationController).showSecond = true;
+          controller.showSecond = true;
         });
 
         this.assertRenderTree([
@@ -938,7 +941,7 @@ if (ENV._DEBUG_RENDER_TREE) {
         ]);
 
         runTask(() => {
-          (this.controllerFor('application') as ApplicationController).showSecond = false;
+          controller.showSecond = false;
         });
 
         this.assertRenderTree([
@@ -971,6 +974,8 @@ if (ENV._DEBUG_RENDER_TREE) {
 
         await this.visit('/');
 
+        let controller = this.controllerFor('application') as ApplicationController;
+
         this.assertRenderTree([
           {
             type: 'component',
@@ -983,7 +988,7 @@ if (ENV._DEBUG_RENDER_TREE) {
         ]);
 
         runTask(() => {
-          (this.controllerFor('application') as ApplicationController).showSecond = true;
+          controller.showSecond = true;
         });
 
         this.assertRenderTree([
@@ -1006,7 +1011,7 @@ if (ENV._DEBUG_RENDER_TREE) {
         ]);
 
         runTask(() => {
-          (this.controllerFor('application') as ApplicationController).showSecond = false;
+          controller.showSecond = false;
         });
 
         this.assertRenderTree([
@@ -1042,6 +1047,8 @@ if (ENV._DEBUG_RENDER_TREE) {
 
         await this.visit('/');
 
+        let controller = this.controllerFor('application') as ApplicationController;
+
         this.assertRenderTree([
           {
             type: 'component',
@@ -1054,7 +1061,7 @@ if (ENV._DEBUG_RENDER_TREE) {
         ]);
 
         runTask(() => {
-          (this.controllerFor('application') as ApplicationController).showSecond = true;
+          controller.showSecond = true;
         });
 
         this.assertRenderTree([
@@ -1077,7 +1084,7 @@ if (ENV._DEBUG_RENDER_TREE) {
         ]);
 
         runTask(() => {
-          (this.controllerFor('application') as ApplicationController).showSecond = false;
+          controller.showSecond = false;
         });
 
         this.assertRenderTree([
@@ -1110,6 +1117,8 @@ if (ENV._DEBUG_RENDER_TREE) {
 
         await this.visit('/');
 
+        let controller = this.controllerFor('application') as ApplicationController;
+
         this.assertRenderTree([
           {
             type: 'component',
@@ -1123,7 +1132,7 @@ if (ENV._DEBUG_RENDER_TREE) {
         ]);
 
         runTask(() => {
-          (this.controllerFor('application') as ApplicationController).showSecond = true;
+          controller.showSecond = true;
         });
 
         this.assertRenderTree([
@@ -1148,7 +1157,7 @@ if (ENV._DEBUG_RENDER_TREE) {
         ]);
 
         runTask(() => {
-          (this.controllerFor('application') as ApplicationController).showSecond = false;
+          controller.showSecond = false;
         });
 
         this.assertRenderTree([
@@ -1184,6 +1193,8 @@ if (ENV._DEBUG_RENDER_TREE) {
 
         await this.visit('/');
 
+        let controller = this.controllerFor('application') as ApplicationController;
+
         this.assertRenderTree([
           {
             type: 'component',
@@ -1196,7 +1207,7 @@ if (ENV._DEBUG_RENDER_TREE) {
         ]);
 
         runTask(() => {
-          (this.controllerFor('application') as ApplicationController).showSecond = true;
+          controller.showSecond = true;
         });
 
         this.assertRenderTree([
@@ -1219,7 +1230,7 @@ if (ENV._DEBUG_RENDER_TREE) {
         ]);
 
         runTask(() => {
-          (this.controllerFor('application') as ApplicationController).showSecond = false;
+          controller.showSecond = false;
         });
 
         this.assertRenderTree([
@@ -1267,6 +1278,8 @@ if (ENV._DEBUG_RENDER_TREE) {
 
         await this.visit('/');
 
+        let controller = this.controllerFor('application') as ApplicationController;
+
         this.assertRenderTree([
           {
             type: 'component',
@@ -1279,7 +1292,7 @@ if (ENV._DEBUG_RENDER_TREE) {
         ]);
 
         runTask(() => {
-          (this.controllerFor('application') as ApplicationController).showSecond = true;
+          controller.showSecond = true;
         });
 
         this.assertRenderTree([
@@ -1302,7 +1315,7 @@ if (ENV._DEBUG_RENDER_TREE) {
         ]);
 
         runTask(() => {
-          (this.controllerFor('application') as ApplicationController).showSecond = false;
+          controller.showSecond = false;
         });
 
         this.assertRenderTree([
@@ -1574,6 +1587,8 @@ if (ENV._DEBUG_RENDER_TREE) {
 
         await this.visit('/');
 
+        let controller = this.controllerFor('application') as ApplicationController;
+
         const firstModifiers: ExpectedRenderNode['children'] = [
           {
             type: 'modifier',
@@ -1635,7 +1650,7 @@ if (ENV._DEBUG_RENDER_TREE) {
         this.assertRenderTree([textareaNode('first', this.element!.firstChild, firstModifiers)]);
 
         runTask(() => {
-          (this.controllerFor('application') as ApplicationController).showSecond = true;
+          controller.showSecond = true;
         });
 
         const secondModifiers: ExpectedRenderNode['children'] = [
@@ -1687,7 +1702,7 @@ if (ENV._DEBUG_RENDER_TREE) {
         ]);
 
         runTask(() => {
-          (this.controllerFor('application') as ApplicationController).showSecond = false;
+          controller.showSecond = false;
         });
 
         this.assertRenderTree([textareaNode('first', this.element!.firstChild, firstModifiers)]);
@@ -1710,6 +1725,8 @@ if (ENV._DEBUG_RENDER_TREE) {
         );
 
         await this.visit('/');
+
+        let controller = this.controllerFor('application') as ApplicationController;
 
         const firstModifiers: ExpectedRenderNode['children'] = [
           {
@@ -1735,7 +1752,7 @@ if (ENV._DEBUG_RENDER_TREE) {
         ]);
 
         runTask(() => {
-          (this.controllerFor('application') as ApplicationController).showSecond = true;
+          controller.showSecond = true;
         });
 
         const secondModifiers: ExpectedRenderNode['children'] = [
@@ -1771,7 +1788,7 @@ if (ENV._DEBUG_RENDER_TREE) {
         ]);
 
         runTask(() => {
-          (this.controllerFor('application') as ApplicationController).showSecond = false;
+          controller.showSecond = false;
         });
 
         this.assertRenderTree([
