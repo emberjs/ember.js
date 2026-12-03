@@ -6,15 +6,11 @@ import {
   equalsElement,
   runTask,
   defineSimpleModifier,
-  expectDeprecation,
-  testUnless,
 } from 'internal-test-helpers';
-import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
 import { tracked } from '@ember/-internals/metal';
-import { alias } from '@ember/object/computed';
 import Service, { service } from '@ember/service';
-import EmberObject, { set, computed } from '@ember/object';
+import EmberObject, { set } from '@ember/object';
 import { trackedArray } from '@ember/reactive/collections';
 
 import { htmlSafe } from '../../../../../../../../@ember/-internals/glimmer/tests/utils/helpers';
@@ -1440,76 +1436,6 @@ moduleFor(
       this.render('{{foo-bar}}');
 
       this.assertText('Hi!');
-    }
-
-    [`${testUnless(DEPRECATIONS.DEPRECATE_COMPUTED_MACROS.isRemoved)} @test ensure aliases are watched properly [GH#17243]`]() {
-      expectDeprecation(
-        /from `@ember\/object\/computed` is deprecated/,
-        DEPRECATIONS.DEPRECATE_COMPUTED_MACROS.isEnabled
-      );
-
-      let fooInstance, barInstance;
-
-      let FooComponent = class extends GlimmerComponent {
-        source = 'first';
-
-        @alias('source')
-        foo;
-
-        constructor(owner, args) {
-          super(owner, args);
-          fooInstance = this;
-        }
-      };
-
-      this.owner.register(
-        'component:foo',
-        setComponentTemplate(precompileTemplate('{{this.foo}}'), FooComponent)
-      );
-
-      let BarComponent = class extends GlimmerComponent {
-        target = null;
-
-        constructor(owner, args) {
-          super(owner, args);
-          barInstance = this;
-        }
-
-        @computed('target.foo')
-        get bar() {
-          if (this.target) {
-            return this.target.foo.toUpperCase();
-          }
-          return null;
-        }
-      };
-
-      this.owner.register(
-        'component:bar',
-        setComponentTemplate(precompileTemplate('{{this.bar}}'), BarComponent)
-      );
-
-      this.render('[<Foo />][<Bar />]');
-
-      this.assertText('[first][]');
-
-      // addObserver
-      runTask(() => set(barInstance, 'target', fooInstance));
-
-      this.assertText('[first][FIRST]');
-
-      runTask(() => set(fooInstance, 'source', 'second'));
-
-      this.assertText('[second][SECOND]');
-
-      // removeObserver
-      runTask(() => set(barInstance, 'target', null));
-
-      this.assertText('[second][]');
-
-      runTask(() => set(fooInstance, 'source', 'third'));
-
-      this.assertText('[third][]');
     }
 
     ['@test it can render a basic component in native ES class syntax'](assert) {
