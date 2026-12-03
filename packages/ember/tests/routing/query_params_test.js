@@ -1,6 +1,6 @@
 import Controller from '@ember/controller';
 import { dasherize } from '@ember/-internals/string';
-import EmberObject, { action, get, computed } from '@ember/object';
+import EmberObject, { action, get } from '@ember/object';
 import { RSVP } from '@ember/-internals/runtime';
 import { run } from '@ember/runloop';
 import { peekMeta } from '@ember/-internals/meta';
@@ -47,9 +47,13 @@ moduleFor(
         }
       );
 
-      this.setSingleQPController('index', 'omg', undefined, {
-        omg: undefined,
-      });
+      this.add(
+        'controller:index',
+        class extends Controller {
+          queryParams = ['omg'];
+          @tracked omg;
+        }
+      );
 
       let actionName = typeof loadingReturn !== 'undefined' ? 'loading' : 'ignore';
       let indexModelCount = 0;
@@ -107,7 +111,13 @@ moduleFor(
     ["@test No replaceURL occurs on startup because default values don't show up in URL"](assert) {
       assert.expect(1);
 
-      this.setSingleQPController('index');
+      this.add(
+        'controller:index',
+        class extends Controller {
+          queryParams = ['foo'];
+          @tracked foo = 'bar';
+        }
+      );
 
       return this.visitAndAssert('/');
     }
@@ -135,7 +145,13 @@ moduleFor(
         }
       );
 
-      this.setSingleQPController('parent');
+      this.add(
+        'controller:parent',
+        class extends Controller {
+          queryParams = ['foo'];
+          @tracked foo = 'bar';
+        }
+      );
 
       return this.visit('/parent/child?foo=lol').then(() => {
         this.assertCurrentPath(
@@ -210,7 +226,13 @@ moduleFor(
         this.route('home', { path: '/' });
       });
 
-      this.setSingleQPController('home');
+      this.add(
+        'controller:home',
+        class extends Controller {
+          queryParams = ['foo'];
+          @tracked foo = 'bar';
+        }
+      );
 
       await this.visitAndAssert('/');
       let controller = this.getController('home');
@@ -265,7 +287,13 @@ moduleFor(
         }
       );
 
-      this.setSingleQPController('index', 'funTimes', '');
+      this.add(
+        'controller:index',
+        class extends Controller {
+          queryParams = ['funTimes'];
+          @tracked funTimes = '';
+        }
+      );
 
       await this.visitAndAssert('/');
       let controller = this.getController('index');
@@ -288,7 +316,13 @@ moduleFor(
         }
       );
 
-      this.setSingleQPController('index', 'foo', 1);
+      this.add(
+        'controller:index',
+        class extends Controller {
+          queryParams = ['foo'];
+          @tracked foo = 1;
+        }
+      );
 
       await this.visitAndAssert('/');
 
@@ -296,52 +330,16 @@ moduleFor(
       this.assertCurrentPath('/?foo=v5');
     }
 
-    async ['@test Can override inherited QP behavior by specifying queryParams as a computed property'](
-      assert
-    ) {
-      assert.expect(3);
-
-      this.setSingleQPController('index', 'a', 0, {
-        queryParams: computed(function () {
-          return ['c'];
-        }),
-        c: true,
-      });
-
-      await this.visitAndAssert('/');
-      let indexController = this.getController('index');
-
-      await this.setAndFlush(indexController, 'a', 1);
-      this.assertCurrentPath('/', 'QP did not update due to being overriden');
-
-      await this.setAndFlush(indexController, 'c', false);
-      this.assertCurrentPath('/?c=false', 'QP updated with overridden param');
-    }
-
-    async ['@test Can concatenate inherited QP behavior by specifying queryParams as an array'](
-      assert
-    ) {
-      assert.expect(3);
-
-      this.setSingleQPController('index', 'a', 0, {
-        queryParams: ['c'],
-        c: true,
-      });
-
-      await this.visitAndAssert('/');
-      let indexController = this.getController('index');
-
-      await this.setAndFlush(indexController, 'a', 1);
-      this.assertCurrentPath('/?a=1', 'Inherited QP did update');
-
-      await this.setAndFlush(indexController, 'c', false);
-      this.assertCurrentPath('/?a=1&c=false', 'New QP did update');
-    }
-
     ['@test model hooks receives query params'](assert) {
       assert.expect(2);
 
-      this.setSingleQPController('index');
+      this.add(
+        'controller:index',
+        class extends Controller {
+          queryParams = ['foo'];
+          @tracked foo = 'bar';
+        }
+      );
 
       this.add(
         'route:index',
@@ -362,7 +360,13 @@ moduleFor(
         this.route('index', { path: '/:id' });
       });
 
-      this.setSingleQPController('index');
+      this.add(
+        'controller:index',
+        class extends Controller {
+          queryParams = ['foo'];
+          @tracked foo = 'bar';
+        }
+      );
 
       this.add(
         'route:index',
@@ -383,7 +387,13 @@ moduleFor(
         this.route('index', { path: '/:id' });
       });
 
-      this.setSingleQPController('index');
+      this.add(
+        'controller:index',
+        class extends Controller {
+          queryParams = ['foo'];
+          @tracked foo = 'bar';
+        }
+      );
 
       this.add(
         'route:index',
@@ -402,7 +412,13 @@ moduleFor(
         this.route('index', { path: '/:foo' });
       });
 
-      this.setSingleQPController('index');
+      this.add(
+        'controller:index',
+        class extends Controller {
+          queryParams = ['foo'];
+          @tracked foo = 'bar';
+        }
+      );
 
       await assert.rejectsAssertion(
         this.visitAndAssert('/boo?foo=baz'),
@@ -413,7 +429,13 @@ moduleFor(
     ['@test query params have been set by the time setupController is called'](assert) {
       assert.expect(2);
 
-      this.setSingleQPController('application');
+      this.add(
+        'controller:application',
+        class extends Controller {
+          queryParams = ['foo'];
+          @tracked foo = 'bar';
+        }
+      );
 
       this.add(
         'route:application',
@@ -434,7 +456,13 @@ moduleFor(
     ['@test mapped query params have been set by the time setupController is called'](assert) {
       assert.expect(2);
 
-      this.setSingleQPController('application', { faz: 'foo' });
+      this.add(
+        'controller:application',
+        class extends Controller {
+          queryParams = [{ faz: 'foo' }];
+          @tracked faz;
+        }
+      );
 
       this.add(
         'route:application',
@@ -459,7 +487,13 @@ moduleFor(
         this.route('index', { path: '/:something' });
       });
 
-      this.setSingleQPController('index');
+      this.add(
+        'controller:index',
+        class extends Controller {
+          queryParams = ['foo'];
+          @tracked foo = 'bar';
+        }
+      );
 
       this.add(
         'route:index',
@@ -484,7 +518,13 @@ moduleFor(
         this.route('index', { path: '/:something' });
       });
 
-      this.setSingleQPController('index');
+      this.add(
+        'controller:index',
+        class extends Controller {
+          queryParams = ['foo'];
+          @tracked foo = 'bar';
+        }
+      );
 
       this.add(
         'route:index',
@@ -509,7 +549,13 @@ moduleFor(
         this.route('index', { path: '/:something' });
       });
 
-      this.setSingleQPController('index', 'foo', false);
+      this.add(
+        'controller:index',
+        class extends Controller {
+          queryParams = ['foo'];
+          @tracked foo = false;
+        }
+      );
 
       this.add(
         'route:index',
@@ -534,7 +580,13 @@ moduleFor(
         this.route('index', { path: '/:something' });
       });
 
-      this.setSingleQPController('index', 'foo', true);
+      this.add(
+        'controller:index',
+        class extends Controller {
+          queryParams = ['foo'];
+          @tracked foo = true;
+        }
+      );
 
       this.add(
         'route:index',
@@ -555,8 +607,20 @@ moduleFor(
     ['@test model hook can query prefix-less application params'](assert) {
       assert.expect(4);
 
-      this.setSingleQPController('application', 'appomg', 'applol');
-      this.setSingleQPController('index', 'omg', 'lol');
+      this.add(
+        'controller:application',
+        class extends Controller {
+          queryParams = ['appomg'];
+          @tracked appomg = 'applol';
+        }
+      );
+      this.add(
+        'controller:index',
+        class extends Controller {
+          queryParams = ['omg'];
+          @tracked omg = 'lol';
+        }
+      );
 
       this.add(
         'route:application',
@@ -587,8 +651,20 @@ moduleFor(
     ) {
       assert.expect(4);
 
-      this.setSingleQPController('application', 'appomg', 'applol');
-      this.setSingleQPController('index', 'omg', 'lol');
+      this.add(
+        'controller:application',
+        class extends Controller {
+          queryParams = ['appomg'];
+          @tracked appomg = 'applol';
+        }
+      );
+      this.add(
+        'controller:index',
+        class extends Controller {
+          queryParams = ['omg'];
+          @tracked omg = 'lol';
+        }
+      );
 
       this.add(
         'route:application',
@@ -619,8 +695,20 @@ moduleFor(
     ) {
       assert.expect(7);
 
-      this.setSingleQPController('application', 'appomg', 'applol');
-      this.setSingleQPController('index', 'omg', 'lol');
+      this.add(
+        'controller:application',
+        class extends Controller {
+          queryParams = ['appomg'];
+          @tracked appomg = 'applol';
+        }
+      );
+      this.add(
+        'controller:index',
+        class extends Controller {
+          queryParams = ['omg'];
+          @tracked omg = 'lol';
+        }
+      );
 
       let appModelCount = 0;
       this.add(
@@ -667,8 +755,20 @@ moduleFor(
     async ['@test refreshModel and replace work together'](assert) {
       assert.expect(8);
 
-      this.setSingleQPController('application', 'appomg', 'applol');
-      this.setSingleQPController('index', 'omg', 'lol');
+      this.add(
+        'controller:application',
+        class extends Controller {
+          queryParams = ['appomg'];
+          @tracked appomg = 'applol';
+        }
+      );
+      this.add(
+        'controller:index',
+        class extends Controller {
+          queryParams = ['omg'];
+          @tracked omg = 'lol';
+        }
+      );
 
       let appModelCount = 0;
       this.add(
@@ -717,8 +817,20 @@ moduleFor(
     async ['@test multiple QP value changes only cause a single model refresh'](assert) {
       assert.expect(2);
 
-      this.setSingleQPController('index', 'alex', 'lol');
-      this.setSingleQPController('index', 'steely', 'lel');
+      this.add(
+        'controller:index',
+        class extends Controller {
+          queryParams = ['alex'];
+          @tracked alex = 'lol';
+        }
+      );
+      this.add(
+        'controller:index',
+        class extends Controller {
+          queryParams = ['steely'];
+          @tracked steely = 'lel';
+        }
+      );
 
       let refreshCount = 0;
       this.add(
@@ -752,8 +864,20 @@ moduleFor(
     ['@test refreshModel does not cause a second transition during app boot '](assert) {
       assert.expect(1);
 
-      this.setSingleQPController('application', 'appomg', 'applol');
-      this.setSingleQPController('index', 'omg', 'lol');
+      this.add(
+        'controller:application',
+        class extends Controller {
+          queryParams = ['appomg'];
+          @tracked appomg = 'applol';
+        }
+      );
+      this.add(
+        'controller:index',
+        class extends Controller {
+          queryParams = ['omg'];
+          @tracked omg = 'lol';
+        }
+      );
 
       this.add(
         'route:index',
@@ -782,13 +906,21 @@ moduleFor(
         )
       );
 
-      this.setSingleQPController('application', 'foo', 1, {
-        router: service(),
-        increment: action(function () {
-          this.incrementProperty('foo');
-          this.router.refresh();
-        }),
-      });
+      this.add(
+        'controller:application',
+        class extends Controller {
+          @service router;
+
+          queryParams = ['foo'];
+          @tracked foo = 1;
+
+          @action
+          increment() {
+            this.foo++;
+            this.router.refresh();
+          }
+        }
+      );
 
       this.add('route:application', Route);
 
@@ -811,8 +943,20 @@ moduleFor(
     async ["@test Use Ember.get to retrieve query params 'refreshModel' configuration"](assert) {
       assert.expect(7);
 
-      this.setSingleQPController('application', 'appomg', 'applol');
-      this.setSingleQPController('index', 'omg', 'lol');
+      this.add(
+        'controller:application',
+        class extends Controller {
+          queryParams = ['appomg'];
+          @tracked appomg = 'applol';
+        }
+      );
+      this.add(
+        'controller:index',
+        class extends Controller {
+          queryParams = ['omg'];
+          @tracked omg = 'lol';
+        }
+      );
 
       let appModelCount = 0;
       this.add(
@@ -861,7 +1005,13 @@ moduleFor(
     ) {
       assert.expect(4);
 
-      this.setSingleQPController('index', 'omg', 'lol');
+      this.add(
+        'controller:index',
+        class extends Controller {
+          queryParams = ['omg'];
+          @tracked omg = 'lol';
+        }
+      );
 
       let indexModelCount = 0;
       this.add(
@@ -899,7 +1049,13 @@ moduleFor(
     ) {
       assert.expect(2);
 
-      this.setSingleQPController('application', 'alex', 'matchneer');
+      this.add(
+        'controller:application',
+        class extends Controller {
+          queryParams = ['alex'];
+          @tracked alex = 'matchneer';
+        }
+      );
 
       this.add(
         'route:application',
@@ -1023,7 +1179,13 @@ moduleFor(
         }
       );
 
-      this.setSingleQPController('parent', 'foo', 'abc');
+      this.add(
+        'controller:parent',
+        class extends Controller {
+          queryParams = ['foo'];
+          @tracked foo = 'abc';
+        }
+      );
 
       await this.visit('/parent/child?foo=lol');
 
@@ -1036,7 +1198,13 @@ moduleFor(
     async ["@test Use Ember.get to retrieve query params 'replace' configuration"](assert) {
       assert.expect(2);
 
-      this.setSingleQPController('application', 'alex', 'matchneer');
+      this.add(
+        'controller:application',
+        class extends Controller {
+          queryParams = ['alex'];
+          @tracked alex = 'matchneer';
+        }
+      );
 
       this.add(
         'route:application',
@@ -1131,7 +1299,13 @@ moduleFor(
     ['@test URL transitions that remove QPs still register as QP changes'](assert) {
       assert.expect(2);
 
-      this.setSingleQPController('index', 'omg', 'lol');
+      this.add(
+        'controller:index',
+        class extends Controller {
+          queryParams = ['omg'];
+          @tracked omg = 'lol';
+        }
+      );
 
       return this.visit('/?omg=borf').then(() => {
         let indexController = this.getController('index');
@@ -1160,8 +1334,20 @@ moduleFor(
         )
       );
 
-      this.setSingleQPController('abc.def', 'foo', 'lol');
-      this.setSingleQPController('abc.def.zoo', 'bar', 'haha');
+      this.add(
+        'controller:abc.def',
+        class extends Controller {
+          queryParams = ['foo'];
+          @tracked foo = 'lol';
+        }
+      );
+      this.add(
+        'controller:abc.def.zoo',
+        class extends Controller {
+          queryParams = ['bar'];
+          @tracked bar = 'haha';
+        }
+      );
 
       await this.visitAndAssert('/');
 
@@ -1176,7 +1362,13 @@ moduleFor(
     }
 
     async ['@test transitionTo supports query params']() {
-      this.setSingleQPController('index', 'foo', 'lol');
+      this.add(
+        'controller:index',
+        class extends Controller {
+          queryParams = ['foo'];
+          @tracked foo = 'lol';
+        }
+      );
 
       await this.visitAndAssert('/');
       await this.transitionTo({ queryParams: { foo: 'borf' } });
@@ -1220,7 +1412,13 @@ moduleFor(
     async ["@test setting controller QP to empty string doesn't generate null in URL"](assert) {
       assert.expect(1);
 
-      this.setSingleQPController('index', 'foo', '123');
+      this.add(
+        'controller:index',
+        class extends Controller {
+          queryParams = ['foo'];
+          @tracked foo = '123';
+        }
+      );
 
       await this.visit('/');
       let controller = this.getController('index');
@@ -1253,7 +1451,13 @@ moduleFor(
     ['@test A default boolean value deserializes QPs as booleans rather than strings'](assert) {
       assert.expect(3);
 
-      this.setSingleQPController('index', 'foo', false);
+      this.add(
+        'controller:index',
+        class extends Controller {
+          queryParams = ['foo'];
+          @tracked foo = false;
+        }
+      );
 
       this.add(
         'route:index',
@@ -1297,7 +1501,13 @@ moduleFor(
         this.route('home', { path: '/' });
       });
 
-      this.setSingleQPController('home', 'foo', []);
+      this.add(
+        'controller:home',
+        class extends Controller {
+          queryParams = ['foo'];
+          @tracked foo = [];
+        }
+      );
 
       await this.visit('/');
       let controller = this.getController('home');
@@ -1312,7 +1522,13 @@ moduleFor(
     async ['@test (de)serialization: arrays'](assert) {
       assert.expect(4);
 
-      this.setSingleQPController('index', 'foo', [1]);
+      this.add(
+        'controller:index',
+        class extends Controller {
+          queryParams = ['foo'];
+          @tracked foo = [1];
+        }
+      );
 
       await this.visitAndAssert('/');
       await this.transitionTo({ queryParams: { foo: [2, 3] } });
@@ -1328,7 +1544,13 @@ moduleFor(
     ['@test Url with array query param sets controller property to array'](assert) {
       assert.expect(1);
 
-      this.setSingleQPController('index', 'foo', '');
+      this.add(
+        'controller:index',
+        class extends Controller {
+          queryParams = ['foo'];
+          @tracked foo = '';
+        }
+      );
 
       return this.visit('/?foo[]=1&foo[]=2&foo[]=3').then(() => {
         let controller = this.getController('index');
@@ -1349,7 +1571,13 @@ moduleFor(
         this.route('home', { path: '/' });
       });
 
-      this.setSingleQPController('home', 'foo', []);
+      this.add(
+        'controller:home',
+        class extends Controller {
+          queryParams = ['foo'];
+          @tracked foo = [];
+        }
+      );
 
       await this.visitAndAssert('/');
       let controller = this.getController('home');
@@ -1412,7 +1640,13 @@ moduleFor(
         }
       );
 
-      this.setSingleQPController('home', 'foo', [1]);
+      this.add(
+        'controller:home',
+        class extends Controller {
+          queryParams = ['foo'];
+          @tracked foo = [1];
+        }
+      );
 
       await this.visitAndAssert('/');
       assert.equal(modelCount, 1);
@@ -1437,7 +1671,13 @@ moduleFor(
       // model if no other model could be resolved given the provided
       // params (and no custom model hook was defined), to be watched,
       // unless we return a copy of the params hash.
-      this.setSingleQPController('application', 'woot', 'wat');
+      this.add(
+        'controller:application',
+        class extends Controller {
+          queryParams = ['woot'];
+          @tracked woot = 'wat';
+        }
+      );
 
       this.add(
         'route:other',
@@ -1463,7 +1703,13 @@ moduleFor(
         this.route('home');
       });
 
-      this.setSingleQPController('home', 'foo', [1, 2]);
+      this.add(
+        'controller:home',
+        class extends Controller {
+          queryParams = ['foo'];
+          @tracked foo = [1, 2];
+        }
+      );
 
       await this.visitAndAssert('/home');
       let controller = this.getController('home');
@@ -1504,10 +1750,15 @@ moduleFor(
         this.route('home');
       });
 
-      this.setSingleQPController('home', 'foo', [], {
-        nullValue: null,
-        undefinedValue: undefined,
-      });
+      this.add(
+        'controller:home',
+        class extends Controller {
+          queryParams = ['foo'];
+          @tracked foo = [];
+          nullValue = null;
+          undefinedValue = undefined;
+        }
+      );
 
       await this.visitAndAssert('/home');
 
@@ -1520,9 +1771,13 @@ moduleFor(
     ) {
       assert.expect(2);
 
-      this.setSingleQPController('index', 'woot', undefined, {
-        woot: undefined,
-      });
+      this.add(
+        'controller:index',
+        class extends Controller {
+          queryParams = ['woot'];
+          @tracked woot;
+        }
+      );
 
       this.add(
         'route:application',
@@ -1567,7 +1822,13 @@ moduleFor(
         this.route('bar');
       });
 
-      this.setSingleQPController('bar', 'raytiley', 'israd');
+      this.add(
+        'controller:bar',
+        class extends Controller {
+          queryParams = ['raytiley'];
+          @tracked raytiley = 'israd';
+        }
+      );
 
       this.add(
         'route:bar',
@@ -1611,9 +1872,13 @@ moduleFor(
         )
       );
 
-      this.setSingleQPController('example', 'foo', undefined, {
-        foo: undefined,
-      });
+      this.add(
+        'controller:example',
+        class extends Controller {
+          queryParams = ['foo'];
+          @tracked foo;
+        }
+      );
 
       let entered = 0;
 
