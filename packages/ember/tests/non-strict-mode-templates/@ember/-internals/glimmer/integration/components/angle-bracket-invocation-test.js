@@ -38,6 +38,37 @@ moduleFor(
       this.assertText('hello');
     }
 
+    '@test it can render a single word component name'() {
+      this.owner.register(
+        'component:foo',
+        setComponentTemplate(precompileTemplate('hello'), class extends Component {})
+      );
+
+      this.render('<Foo />');
+
+      this.assertText('hello');
+
+      runTask(() => this.rerender());
+
+      this.assertText('hello');
+    }
+
+    '@test it can not render a component name without initial capital letter'(assert) {
+      this.owner.register(
+        'component:div',
+        class extends Component {
+          constructor() {
+            super(...arguments);
+            assert.ok(false, 'should not have created component');
+          }
+        }
+      );
+
+      this.render('<div></div>');
+
+      this.assertElement(this.firstChild, { tagName: 'div', content: '' });
+    }
+
     '@test can not invoke curried components with an implicit `this` path'(assert) {
       assert.throws(() => {
         // attempting to compile this template will throw
