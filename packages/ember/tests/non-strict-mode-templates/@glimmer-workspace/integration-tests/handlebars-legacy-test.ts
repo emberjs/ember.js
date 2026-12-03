@@ -2,24 +2,11 @@
 // compatibility with existing templates and is not to be extended or relied on
 // in new code.
 
-import {
-  defineComponent,
-  defineSimpleHelper,
-  jitSuite,
-  RenderTest,
-  test,
-} from '@glimmer-workspace/integration-tests';
+import { jitSuite, RenderTest, test } from '@glimmer-workspace/integration-tests';
 
 class TrustingAmpersandTest extends RenderTest {
-  static suiteName = 'Inherited from Handlebars (legacy behavior): {{&foo}}';
-
-  @test
-  'strict: {{&foo}} renders unescaped, like {{{foo}}}'() {
-    const html = defineSimpleHelper(() => '<b>x</b>');
-    this.renderComponent(defineComponent({ html }, '[{{&html}}][{{{html}}}][{{html}}]'));
-    this.assertHTML('[<b>x</b>][<b>x</b>][&lt;b&gt;x&lt;/b&gt;]');
-    this.assertStableRerender();
-  }
+  static suiteName =
+    'non-strict-mode-templates: Inherited from Handlebars (legacy behavior): {{&foo}}';
 
   @test
   'loose: {{&foo}} renders unescaped, like {{{foo}}}'() {
@@ -31,17 +18,8 @@ class TrustingAmpersandTest extends RenderTest {
 }
 
 class InverseSynonymTest extends RenderTest {
-  static suiteName = 'Inherited from Handlebars (legacy behavior): {{^}} as {{else}}';
-
-  @test
-  'strict: {{^}} separates the inverse block'() {
-    this.renderComponent(
-      defineComponent({}, '{{#if @a}}A{{^}}B{{/if}}|{{#unless @b}}C{{^}}D{{/unless}}'),
-      { a: false, b: true }
-    );
-    this.assertHTML('B|D');
-    this.assertStableRerender();
-  }
+  static suiteName =
+    'non-strict-mode-templates: Inherited from Handlebars (legacy behavior): {{^}} as {{else}}';
 
   @test
   'loose: {{^}} separates the inverse block and updates'() {
@@ -57,14 +35,8 @@ class InverseSynonymTest extends RenderTest {
 // {{^foo}}...{{else}}...{{/foo}} is not meant to be supported going forward. These tests only
 // document current behavior.
 class InverseOpenerTest extends RenderTest {
-  static suiteName = 'Inherited from Handlebars (legacy behavior): {{^foo}} with {{else}}';
-
-  @test
-  'strict: {{^if}} swaps the two blocks'() {
-    this.renderComponent(defineComponent({}, '{{^if @a}}A{{else}}B{{/if}}'), { a: true });
-    this.assertHTML('B');
-    this.assertStableRerender();
-  }
+  static suiteName =
+    'non-strict-mode-templates: Inherited from Handlebars (legacy behavior): {{^foo}} with {{else}}';
 
   @test
   'loose: {{^if}} swaps the two blocks and updates'() {
@@ -78,15 +50,8 @@ class InverseOpenerTest extends RenderTest {
 }
 
 class RawBlockTest extends RenderTest {
-  static suiteName = 'Inherited from Handlebars (legacy behavior): raw blocks';
-
-  @test
-  'strict: a raw block yields its body with mustaches as literal text'() {
-    const Wrap = defineComponent({}, '({{yield}})');
-    this.renderComponent(defineComponent({ Wrap }, '[{{{{Wrap}}}}hi {{this.x}}{{{{/Wrap}}}}]'));
-    this.assertHTML('[(hi {{this.x}})]');
-    this.assertStableRerender();
-  }
+  static suiteName =
+    'non-strict-mode-templates: Inherited from Handlebars (legacy behavior): raw blocks';
 
   @test
   'loose: a raw block yields its body with mustaches as literal text'() {

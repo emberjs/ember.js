@@ -1,7 +1,7 @@
 import { defineComponent, jitSuite, RenderTest, test } from '@glimmer-workspace/integration-tests';
 
 class LexicalScopeTest extends RenderTest {
-  static suiteName = 'loose mode: lexical scope';
+  static suiteName = 'non-strict-mode-templates: loose mode: lexical scope';
 
   @test
   'Can use a component in scope'() {

@@ -8,7 +8,7 @@ import {
 } from '@glimmer-workspace/integration-tests';
 
 class DynamicHelpersResolutionModeTest extends RenderTest {
-  static suiteName = 'dynamic helpers in resolution mode';
+  static suiteName = 'non-strict-mode-templates: dynamic helpers in resolution mode';
 
   @test
   'Can invoke a yielded nested helper in resolution mode'() {

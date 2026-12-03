@@ -1,33 +1,12 @@
 import { DEBUG } from '@glimmer/env';
 import { moduleFor, RenderingTestCase } from 'internal-test-helpers';
 import { helper } from '@ember/component/helper';
-import templateOnly from '@ember/component/template-only';
-import { setComponentTemplate } from '@glimmer/manager';
-import { precompileTemplate } from '@ember/template-compilation';
-import { template } from '@ember/template-compiler/runtime';
 
 // The `{{action}}` helper and modifier were removed in Ember 6.0. `action` is an ordinary name
 // now: it is not a keyword, and templates are not rewritten to pass `this` to it.
 moduleFor(
-  '`action` is not a keyword',
+  'non-strict-mode-templates: `action` is not a keyword',
   class extends RenderingTestCase {
-    ['@test in strict mode, an unbound `action` is not in scope'](assert) {
-      assert.throws(() => {
-        template('<button {{action "save"}}></button>');
-      }, /Attempted to resolve a modifier in a strict mode template, but that value was not in scope: action/);
-    }
-
-    ['@test in strict mode, `action` can be bound in the lexical scope']() {
-      let action = () => 'my action';
-      let Root = setComponentTemplate(
-        precompileTemplate('{{action}}', { strictMode: true, scope: () => ({ action }) }),
-        templateOnly()
-      );
-
-      this.render('<this.Root />', { Root });
-      this.assertText('my action');
-    }
-
     ['@test in loose mode, a `helper:action` receives only the arguments written']() {
       this.owner.register(
         'helper:action',

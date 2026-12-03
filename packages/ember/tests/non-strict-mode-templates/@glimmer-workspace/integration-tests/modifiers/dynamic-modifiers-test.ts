@@ -11,7 +11,7 @@ import {
 } from '@glimmer-workspace/integration-tests';
 
 class DynamicModifiersResolutionModeTest extends RenderTest {
-  static suiteName = 'dynamic modifiers in resolution mode';
+  static suiteName = 'non-strict-mode-templates: dynamic modifiers in resolution mode';
 
   @test
   'Can use a dynamic modifier'() {
