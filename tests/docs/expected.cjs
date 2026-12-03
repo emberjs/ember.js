@@ -371,6 +371,7 @@ module.exports = {
     'pushObject',
     'pushObjects',
     'pushState',
+    'qualifyRouteName',
     'queryParams',
     'queryParamsDidChange',
     'queues',
