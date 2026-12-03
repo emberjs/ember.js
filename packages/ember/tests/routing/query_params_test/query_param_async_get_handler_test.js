@@ -1,3 +1,5 @@
+import Controller from '@ember/controller';
+import { tracked } from '@ember/-internals/metal';
 import { RSVP } from '@ember/-internals/runtime';
 import Route from '@ember/routing/route';
 
@@ -64,7 +66,13 @@ moduleFor(
         this.route('post', { path: '/post/:id' });
       });
 
-      this.setSingleQPController('post');
+      this.add(
+        'controller:post',
+        class extends Controller {
+          queryParams = ['foo'];
+          @tracked foo = 'bar';
+        }
+      );
 
       let setupAppTemplate = () => {
         this.add(
@@ -108,7 +116,13 @@ moduleFor(
         this.route('posts');
       });
 
-      this.setSingleQPController('post');
+      this.add(
+        'controller:post',
+        class extends Controller {
+          queryParams = ['foo'];
+          @tracked foo = 'bar';
+        }
+      );
 
       let postController;
       return this.visitAndAssert('/')
@@ -152,7 +166,13 @@ moduleFor(
         this.route('post', { path: '/post/:id' });
       });
 
-      this.setSingleQPController('post', 'comments', []);
+      this.add(
+        'controller:post',
+        class extends Controller {
+          queryParams = ['comments'];
+          @tracked comments = [];
+        }
+      );
 
       let postController;
       return this.visitAndAssert('/')
@@ -190,7 +210,13 @@ moduleFor(
         });
       });
 
-      this.setSingleQPController('post');
+      this.add(
+        'controller:post',
+        class extends Controller {
+          queryParams = ['foo'];
+          @tracked foo = 'bar';
+        }
+      );
       this.setMappedQPController('post.index', 'comment', 'note');
 
       let postController;
@@ -245,7 +271,13 @@ moduleFor(
         });
       });
 
-      this.setSingleQPController('post');
+      this.add(
+        'controller:post',
+        class extends Controller {
+          queryParams = ['foo'];
+          @tracked foo = 'bar';
+        }
+      );
       this.setMappedQPController('post.index', 'comment', 'note');
 
       let postController;
@@ -301,9 +333,13 @@ moduleFor(
         )
       );
 
-      this.setSingleQPController('example', 'foo', undefined, {
-        foo: undefined,
-      });
+      this.add(
+        'controller:example',
+        class extends Controller {
+          queryParams = ['foo'];
+          @tracked foo;
+        }
+      );
 
       this.add(
         'route:example',

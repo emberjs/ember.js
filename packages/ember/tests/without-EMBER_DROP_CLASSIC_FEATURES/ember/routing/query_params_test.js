@@ -47,9 +47,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
           }
         );
 
-        this.setSingleQPController('index', 'omg', undefined, {
-          omg: undefined,
-        });
+        this.add('controller:index', Controller.extend({ queryParams: ['omg'], omg: undefined }));
 
         let actionName = typeof loadingReturn !== 'undefined' ? 'loading' : 'ignore';
         let indexModelCount = 0;
@@ -109,7 +107,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
       ) {
         assert.expect(1);
 
-        this.setSingleQPController('index');
+        this.add('controller:index', Controller.extend({ queryParams: ['foo'], foo: 'bar' }));
 
         return this.visitAndAssert('/');
       }
@@ -137,7 +135,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
           }
         );
 
-        this.setSingleQPController('parent');
+        this.add('controller:parent', Controller.extend({ queryParams: ['foo'], foo: 'bar' }));
 
         return this.visit('/parent/child?foo=lol').then(() => {
           this.assertCurrentPath(
@@ -212,7 +210,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
           this.route('home', { path: '/' });
         });
 
-        this.setSingleQPController('home');
+        this.add('controller:home', Controller.extend({ queryParams: ['foo'], foo: 'bar' }));
 
         await this.visitAndAssert('/');
         let controller = this.getController('home');
@@ -267,7 +265,10 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
           }
         );
 
-        this.setSingleQPController('index', 'funTimes', '');
+        this.add(
+          'controller:index',
+          Controller.extend({ queryParams: ['funTimes'], funTimes: '' })
+        );
 
         await this.visitAndAssert('/');
         let controller = this.getController('index');
@@ -290,7 +291,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
           }
         );
 
-        this.setSingleQPController('index', 'foo', 1);
+        this.add('controller:index', Controller.extend({ queryParams: ['foo'], foo: 1 }));
 
         await this.visitAndAssert('/');
 
@@ -303,12 +304,18 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
       ) {
         assert.expect(3);
 
-        this.setSingleQPController('index', 'a', 0, {
-          queryParams: computed(function () {
-            return ['c'];
-          }),
-          c: true,
-        });
+        this.add(
+          'controller:index',
+          Controller.extend(
+            { queryParams: ['a'], a: 0 },
+            {
+              queryParams: computed(function () {
+                return ['c'];
+              }),
+              c: true,
+            }
+          )
+        );
 
         await this.visitAndAssert('/');
         let indexController = this.getController('index');
@@ -325,10 +332,16 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
       ) {
         assert.expect(3);
 
-        this.setSingleQPController('index', 'a', 0, {
-          queryParams: ['c'],
-          c: true,
-        });
+        this.add(
+          'controller:index',
+          Controller.extend(
+            { queryParams: ['a'], a: 0 },
+            {
+              queryParams: ['c'],
+              c: true,
+            }
+          )
+        );
 
         await this.visitAndAssert('/');
         let indexController = this.getController('index');
@@ -343,7 +356,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
       ['@test model hooks receives query params'](assert) {
         assert.expect(2);
 
-        this.setSingleQPController('index');
+        this.add('controller:index', Controller.extend({ queryParams: ['foo'], foo: 'bar' }));
 
         this.add(
           'route:index',
@@ -364,7 +377,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
           this.route('index', { path: '/:id' });
         });
 
-        this.setSingleQPController('index');
+        this.add('controller:index', Controller.extend({ queryParams: ['foo'], foo: 'bar' }));
 
         this.add(
           'route:index',
@@ -385,7 +398,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
           this.route('index', { path: '/:id' });
         });
 
-        this.setSingleQPController('index');
+        this.add('controller:index', Controller.extend({ queryParams: ['foo'], foo: 'bar' }));
 
         this.add(
           'route:index',
@@ -404,7 +417,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
           this.route('index', { path: '/:foo' });
         });
 
-        this.setSingleQPController('index');
+        this.add('controller:index', Controller.extend({ queryParams: ['foo'], foo: 'bar' }));
 
         await assert.rejectsAssertion(
           this.visitAndAssert('/boo?foo=baz'),
@@ -415,7 +428,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
       ['@test query params have been set by the time setupController is called'](assert) {
         assert.expect(2);
 
-        this.setSingleQPController('application');
+        this.add('controller:application', Controller.extend({ queryParams: ['foo'], foo: 'bar' }));
 
         this.add(
           'route:application',
@@ -436,7 +449,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
       ['@test mapped query params have been set by the time setupController is called'](assert) {
         assert.expect(2);
 
-        this.setSingleQPController('application', { faz: 'foo' });
+        this.add('controller:application', Controller.extend({ queryParams: [{ faz: 'foo' }] }));
 
         this.add(
           'route:application',
@@ -461,7 +474,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
           this.route('index', { path: '/:something' });
         });
 
-        this.setSingleQPController('index');
+        this.add('controller:index', Controller.extend({ queryParams: ['foo'], foo: 'bar' }));
 
         this.add(
           'route:index',
@@ -486,7 +499,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
           this.route('index', { path: '/:something' });
         });
 
-        this.setSingleQPController('index');
+        this.add('controller:index', Controller.extend({ queryParams: ['foo'], foo: 'bar' }));
 
         this.add(
           'route:index',
@@ -511,7 +524,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
           this.route('index', { path: '/:something' });
         });
 
-        this.setSingleQPController('index', 'foo', false);
+        this.add('controller:index', Controller.extend({ queryParams: ['foo'], foo: false }));
 
         this.add(
           'route:index',
@@ -536,7 +549,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
           this.route('index', { path: '/:something' });
         });
 
-        this.setSingleQPController('index', 'foo', true);
+        this.add('controller:index', Controller.extend({ queryParams: ['foo'], foo: true }));
 
         this.add(
           'route:index',
@@ -557,8 +570,11 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
       ['@test model hook can query prefix-less application params'](assert) {
         assert.expect(4);
 
-        this.setSingleQPController('application', 'appomg', 'applol');
-        this.setSingleQPController('index', 'omg', 'lol');
+        this.add(
+          'controller:application',
+          Controller.extend({ queryParams: ['appomg'], appomg: 'applol' })
+        );
+        this.add('controller:index', Controller.extend({ queryParams: ['omg'], omg: 'lol' }));
 
         this.add(
           'route:application',
@@ -589,8 +605,11 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
       ) {
         assert.expect(4);
 
-        this.setSingleQPController('application', 'appomg', 'applol');
-        this.setSingleQPController('index', 'omg', 'lol');
+        this.add(
+          'controller:application',
+          Controller.extend({ queryParams: ['appomg'], appomg: 'applol' })
+        );
+        this.add('controller:index', Controller.extend({ queryParams: ['omg'], omg: 'lol' }));
 
         this.add(
           'route:application',
@@ -621,8 +640,11 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
       ) {
         assert.expect(7);
 
-        this.setSingleQPController('application', 'appomg', 'applol');
-        this.setSingleQPController('index', 'omg', 'lol');
+        this.add(
+          'controller:application',
+          Controller.extend({ queryParams: ['appomg'], appomg: 'applol' })
+        );
+        this.add('controller:index', Controller.extend({ queryParams: ['omg'], omg: 'lol' }));
 
         let appModelCount = 0;
         this.add(
@@ -669,8 +691,11 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
       async ['@test refreshModel and replace work together'](assert) {
         assert.expect(8);
 
-        this.setSingleQPController('application', 'appomg', 'applol');
-        this.setSingleQPController('index', 'omg', 'lol');
+        this.add(
+          'controller:application',
+          Controller.extend({ queryParams: ['appomg'], appomg: 'applol' })
+        );
+        this.add('controller:index', Controller.extend({ queryParams: ['omg'], omg: 'lol' }));
 
         let appModelCount = 0;
         this.add(
@@ -719,8 +744,8 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
       async ['@test multiple QP value changes only cause a single model refresh'](assert) {
         assert.expect(2);
 
-        this.setSingleQPController('index', 'alex', 'lol');
-        this.setSingleQPController('index', 'steely', 'lel');
+        this.add('controller:index', Controller.extend({ queryParams: ['alex'], alex: 'lol' }));
+        this.add('controller:index', Controller.extend({ queryParams: ['steely'], steely: 'lel' }));
 
         let refreshCount = 0;
         this.add(
@@ -754,8 +779,11 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
       ['@test refreshModel does not cause a second transition during app boot '](assert) {
         assert.expect(1);
 
-        this.setSingleQPController('application', 'appomg', 'applol');
-        this.setSingleQPController('index', 'omg', 'lol');
+        this.add(
+          'controller:application',
+          Controller.extend({ queryParams: ['appomg'], appomg: 'applol' })
+        );
+        this.add('controller:index', Controller.extend({ queryParams: ['omg'], omg: 'lol' }));
 
         this.add(
           'route:index',
@@ -784,13 +812,19 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
           )
         );
 
-        this.setSingleQPController('application', 'foo', 1, {
-          router: service(),
-          increment: action(function () {
-            this.incrementProperty('foo');
-            this.router.refresh();
-          }),
-        });
+        this.add(
+          'controller:application',
+          Controller.extend(
+            { queryParams: ['foo'], foo: 1 },
+            {
+              router: service(),
+              increment: action(function () {
+                this.incrementProperty('foo');
+                this.router.refresh();
+              }),
+            }
+          )
+        );
 
         this.add('route:application', Route);
 
@@ -813,8 +847,11 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
       async ["@test Use Ember.get to retrieve query params 'refreshModel' configuration"](assert) {
         assert.expect(7);
 
-        this.setSingleQPController('application', 'appomg', 'applol');
-        this.setSingleQPController('index', 'omg', 'lol');
+        this.add(
+          'controller:application',
+          Controller.extend({ queryParams: ['appomg'], appomg: 'applol' })
+        );
+        this.add('controller:index', Controller.extend({ queryParams: ['omg'], omg: 'lol' }));
 
         let appModelCount = 0;
         this.add(
@@ -863,7 +900,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
       ) {
         assert.expect(4);
 
-        this.setSingleQPController('index', 'omg', 'lol');
+        this.add('controller:index', Controller.extend({ queryParams: ['omg'], omg: 'lol' }));
 
         let indexModelCount = 0;
         this.add(
@@ -901,7 +938,10 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
       ) {
         assert.expect(2);
 
-        this.setSingleQPController('application', 'alex', 'matchneer');
+        this.add(
+          'controller:application',
+          Controller.extend({ queryParams: ['alex'], alex: 'matchneer' })
+        );
 
         this.add(
           'route:application',
@@ -1025,7 +1065,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
           }
         );
 
-        this.setSingleQPController('parent', 'foo', 'abc');
+        this.add('controller:parent', Controller.extend({ queryParams: ['foo'], foo: 'abc' }));
 
         await this.visit('/parent/child?foo=lol');
 
@@ -1038,7 +1078,10 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
       async ["@test Use Ember.get to retrieve query params 'replace' configuration"](assert) {
         assert.expect(2);
 
-        this.setSingleQPController('application', 'alex', 'matchneer');
+        this.add(
+          'controller:application',
+          Controller.extend({ queryParams: ['alex'], alex: 'matchneer' })
+        );
 
         this.add(
           'route:application',
@@ -1067,7 +1110,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
           this.route('about');
         });
 
-        this.setSingleQPController('index', 'omg', 'lol');
+        this.add('controller:index', Controller.extend({ queryParams: ['omg'], omg: 'lol' }));
 
         this.add(
           'route:index',
@@ -1096,7 +1139,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
           this.route('about');
         });
 
-        this.setSingleQPController('index', 'omg', ['lol']);
+        this.add('controller:index', Controller.extend({ queryParams: ['omg'], omg: ['lol'] }));
 
         this.add(
           'route:index',
@@ -1121,7 +1164,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
       ['@test URL transitions that remove QPs still register as QP changes'](assert) {
         assert.expect(2);
 
-        this.setSingleQPController('index', 'omg', 'lol');
+        this.add('controller:index', Controller.extend({ queryParams: ['omg'], omg: 'lol' }));
 
         return this.visit('/?omg=borf').then(() => {
           let indexController = this.getController('index');
@@ -1150,8 +1193,11 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
           )
         );
 
-        this.setSingleQPController('abc.def', 'foo', 'lol');
-        this.setSingleQPController('abc.def.zoo', 'bar', 'haha');
+        this.add('controller:abc.def', Controller.extend({ queryParams: ['foo'], foo: 'lol' }));
+        this.add(
+          'controller:abc.def.zoo',
+          Controller.extend({ queryParams: ['bar'], bar: 'haha' })
+        );
 
         await this.visitAndAssert('/');
 
@@ -1166,7 +1212,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
       }
 
       async ['@test transitionTo supports query params']() {
-        this.setSingleQPController('index', 'foo', 'lol');
+        this.add('controller:index', Controller.extend({ queryParams: ['foo'], foo: 'lol' }));
 
         await this.visitAndAssert('/');
         await this.transitionTo({ queryParams: { foo: 'borf' } });
@@ -1210,7 +1256,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
       async ["@test setting controller QP to empty string doesn't generate null in URL"](assert) {
         assert.expect(1);
 
-        this.setSingleQPController('index', 'foo', '123');
+        this.add('controller:index', Controller.extend({ queryParams: ['foo'], foo: '123' }));
 
         await this.visit('/');
         let controller = this.getController('index');
@@ -1243,7 +1289,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
       ['@test A default boolean value deserializes QPs as booleans rather than strings'](assert) {
         assert.expect(3);
 
-        this.setSingleQPController('index', 'foo', false);
+        this.add('controller:index', Controller.extend({ queryParams: ['foo'], foo: false }));
 
         this.add(
           'route:index',
@@ -1287,7 +1333,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
           this.route('home', { path: '/' });
         });
 
-        this.setSingleQPController('home', 'foo', []);
+        this.add('controller:home', Controller.extend({ queryParams: ['foo'], foo: [] }));
 
         await this.visit('/');
         let controller = this.getController('home');
@@ -1302,7 +1348,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
       async ['@test (de)serialization: arrays'](assert) {
         assert.expect(4);
 
-        this.setSingleQPController('index', 'foo', [1]);
+        this.add('controller:index', Controller.extend({ queryParams: ['foo'], foo: [1] }));
 
         await this.visitAndAssert('/');
         await this.transitionTo({ queryParams: { foo: [2, 3] } });
@@ -1318,7 +1364,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
       ['@test Url with array query param sets controller property to array'](assert) {
         assert.expect(1);
 
-        this.setSingleQPController('index', 'foo', '');
+        this.add('controller:index', Controller.extend({ queryParams: ['foo'], foo: '' }));
 
         return this.visit('/?foo[]=1&foo[]=2&foo[]=3').then(() => {
           let controller = this.getController('index');
@@ -1339,7 +1385,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
           this.route('home', { path: '/' });
         });
 
-        this.setSingleQPController('home', 'foo', []);
+        this.add('controller:home', Controller.extend({ queryParams: ['foo'], foo: [] }));
 
         await this.visitAndAssert('/');
         let controller = this.getController('home');
@@ -1402,7 +1448,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
           }
         );
 
-        this.setSingleQPController('home', 'foo', [1]);
+        this.add('controller:home', Controller.extend({ queryParams: ['foo'], foo: [1] }));
 
         await this.visitAndAssert('/');
         assert.equal(modelCount, 1);
@@ -1427,7 +1473,10 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
         // model if no other model could be resolved given the provided
         // params (and no custom model hook was defined), to be watched,
         // unless we return a copy of the params hash.
-        this.setSingleQPController('application', 'woot', 'wat');
+        this.add(
+          'controller:application',
+          Controller.extend({ queryParams: ['woot'], woot: 'wat' })
+        );
 
         this.add(
           'route:other',
@@ -1453,7 +1502,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
           this.route('home');
         });
 
-        this.setSingleQPController('home', 'foo', [1, 2]);
+        this.add('controller:home', Controller.extend({ queryParams: ['foo'], foo: [1, 2] }));
 
         await this.visitAndAssert('/home');
         let controller = this.getController('home');
@@ -1494,10 +1543,16 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
           this.route('home');
         });
 
-        this.setSingleQPController('home', 'foo', [], {
-          nullValue: null,
-          undefinedValue: undefined,
-        });
+        this.add(
+          'controller:home',
+          Controller.extend(
+            { queryParams: ['foo'], foo: [] },
+            {
+              nullValue: null,
+              undefinedValue: undefined,
+            }
+          )
+        );
 
         await this.visitAndAssert('/home');
 
@@ -1510,9 +1565,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
       ) {
         assert.expect(2);
 
-        this.setSingleQPController('index', 'woot', undefined, {
-          woot: undefined,
-        });
+        this.add('controller:index', Controller.extend({ queryParams: ['woot'], woot: undefined }));
 
         this.add(
           'route:application',
@@ -1557,7 +1610,10 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
           this.route('bar');
         });
 
-        this.setSingleQPController('bar', 'raytiley', 'israd');
+        this.add(
+          'controller:bar',
+          Controller.extend({ queryParams: ['raytiley'], raytiley: 'israd' })
+        );
 
         this.add(
           'route:bar',
@@ -1601,9 +1657,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
           )
         );
 
-        this.setSingleQPController('example', 'foo', undefined, {
-          foo: undefined,
-        });
+        this.add('controller:example', Controller.extend({ queryParams: ['foo'], foo: undefined }));
 
         let entered = 0;
 
