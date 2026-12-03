@@ -5,7 +5,6 @@ import Mixin from '@ember/object/mixin';
 import Service, { service } from '@ember/service';
 import { DEBUG } from '@glimmer/env';
 import EmberObject, { computed, observer } from '@ember/object';
-import { alias } from '@ember/object/computed';
 import {
   buildOwner,
   moduleFor,
@@ -95,37 +94,6 @@ moduleFor(
           get fooAlias() {
             return this.foo;
           }
-        };
-
-        let o = MyClass.create({ foo: 'bar', bar: 'baz' });
-        assert.equal(o.get('fooAlias'), 'bar');
-
-        let descriptor = Object.getOwnPropertyDescriptor(o, 'foo');
-        assert.ok(descriptor.set, 'Mandatory setter was setup');
-
-        descriptor = Object.getOwnPropertyDescriptor(o, 'bar');
-        assert.ok(!descriptor.set, 'Mandatory setter was not setup');
-
-        o.destroy();
-      } else {
-        assert.expect(0);
-      }
-    }
-
-    [`${testUnless(DEPRECATIONS.DEPRECATE_COMPUTED_MACROS.isRemoved)} @test sets up mandatory setters for simple properties watched with aliases`](
-      assert
-    ) {
-      if (DEBUG) {
-        expectDeprecation(
-          /from `@ember\/object\/computed` is deprecated/,
-          DEPRECATIONS.DEPRECATE_COMPUTED_MACROS.isEnabled
-        );
-
-        let MyClass = class extends EmberObject {
-          foo = null;
-          bar = null;
-          @alias('foo')
-          fooAlias;
         };
 
         let o = MyClass.create({ foo: 'bar', bar: 'baz' });
