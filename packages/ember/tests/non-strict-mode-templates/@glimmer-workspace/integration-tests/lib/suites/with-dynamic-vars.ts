@@ -1,8 +1,8 @@
-import { RenderTest } from '../render-test';
-import { test } from '../test-decorator';
+import { RenderTest } from '../../../../../../../@glimmer-workspace/integration-tests/lib/render-test';
+import { test } from '../../../../../../../@glimmer-workspace/integration-tests/lib/test-decorator';
 
 export class WithDynamicVarsSuite extends RenderTest {
-  static suiteName = '-with-dynamic-vars and -get-dynamic-var';
+  static suiteName = 'non-strict-mode-templates: -with-dynamic-vars and -get-dynamic-var';
   @test
   'Can get and set dynamic variable'() {
     this.render(

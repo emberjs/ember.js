@@ -1,8 +1,8 @@
-import { RenderTest } from '../render-test';
-import { test } from '../test-decorator';
+import { RenderTest } from '../../../../../../../@glimmer-workspace/integration-tests/lib/render-test';
+import { test } from '../../../../../../../@glimmer-workspace/integration-tests/lib/test-decorator';
 
 export class YieldSuite extends RenderTest {
-  static suiteName = 'yield';
+  static suiteName = 'non-strict-mode-templates: yield';
 
   @test
   yield() {

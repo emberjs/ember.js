@@ -1,8 +1,8 @@
-import { RenderTest } from '../render-test';
-import { test } from '../test-decorator';
+import { RenderTest } from '../../../../../../../@glimmer-workspace/integration-tests/lib/render-test';
+import { test } from '../../../../../../../@glimmer-workspace/integration-tests/lib/test-decorator';
 
 export class HasBlockSuite extends RenderTest {
-  static suiteName = 'has-block';
+  static suiteName = 'non-strict-mode-templates: has-block';
 
   @test
   'parameterized has-block (subexpr, else) when else supplied'() {

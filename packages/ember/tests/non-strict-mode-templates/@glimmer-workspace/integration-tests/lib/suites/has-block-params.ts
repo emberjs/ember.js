@@ -1,9 +1,9 @@
 import GlimmerComponent from '@glimmer/component';
-import { RenderTest } from '../render-test';
-import { test } from '../test-decorator';
+import { RenderTest } from '../../../../../../../@glimmer-workspace/integration-tests/lib/render-test';
+import { test } from '../../../../../../../@glimmer-workspace/integration-tests/lib/test-decorator';
 
 export class HasBlockParamsHelperSuite extends RenderTest {
-  static suiteName = 'has-block-params';
+  static suiteName = 'non-strict-mode-templates: has-block-params';
 
   @test
   'parameterized has-block-params (subexpr, else) when else supplied without block params'() {

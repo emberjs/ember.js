@@ -1,9 +1,9 @@
-import { RenderTest } from '../render-test';
-import { test } from '../test-decorator';
-import { stripTight } from '../test-helpers/strings';
+import { RenderTest } from '../../../../../../../@glimmer-workspace/integration-tests/lib/render-test';
+import { test } from '../../../../../../../@glimmer-workspace/integration-tests/lib/test-decorator';
+import { stripTight } from '../../../../../../../@glimmer-workspace/integration-tests/lib/test-helpers/strings';
 
 export class ScopeSuite extends RenderTest {
-  static suiteName = 'Scope';
+  static suiteName = 'non-strict-mode-templates: Scope';
 
   @test
   'correct scope - conflicting local names'() {

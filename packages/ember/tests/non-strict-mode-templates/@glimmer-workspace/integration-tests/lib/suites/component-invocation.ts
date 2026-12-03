@@ -1,13 +1,13 @@
 import type { SimpleElement } from '@glimmer/interfaces';
 import { unwrap } from '@glimmer/debug-util';
 
-import type { Count } from '../render-test';
+import type { Count } from '../../../../../../../@glimmer-workspace/integration-tests/lib/render-test';
 
-import { RenderTest } from '../render-test';
-import { test } from '../test-decorator';
+import { RenderTest } from '../../../../../../../@glimmer-workspace/integration-tests/lib/render-test';
+import { test } from '../../../../../../../@glimmer-workspace/integration-tests/lib/test-decorator';
 
 export class ComponentInvocationTests extends RenderTest {
-  static suiteName = 'Invocation';
+  static suiteName = 'non-strict-mode-templates: Invocation';
 
   @test({ kind: 'glimmer' })
   'Element modifier with hooks'(assert: Assert, count: Count) {
