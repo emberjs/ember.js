@@ -1,3 +1,4 @@
+import Controller from '@ember/controller';
 import { RSVP } from '@ember/-internals/runtime';
 import Route from '@ember/routing/route';
 import { QueryParamTestCase, moduleFor } from 'internal-test-helpers';
@@ -64,7 +65,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
           this.route('post', { path: '/post/:id' });
         });
 
-        this.setSingleQPController('post');
+        this.add('controller:post', Controller.extend({ queryParams: ['foo'], foo: 'bar' }));
 
         let setupAppTemplate = () => {
           this.add(
@@ -110,7 +111,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
           this.route('posts');
         });
 
-        this.setSingleQPController('post');
+        this.add('controller:post', Controller.extend({ queryParams: ['foo'], foo: 'bar' }));
 
         let postController;
         return this.visitAndAssert('/')
@@ -154,7 +155,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
           this.route('post', { path: '/post/:id' });
         });
 
-        this.setSingleQPController('post', 'comments', []);
+        this.add('controller:post', Controller.extend({ queryParams: ['comments'], comments: [] }));
 
         let postController;
         return this.visitAndAssert('/')
@@ -194,7 +195,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
           });
         });
 
-        this.setSingleQPController('post');
+        this.add('controller:post', Controller.extend({ queryParams: ['foo'], foo: 'bar' }));
         this.setMappedQPController('post.index', 'comment', 'note');
 
         let postController;
@@ -249,7 +250,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
           });
         });
 
-        this.setSingleQPController('post');
+        this.add('controller:post', Controller.extend({ queryParams: ['foo'], foo: 'bar' }));
         this.setMappedQPController('post.index', 'comment', 'note');
 
         let postController;
@@ -305,9 +306,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
           )
         );
 
-        this.setSingleQPController('example', 'foo', undefined, {
-          foo: undefined,
-        });
+        this.add('controller:example', Controller.extend({ queryParams: ['foo'], foo: undefined }));
 
         this.add(
           'route:example',
