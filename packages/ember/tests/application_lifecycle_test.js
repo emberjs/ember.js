@@ -35,6 +35,7 @@ moduleFor(
             this.controller.set('selectedMenuItem', menuItem);
           }
           deactivate() {
+            /* `set` asserts on a destroyed controller, so this catches a wrong teardown order. */
             this.controller.set('selectedMenuItem', null);
           }
         };

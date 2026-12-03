@@ -11,6 +11,7 @@ import { set } from '@ember/object';
 import { helper } from '@ember/component/helper';
 import { getOwner } from '@ember/-internals/owner';
 import Controller from '@ember/controller';
+import { tracked } from '@glimmer/tracking';
 import Engine, { getEngineParent } from '@ember/engine';
 import { precompileTemplate } from '@ember/template-compilation';
 
@@ -85,7 +86,7 @@ moduleFor(
       let controller;
 
       this.engineRegistrations['controller:application'] = class extends Controller {
-        username = 'dgeb';
+        @tracked username = 'dgeb';
 
         init() {
           super.init(...arguments);
@@ -105,11 +106,11 @@ moduleFor(
 
         this.assertInnerHTML('<h2>Chat here, dgeb</h2>');
 
-        runTask(() => set(controller, 'username', 'chancancode'));
+        runTask(() => (controller.username = 'chancancode'));
 
         this.assertInnerHTML('<h2>Chat here, chancancode</h2>');
 
-        runTask(() => set(controller, 'username', 'dgeb'));
+        runTask(() => (controller.username = 'dgeb'));
 
         this.assertInnerHTML('<h2>Chat here, dgeb</h2>');
       });
@@ -179,7 +180,7 @@ moduleFor(
       this.add(
         'controller:bound-engine-name',
         class extends Controller {
-          engineName = null;
+          @tracked engineName = null;
 
           init() {
             super.init(...arguments);
@@ -217,27 +218,27 @@ moduleFor(
       return this.visit('/bound-engine-name').then(() => {
         this.assertInnerHTML('<!---->');
 
-        runTask(() => set(controller, 'engineName', 'foo'));
+        runTask(() => (controller.engineName = 'foo'));
 
         this.assertInnerHTML('<h2>Foo Engine</h2>');
 
-        runTask(() => set(controller, 'engineName', undefined));
+        runTask(() => (controller.engineName = undefined));
 
         this.assertInnerHTML('<!---->');
 
-        runTask(() => set(controller, 'engineName', 'foo'));
+        runTask(() => (controller.engineName = 'foo'));
 
         this.assertInnerHTML('<h2>Foo Engine</h2>');
 
-        runTask(() => set(controller, 'engineName', 'bar'));
+        runTask(() => (controller.engineName = 'bar'));
 
         this.assertInnerHTML('<h2>Bar Engine</h2>');
 
-        runTask(() => set(controller, 'engineName', 'foo'));
+        runTask(() => (controller.engineName = 'foo'));
 
         this.assertInnerHTML('<h2>Foo Engine</h2>');
 
-        runTask(() => set(controller, 'engineName', null));
+        runTask(() => (controller.engineName = null));
 
         this.assertInnerHTML('<!---->');
       });
@@ -351,7 +352,7 @@ moduleFor(
       this.add(
         'controller:engine-params-bound',
         class extends Controller {
-          boundParamValue = null;
+          @tracked boundParamValue = null;
           init() {
             super.init(...arguments);
             controller = this;
@@ -366,27 +367,27 @@ moduleFor(
       return this.visit('/engine-params-bound').then(() => {
         this.assertInnerHTML('<h2>Param Engine: </h2>');
 
-        runTask(() => set(controller, 'boundParamValue', 'bar'));
+        runTask(() => (controller.boundParamValue = 'bar'));
 
         this.assertInnerHTML('<h2>Param Engine: bar</h2>');
 
-        runTask(() => set(controller, 'boundParamValue', undefined));
+        runTask(() => (controller.boundParamValue = undefined));
 
         this.assertInnerHTML('<h2>Param Engine: </h2>');
 
-        runTask(() => set(controller, 'boundParamValue', 'bar'));
+        runTask(() => (controller.boundParamValue = 'bar'));
 
         this.assertInnerHTML('<h2>Param Engine: bar</h2>');
 
-        runTask(() => set(controller, 'boundParamValue', 'baz'));
+        runTask(() => (controller.boundParamValue = 'baz'));
 
         this.assertInnerHTML('<h2>Param Engine: baz</h2>');
 
-        runTask(() => set(controller, 'boundParamValue', 'bar'));
+        runTask(() => (controller.boundParamValue = 'bar'));
 
         this.assertInnerHTML('<h2>Param Engine: bar</h2>');
 
-        runTask(() => set(controller, 'boundParamValue', null));
+        runTask(() => (controller.boundParamValue = null));
 
         this.assertInnerHTML('<h2>Param Engine: </h2>');
       });
@@ -538,7 +539,12 @@ moduleFor(
     }
 
     ['@test a component curried in an engine is created with the host owner when invoked in the host']() {
-      this.add('controller:owner-check', class extends Controller {});
+      this.add(
+        'controller:owner-check',
+        class extends Controller {
+          @tracked show;
+        }
+      );
       this.add(
         'template:owner-check',
         precompileTemplate('{{mount "owner-engine"}}{{#if this.show}}{{this.stash.curried}}{{/if}}')
@@ -547,7 +553,7 @@ moduleFor(
       return this.visit('/owner-check').then(() => {
         let controller = this.applicationInstance.lookup('controller:owner-check');
         controller.stash = this.stash;
-        runTask(() => set(controller, 'show', true));
+        runTask(() => (controller.show = true));
 
         let { engineCheck, engineProbe, outer } = this.owners;
         this.assert.ok(engineCheck, 'the curried component was created');
@@ -623,7 +629,7 @@ moduleFor(
       this.add(
         'controller:index',
         class extends Controller {
-          username = 'dgeb';
+          @tracked username = 'dgeb';
 
           init() {
             super.init(...arguments);
@@ -650,7 +656,7 @@ moduleFor(
         'that engine instance is mounted in the application'
       );
 
-      runTask(() => set(controller, 'username', 'chancancode'));
+      runTask(() => (controller.username = 'chancancode'));
 
       this.assertInnerHTML('<h2>Hello, chancancode</h2>');
     }
@@ -664,7 +670,7 @@ moduleFor(
       this.add(
         'controller:index',
         class extends Controller {
-          chatModel = undefined;
+          @tracked chatModel = undefined;
 
           init() {
             super.init(...arguments);
@@ -678,11 +684,11 @@ moduleFor(
 
       this.assertText('|');
 
-      runTask(() => set(controller, 'chatModel', { username: 'dgeb' }));
+      runTask(() => (controller.chatModel = { username: 'dgeb' }));
 
       this.assertText('dgeb|dgeb');
 
-      runTask(() => set(controller, 'chatModel', { username: 'chancancode' }));
+      runTask(() => (controller.chatModel = { username: 'chancancode' }));
 
       this.assertText('chancancode|chancancode');
     }
@@ -736,7 +742,7 @@ moduleFor(
       this.add(
         'controller:index',
         class extends Controller {
-          engineName = 'chat';
+          @tracked engineName = 'chat';
 
           init() {
             super.init(...arguments);
@@ -753,11 +759,11 @@ moduleFor(
 
       this.assertText('component dgeb');
 
-      runTask(() => set(controller, 'engineName', 'legacy'));
+      runTask(() => (controller.engineName = 'legacy'));
 
       this.assertText('template dgeb');
 
-      runTask(() => set(controller, 'engineName', 'chat'));
+      runTask(() => (controller.engineName = 'chat'));
 
       this.assertText('component dgeb');
     }
@@ -822,7 +828,7 @@ moduleFor(
       this.add(
         'controller:index',
         class extends Controller {
-          showChat = true;
+          @tracked showChat = true;
 
           init() {
             super.init(...arguments);
@@ -839,7 +845,7 @@ moduleFor(
 
       this.assertText('chat');
 
-      runTask(() => set(controller, 'showChat', false));
+      runTask(() => (controller.showChat = false));
 
       this.assertText('');
       assert.true(destroyed, 'the component was destroyed');

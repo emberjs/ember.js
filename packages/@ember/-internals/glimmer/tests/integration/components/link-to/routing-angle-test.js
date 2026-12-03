@@ -7,6 +7,7 @@ import {
 } from 'internal-test-helpers';
 import Controller, { inject as injectController } from '@ember/controller';
 import { trackedArray } from '@ember/reactive/collections';
+import { tracked } from '@glimmer/tracking';
 import { RSVP } from '@ember/-internals/runtime';
 import Route from '@ember/routing/route';
 import NoneLocation from '@ember/routing/none-location';
@@ -173,7 +174,7 @@ moduleFor(
             controller = this;
           }
 
-          dynamicDisabled = true;
+          @tracked dynamicDisabled = true;
         }
       );
 
@@ -190,7 +191,7 @@ moduleFor(
         'The dynamic link is disabled when its disabled is true'
       );
 
-      runTask(() => controller.set('dynamicDisabled', false));
+      runTask(() => (controller.dynamicDisabled = false));
 
       assert.equal(
         this.$('#about-link-static.disabled').length,
@@ -237,7 +238,7 @@ moduleFor(
             controller = this;
           }
 
-          dynamicDisabled = true;
+          @tracked dynamicDisabled = true;
         }
       );
 
@@ -264,7 +265,7 @@ moduleFor(
         'The default disabled class is not added on the dynamic link'
       );
 
-      runTask(() => controller.set('dynamicDisabled', false));
+      runTask(() => (controller.dynamicDisabled = false));
 
       assert.equal(
         this.$('#about-link-static.do-not-want').length,
@@ -306,7 +307,7 @@ moduleFor(
             controller = this;
           }
 
-          disabledClass = 'do-not-want';
+          @tracked disabledClass = 'do-not-want';
         }
       );
 
@@ -323,7 +324,7 @@ moduleFor(
         'The default disabled class is not added'
       );
 
-      runTask(() => controller.set('disabledClass', 'can-not-use'));
+      runTask(() => (controller.disabledClass = 'can-not-use'));
 
       assert.equal(
         this.$('#about-link.can-not-use').length,
@@ -371,7 +372,7 @@ moduleFor(
             controller = this;
           }
 
-          dynamicDisabled = true;
+          @tracked dynamicDisabled = true;
         }
       );
 
@@ -381,7 +382,7 @@ moduleFor(
 
       assert.strictEqual(this.$('h3.about').length, 0, 'Transitioning did not occur');
 
-      runTask(() => controller.set('dynamicDisabled', false));
+      runTask(() => (controller.dynamicDisabled = false));
 
       await this.click('#about-link');
 
@@ -447,7 +448,7 @@ moduleFor(
             controller = this;
           }
 
-          activeClass = 'zomg-active';
+          @tracked activeClass = 'zomg-active';
         }
       );
 
@@ -475,7 +476,7 @@ moduleFor(
         'The other link was rendered without the default active class'
       );
 
-      runTask(() => controller.set('activeClass', 'wow-active'));
+      runTask(() => (controller.activeClass = 'wow-active'));
 
       assert.equal(
         this.$('#self-link.wow-active').length,
@@ -1066,7 +1067,7 @@ moduleFor(
             controller = this;
           }
 
-          isCurrent = false;
+          @tracked isCurrent = false;
         }
       );
 
@@ -1081,7 +1082,7 @@ moduleFor(
         'The link is not active since current-when is false'
       );
 
-      runTask(() => controller.set('isCurrent', true));
+      runTask(() => (controller.isCurrent = true));
 
       assert.ok(
         this.$('#index-link').hasClass('active'),
@@ -1303,7 +1304,7 @@ moduleFor(
             controller = this;
           }
 
-          boundLinkTarget = '_blank';
+          @tracked boundLinkTarget = '_blank';
         }
       );
 
@@ -1312,7 +1313,7 @@ moduleFor(
       let link = this.$('#self-link');
       assert.equal(link.attr('target'), '_blank', 'The self-link contains `target` attribute');
 
-      runTask(() => controller.set('boundLinkTarget', '_self'));
+      runTask(() => (controller.boundLinkTarget = '_self'));
 
       assert.equal(link.attr('target'), '_self', 'The self-link contains `target` attribute');
     }
@@ -1491,7 +1492,7 @@ moduleFor(
             controller = this;
           }
 
-          foo = 'index';
+          @tracked foo = 'index';
         }
       );
 
@@ -1504,7 +1505,7 @@ moduleFor(
 
       assertEquality('/');
 
-      runTask(() => controller.set('foo', 'about'));
+      runTask(() => (controller.foo = 'about'));
 
       assertEquality('/about');
     }
@@ -1531,12 +1532,14 @@ moduleFor(
             super(...args);
             controller = this;
           }
+
+          @tracked post;
         }
       );
 
       await this.visit('/');
 
-      runTask(() => controller.set('post', post));
+      runTask(() => (controller.post = post));
 
       assert.equal(
         this.$('#post').attr('href'),
@@ -1544,7 +1547,7 @@ moduleFor(
         'precond - Link has rendered href attr properly'
       );
 
-      runTask(() => controller.set('post', secondPost));
+      runTask(() => (controller.post = secondPost));
 
       assert.equal(
         this.$('#post').attr('href'),
@@ -1552,7 +1555,7 @@ moduleFor(
         'href attr was updated after one of the params had been changed'
       );
 
-      runTask(() => controller.set('post', null));
+      runTask(() => (controller.post = null));
 
       assert.equal(
         this.$('#post').attr('href'),
@@ -1608,7 +1611,7 @@ moduleFor(
           }
 
           routeNames = trackedArray(['foo', 'bar', 'rar']);
-          route1 = 'bar';
+          @tracked route1 = 'bar';
           route2 = 'foo';
         }
       );
@@ -1645,7 +1648,7 @@ moduleFor(
 
       linksEqual(this.$('a'), ['/foo', '/bar', '/rar', '/foo', '/bar', '/rar', '/bar', '/foo']);
 
-      runTask(() => controller.set('route1', 'rar'));
+      runTask(() => (controller.route1 = 'rar'));
 
       linksEqual(this.$('a'), ['/foo', '/bar', '/rar', '/foo', '/bar', '/rar', '/rar', '/foo']);
 
@@ -1933,9 +1936,11 @@ moduleFor(
             controller = this;
           }
 
-          destinationRoute = null;
-          routeContext = null;
+          @tracked destinationRoute = null;
+          @tracked routeContext = null;
           loadingClass = 'i-am-loading';
+
+          @tracked secondRoute;
         }
       );
 
@@ -1971,28 +1976,28 @@ moduleFor(
       await expectWarning(() => this.click(contextLink[0]), warningMessage);
 
       // Set the destinationRoute (context is still null).
-      runTask(() => controller.set('destinationRoute', 'thing'));
+      runTask(() => (controller.destinationRoute = 'thing'));
       assertLinkStatus(contextLink);
 
       // Set the routeContext to an id
-      runTask(() => controller.set('routeContext', '456'));
+      runTask(() => (controller.routeContext = '456'));
       assertLinkStatus(contextLink, '/thing/456');
 
       // Test that 0 isn't interpreted as falsy.
-      runTask(() => controller.set('routeContext', 0));
+      runTask(() => (controller.routeContext = 0));
       assertLinkStatus(contextLink, '/thing/0');
 
       // Set the routeContext to an object
-      runTask(() => controller.set('routeContext', { id: 123 }));
+      runTask(() => (controller.routeContext = { id: 123 }));
       assertLinkStatus(contextLink, '/thing/123');
 
       // Set the destinationRoute back to null.
-      runTask(() => controller.set('destinationRoute', null));
+      runTask(() => (controller.destinationRoute = null));
       assertLinkStatus(contextLink);
 
       await expectWarning(() => this.click(staticLink[0]), warningMessage);
 
-      runTask(() => controller.set('secondRoute', 'about'));
+      runTask(() => (controller.secondRoute = 'about'));
       assertLinkStatus(staticLink, '/about');
 
       // Click the now-active link

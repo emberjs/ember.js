@@ -1065,14 +1065,20 @@ moduleFor(
         this.route('about');
       });
 
-      this.setSingleQPController('index', 'omg', 'lol');
+      this.add(
+        'controller:index',
+        class extends Controller {
+          queryParams = ['omg'];
+          @tracked omg = 'lol';
+        }
+      );
 
       this.add(
         'route:index',
         class extends Route {
           setupController(controller) {
             assert.ok(true, 'setupController called');
-            controller.set('omg', 'OVERRIDE');
+            controller.omg = 'OVERRIDE';
           }
           @action
           queryParamsDidChange() {
@@ -1094,14 +1100,20 @@ moduleFor(
         this.route('about');
       });
 
-      this.setSingleQPController('index', 'omg', ['lol']);
+      this.add(
+        'controller:index',
+        class extends Controller {
+          queryParams = ['omg'];
+          @tracked omg = ['lol'];
+        }
+      );
 
       this.add(
         'route:index',
         class extends Route {
           setupController(controller) {
             assert.ok(true, 'setupController called');
-            controller.set('omg', ['OVERRIDE']);
+            controller.omg = ['OVERRIDE'];
           }
           @action
           queryParamsDidChange() {
