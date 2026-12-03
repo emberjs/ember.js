@@ -2501,6 +2501,21 @@ importers:
       '@ember/version':
         specifier: workspace:*
         version: link:../@ember/version
+      '@glimmer-workspace/integration-tests':
+        specifier: workspace:*
+        version: link:../@glimmer-workspace/integration-tests
+      '@glimmer/compiler':
+        specifier: workspace:*
+        version: link:../@glimmer/compiler
+      '@glimmer/component':
+        specifier: workspace:*
+        version: link:../@glimmer/component
+      '@glimmer/constants':
+        specifier: workspace:*
+        version: link:../@glimmer/constants
+      '@glimmer/debug-util':
+        specifier: workspace:*
+        version: link:../@glimmer/debug-util
       '@glimmer/destroyable':
         specifier: workspace:*
         version: link:../@glimmer/destroyable
@@ -2519,6 +2534,9 @@ importers:
       '@glimmer/runtime':
         specifier: workspace:*
         version: link:../@glimmer/runtime
+      '@glimmer/syntax':
+        specifier: workspace:*
+        version: link:../@glimmer/syntax
       '@glimmer/tracking':
         specifier: workspace:*
         version: link:../@glimmer/tracking
@@ -2528,6 +2546,9 @@ importers:
       '@glimmer/validator':
         specifier: workspace:*
         version: link:../@glimmer/validator
+      '@glimmer/wire-format':
+        specifier: workspace:*
+        version: link:../@glimmer/wire-format
       backburner.js:
         specifier: ^2.7.0
         version: 2.8.0
