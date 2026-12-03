@@ -105,7 +105,7 @@ importers:
         version: 3.1.0
       '@embroider/vite':
         specifier: ^1.7.2
-        version: 1.7.5(@embroider/core@4.6.7)(vite@7.3.7(@types/node@22.19.19)(lightningcss@1.33.0)(terser@5.48.0)(yaml@2.9.0))
+        version: 1.7.5(@embroider/core@4.6.7)(vite@7.3.7(@types/node@22.19.19)(lightningcss@1.33.0)(terser@5.51.3)(yaml@2.9.0))
       '@eslint/js':
         specifier: ^9.21.0
         version: 9.39.4
@@ -270,7 +270,7 @@ importers:
         version: 4.8.5
       terser:
         specifier: ^5.42.0
-        version: 5.48.0
+        version: 5.51.3
       testem:
         specifier: ^3.20.1
         version: 3.20.1(@babel/core@7.29.7)(ejs@3.1.10)(handlebars@4.7.9)(underscore@1.13.8)
@@ -288,7 +288,7 @@ importers:
         version: 8.60.0(eslint@9.39.4)(typescript@5.9.3)
       vite:
         specifier: ^7.0.0
-        version: 7.3.7(@types/node@22.19.19)(lightningcss@1.33.0)(terser@5.48.0)(yaml@2.9.0)
+        version: 7.3.7(@types/node@22.19.19)(lightningcss@1.33.0)(terser@5.51.3)(yaml@2.9.0)
 
   packages/@ember/-internals:
     dependencies:
@@ -3005,7 +3005,7 @@ importers:
         version: 3.0.6(@babel/core@7.29.7)(@embroider/core@4.6.0)
       '@embroider/vite':
         specifier: ^1.7.2
-        version: 1.7.5(@embroider/core@4.6.0)(vite@7.3.7(@types/node@22.19.19)(lightningcss@1.33.0)(terser@5.48.0)(yaml@2.9.0))
+        version: 1.7.5(@embroider/core@4.6.0)(vite@7.3.7(@types/node@22.19.19)(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.0))
       '@glimmer/component':
         specifier: workspace:*
         version: link:../../packages/@glimmer/component
@@ -3026,7 +3026,7 @@ importers:
         version: 0.1.1(@babel/core@7.29.7)
       vite:
         specifier: ^7.3.0
-        version: 7.3.7(@types/node@22.19.19)(lightningcss@1.33.0)(terser@5.48.0)(yaml@2.9.0)
+        version: 7.3.7(@types/node@22.19.19)(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.0)
 
   smoke-tests/node-template:
     dependencies:
@@ -3107,7 +3107,7 @@ importers:
         version: 1.20.3(@babel/core@7.29.7)
       '@embroider/vite':
         specifier: ^1.7.2
-        version: 1.7.5(@embroider/core@4.6.0)(vite@8.3.4(@types/node@22.19.19)(esbuild@0.28.2)(terser@5.48.0)(yaml@2.9.0))
+        version: 1.7.5(@embroider/core@4.6.0)(vite@8.3.4(@types/node@22.19.19)(esbuild@0.28.2)(terser@5.51.4)(yaml@2.9.0))
       '@glimmer/component':
         specifier: ^2.0.0
         version: 2.1.1
@@ -3131,7 +3131,7 @@ importers:
         version: 2.1.6(prettier@3.8.3)
       vite:
         specifier: ^8.0.3
-        version: 8.3.4(@types/node@22.19.19)(esbuild@0.28.2)(terser@5.48.0)(yaml@2.9.0)
+        version: 8.3.4(@types/node@22.19.19)(esbuild@0.28.2)(terser@5.51.4)(yaml@2.9.0)
 
   smoke-tests/v2-app-template:
     devDependencies:
@@ -3179,7 +3179,7 @@ importers:
         version: 3.0.6(@babel/core@7.29.7)(@embroider/core@4.6.7)
       '@embroider/vite':
         specifier: ^1.7.13
-        version: 1.7.13(@embroider/core@4.6.7)(vite@8.3.4(@types/node@22.19.19)(esbuild@0.28.2)(terser@5.48.0)(yaml@2.9.0))
+        version: 1.7.13(@embroider/core@4.6.7)(vite@8.3.4(@types/node@22.19.19)(esbuild@0.28.2)(terser@5.51.4)(yaml@2.9.0))
       '@eslint/js':
         specifier: ^9.39.5
         version: 9.39.5
@@ -3272,7 +3272,7 @@ importers:
         version: 4.1.2(@babel/core@7.29.7)
       vite:
         specifier: ^8.3.0
-        version: 8.3.4(@types/node@22.19.19)(esbuild@0.28.2)(terser@5.48.0)(yaml@2.9.0)
+        version: 8.3.4(@types/node@22.19.19)(esbuild@0.28.2)(terser@5.51.4)(yaml@2.9.0)
 
   tests/memory/v8:
     dependencies:
@@ -3315,10 +3315,10 @@ importers:
         version: 5.22.1
       vite:
         specifier: ^8.0.10
-        version: 8.3.4(@types/node@22.19.19)(esbuild@0.28.2)(terser@5.48.0)(yaml@2.9.0)
+        version: 8.3.4(@types/node@22.19.19)(esbuild@0.28.2)(terser@5.51.4)(yaml@2.9.0)
       vitest:
         specifier: ^4.1.5
-        version: 4.1.8(@types/node@22.19.19)(happy-dom@21.0.4)(jsdom@26.1.0)(vite@8.3.4(@types/node@22.19.19)(esbuild@0.28.2)(terser@5.48.0)(yaml@2.9.0))
+        version: 4.1.8(@types/node@22.19.19)(happy-dom@21.0.4)(jsdom@26.1.0)(vite@8.3.4(@types/node@22.19.19)(esbuild@0.28.2)(terser@5.51.4)(yaml@2.9.0))
     devDependencies:
       rollup:
         specifier: ^4.2.0
@@ -4565,6 +4565,9 @@ packages:
   '@glimmer/syntax@0.95.0':
     resolution: {integrity: sha512-W/PHdODnpONsXjbbdY9nedgIHpglMfOzncf/moLVrKIcCfeQhw2vG07Rs/YW8KeJCgJRCLkQsi+Ix7XvrurGAg==}
 
+  '@glimmer/syntax@0.97.0':
+    resolution: {integrity: sha512-uDUqlAxU40eJHJjMUR6ffdpDp6W53gNvS9YZNrBbf77sUL5xUFsBAaReB3FuyVPbwRg09p5rviioUJ8nyg7BBA==}
+
   '@glimmer/tracking@1.1.2':
     resolution: {integrity: sha512-cyV32zsHh+CnftuRX84ALZpd2rpbDrhLhJnTXn9W//QpqdRZ5rdMsxSY9fOsj0CKEc706tmEU299oNnDc0d7tA==}
 
@@ -4758,8 +4761,8 @@ packages:
   '@jridgewell/remapping@2.3.5':
     resolution: {integrity: sha512-LI9u/+laYG4Ds1TDKSJW2YPrIlcVYOwi2fUC6xB43lueCjgxV4lffOCZCtYFiH6TNOX+tQKXx97T4IKHbhyHEQ==}
 
-  '@jridgewell/resolve-uri@3.1.2':
-    resolution: {integrity: sha512-bRISgCIjP20/tbWSPWMEi54QVPRZExkuD9lJL+UIxUKtwVJA8wW1Trb1jMs1RFXo1CBTNZ/5hpC9QvmKWdopKw==}
+  '@jridgewell/resolve-uri@3.1.3':
+    resolution: {integrity: sha512-lhTtjtoEArWBjismtfS761S9Hlyn+nIZqOZVYoZ1Xn82PMNMVnk+jj/NhC4fAXGTs7ydONcJiR5vyQBTMDu27g==}
     engines: {node: '>=6.0.0'}
 
   '@jridgewell/source-map@0.3.11':
@@ -4767,6 +4770,9 @@ packages:
 
   '@jridgewell/sourcemap-codec@1.5.5':
     resolution: {integrity: sha512-cYQ9310grqxueWbl+WuIUIaiUaDcj7WOq5fVhEljNVgRfOUhY9fy2zTvfoqWsnebh8Sl70VScFbICvJnLKB0Og==}
+
+  '@jridgewell/sourcemap-codec@1.6.0':
+    resolution: {integrity: sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw==}
 
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
@@ -5861,6 +5867,9 @@ packages:
   '@smithy/core@3.24.5':
     resolution: {integrity: sha512-Kt8phUg45M15EjhYAbZ+fFikYneijLu9Liugz8ZsYz2i8j0hzGv27LWKpEHYRfvj+LyCOSijpcR/2i8RouV+cA==}
     engines: {node: '>=18.0.0'}
+    deprecated: |-
+      Deprecated due to a bug in custom logger data redaction. Upgrade to the latest version. If you used a custom logger with this
+        version, review your logs and rotate any credentials or other secrets. See https://github.com/aws/aws-sdk-js-v3/issues/8393.
 
   '@smithy/credential-provider-imds@4.3.6':
     resolution: {integrity: sha512-tHhdiWZfG1ZIh2YcRfPJmY2gHcBmqbAzqm3ER4TIDFYsSEqTD5tICT7cgQ/kI8LRakxp12myOYyK68XPn7MnHw==}
@@ -6340,6 +6349,11 @@ packages:
 
   acorn@8.16.0:
     resolution: {integrity: sha512-UVJyE9MttOsBQIDKw1skb9nAwQuR5wuGD3+82K6JgJlm/Y+KI92oNsMNGZCYdDsVtRHSak0pcV5Dno5+4jh9sw==}
+    engines: {node: '>=0.4.0'}
+    hasBin: true
+
+  acorn@8.19.0:
+    resolution: {integrity: sha512-oJlA3XiRm7Cyk6qFD2Jn8ak9B7jSy0qy00ADO3+8dpT0LSjFihQYv4C02LFCSYJV3Q37xYwwRy5m+IpIiUzqWw==}
     engines: {node: '>=0.4.0'}
     hasBin: true
 
@@ -9227,6 +9241,7 @@ packages:
   http-call@5.3.0:
     resolution: {integrity: sha512-ahwimsC23ICE4kPl9xTBjKB4inbRaeLyZeRunC/1Jy/Z6X8tv22MEAjK+KBOMSVLaqXPTTmd8638waVIKLGx2w==}
     engines: {node: '>=8.0.0'}
+    deprecated: Renamed to @heroku/http-call — please install @heroku/http-call instead.
 
   http-errors@1.6.3:
     resolution: {integrity: sha512-lks+lVC8dgGyh97jxvxeYTWQFvh4uw4yC12gVl63Cg30sjPX4wuGcdkICVXDAESr6OJGjqGA8Iz5mkeN6zlD7A==}
@@ -12199,6 +12214,16 @@ packages:
     engines: {node: '>=10'}
     hasBin: true
 
+  terser@5.51.3:
+    resolution: {integrity: sha512-j5jPZZ6Sz0Eg2unusKhdRzUhUlHXJ3Bw2AkIXyJ6AqajWwihUlZOdJS+KSnZzmtVk6mFGdm3hHg0+M2sgyEz5Q==}
+    engines: {node: '>=10'}
+    hasBin: true
+
+  terser@5.51.4:
+    resolution: {integrity: sha512-VPi1CkDvCWLGUVIToctNBG+NdHbSXwOPjHJnQ3pdB0XknaldnI76wSkAFOGxV2ZdkzOP5d6gpQ5c58XvDghRvw==}
+    engines: {node: '>=10'}
+    hasBin: true
+
   testdouble@3.20.2:
     resolution: {integrity: sha512-790e9vJKdfddWNOaxW1/V9FcMk48cPEl3eJSj2i8Hh1fX89qArEJ6cp3DBnaECpGXc3xKJVWbc1jeNlWYWgiMg==}
     engines: {node: '>= 16'}
@@ -14767,7 +14792,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@embroider/vite@1.7.13(@embroider/core@4.6.7)(vite@8.3.4(@types/node@22.19.19)(esbuild@0.28.2)(terser@5.48.0)(yaml@2.9.0))':
+  '@embroider/vite@1.7.13(@embroider/core@4.6.7)(vite@8.3.4(@types/node@22.19.19)(esbuild@0.28.2)(terser@5.51.4)(yaml@2.9.0))':
     dependencies:
       '@babel/core': 7.29.7(supports-color@8.1.1)
       '@embroider/core': 4.6.7
@@ -14785,7 +14810,7 @@ snapshots:
       send: 1.2.1
       source-map-url: 0.4.1
       terser: 5.48.0
-      vite: 8.3.4(@types/node@22.19.19)(esbuild@0.28.2)(terser@5.48.0)(yaml@2.9.0)
+      vite: 8.3.4(@types/node@22.19.19)(esbuild@0.28.2)(terser@5.51.4)(yaml@2.9.0)
     transitivePeerDependencies:
       - '@glint/template'
       - bufferutil
@@ -14793,7 +14818,7 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@embroider/vite@1.7.5(@embroider/core@4.6.0)(vite@7.3.7(@types/node@22.19.19)(lightningcss@1.33.0)(terser@5.48.0)(yaml@2.9.0))':
+  '@embroider/vite@1.7.5(@embroider/core@4.6.0)(vite@7.3.7(@types/node@22.19.19)(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.0))':
     dependencies:
       '@babel/core': 7.29.7(supports-color@8.1.1)
       '@embroider/core': 4.6.0
@@ -14811,7 +14836,7 @@ snapshots:
       send: 1.2.1
       source-map-url: 0.4.1
       terser: 5.48.0
-      vite: 7.3.7(@types/node@22.19.19)(lightningcss@1.33.0)(terser@5.48.0)(yaml@2.9.0)
+      vite: 7.3.7(@types/node@22.19.19)(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.0)
     transitivePeerDependencies:
       - '@glint/template'
       - bufferutil
@@ -14819,7 +14844,7 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@embroider/vite@1.7.5(@embroider/core@4.6.0)(vite@8.3.4(@types/node@22.19.19)(esbuild@0.28.2)(terser@5.48.0)(yaml@2.9.0))':
+  '@embroider/vite@1.7.5(@embroider/core@4.6.0)(vite@8.3.4(@types/node@22.19.19)(esbuild@0.28.2)(terser@5.51.4)(yaml@2.9.0))':
     dependencies:
       '@babel/core': 7.29.7(supports-color@8.1.1)
       '@embroider/core': 4.6.0
@@ -14837,7 +14862,7 @@ snapshots:
       send: 1.2.1
       source-map-url: 0.4.1
       terser: 5.48.0
-      vite: 8.3.4(@types/node@22.19.19)(esbuild@0.28.2)(terser@5.48.0)(yaml@2.9.0)
+      vite: 8.3.4(@types/node@22.19.19)(esbuild@0.28.2)(terser@5.51.4)(yaml@2.9.0)
     transitivePeerDependencies:
       - '@glint/template'
       - bufferutil
@@ -14845,7 +14870,7 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@embroider/vite@1.7.5(@embroider/core@4.6.7)(vite@7.3.7(@types/node@22.19.19)(lightningcss@1.33.0)(terser@5.48.0)(yaml@2.9.0))':
+  '@embroider/vite@1.7.5(@embroider/core@4.6.7)(vite@7.3.7(@types/node@22.19.19)(lightningcss@1.33.0)(terser@5.51.3)(yaml@2.9.0))':
     dependencies:
       '@babel/core': 7.29.7(supports-color@8.1.1)
       '@embroider/core': 4.6.7
@@ -14863,7 +14888,7 @@ snapshots:
       send: 1.2.1
       source-map-url: 0.4.1
       terser: 5.48.0
-      vite: 7.3.7(@types/node@22.19.19)(lightningcss@1.33.0)(terser@5.48.0)(yaml@2.9.0)
+      vite: 7.3.7(@types/node@22.19.19)(lightningcss@1.33.0)(terser@5.51.3)(yaml@2.9.0)
     transitivePeerDependencies:
       - '@glint/template'
       - bufferutil
@@ -15110,6 +15135,10 @@ snapshots:
       '@handlebars/parser': 2.2.2
       simple-html-tokenizer: 0.5.11
 
+  '@glimmer/syntax@0.97.0':
+    dependencies:
+      simple-html-tokenizer: 1.0.0
+
   '@glimmer/tracking@1.1.2':
     dependencies:
       '@glimmer/env': 0.1.7
@@ -15288,7 +15317,7 @@ snapshots:
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:
-      '@jridgewell/sourcemap-codec': 1.5.5
+      '@jridgewell/sourcemap-codec': 1.6.0
       '@jridgewell/trace-mapping': 0.3.31
 
   '@jridgewell/remapping@2.3.5':
@@ -15296,7 +15325,7 @@ snapshots:
       '@jridgewell/gen-mapping': 0.3.13
       '@jridgewell/trace-mapping': 0.3.31
 
-  '@jridgewell/resolve-uri@3.1.2': {}
+  '@jridgewell/resolve-uri@3.1.3': {}
 
   '@jridgewell/source-map@0.3.11':
     dependencies:
@@ -15305,15 +15334,17 @@ snapshots:
 
   '@jridgewell/sourcemap-codec@1.5.5': {}
 
+  '@jridgewell/sourcemap-codec@1.6.0': {}
+
   '@jridgewell/trace-mapping@0.3.31':
     dependencies:
-      '@jridgewell/resolve-uri': 3.1.2
-      '@jridgewell/sourcemap-codec': 1.5.5
+      '@jridgewell/resolve-uri': 3.1.3
+      '@jridgewell/sourcemap-codec': 1.6.0
 
   '@jridgewell/trace-mapping@0.3.9':
     dependencies:
-      '@jridgewell/resolve-uri': 3.1.2
-      '@jridgewell/sourcemap-codec': 1.5.5
+      '@jridgewell/resolve-uri': 3.1.3
+      '@jridgewell/sourcemap-codec': 1.6.0
 
   '@keyv/bigmap@1.3.1(keyv@5.6.0)':
     dependencies:
@@ -16780,13 +16811,13 @@ snapshots:
       chai: 6.2.2
       tinyrainbow: 3.1.0
 
-  '@vitest/mocker@4.1.8(vite@8.3.4(@types/node@22.19.19)(esbuild@0.28.2)(terser@5.48.0)(yaml@2.9.0))':
+  '@vitest/mocker@4.1.8(vite@8.3.4(@types/node@22.19.19)(esbuild@0.28.2)(terser@5.51.4)(yaml@2.9.0))':
     dependencies:
       '@vitest/spy': 4.1.8
       estree-walker: 3.0.3
       magic-string: 0.30.21
     optionalDependencies:
-      vite: 8.3.4(@types/node@22.19.19)(esbuild@0.28.2)(terser@5.48.0)(yaml@2.9.0)
+      vite: 8.3.4(@types/node@22.19.19)(esbuild@0.28.2)(terser@5.51.4)(yaml@2.9.0)
 
   '@vitest/pretty-format@4.1.8':
     dependencies:
@@ -16918,15 +16949,17 @@ snapshots:
     dependencies:
       acorn: 8.16.0
 
-  acorn-jsx@5.3.2(acorn@8.16.0):
+  acorn-jsx@5.3.2(acorn@8.19.0):
     dependencies:
-      acorn: 8.16.0
+      acorn: 8.19.0
 
   acorn-walk@8.3.5:
     dependencies:
-      acorn: 8.16.0
+      acorn: 8.19.0
 
   acorn@8.16.0: {}
+
+  acorn@8.19.0: {}
 
   agadoo@3.0.0(patch_hash=c1058fc9952e79cd32c4681e029134a3dce79fd43dcd50a3dde1cda5d7e0e802):
     dependencies:
@@ -17315,7 +17348,7 @@ snapshots:
 
   babel-plugin-ember-template-compilation@2.4.1:
     dependencies:
-      '@glimmer/syntax': 0.95.0
+      '@glimmer/syntax': 0.97.0
       babel-import-util: 3.0.1
 
   babel-plugin-ember-template-compilation@4.0.0:
@@ -17869,7 +17902,7 @@ snapshots:
       lodash.defaultsdeep: 4.6.1
       matcher-collection: 2.0.1
       symlink-or-copy: 1.3.1
-      terser: 5.48.0
+      terser: 5.51.4
       walk-sync: 2.2.0
       workerpool: 6.5.1
     transitivePeerDependencies:
@@ -20128,8 +20161,8 @@ snapshots:
 
   espree@10.4.0:
     dependencies:
-      acorn: 8.16.0
-      acorn-jsx: 5.3.2(acorn@8.16.0)
+      acorn: 8.19.0
+      acorn-jsx: 5.3.2(acorn@8.19.0)
       eslint-visitor-keys: 4.2.1
 
   esprima@1.1.1: {}
@@ -21127,7 +21160,7 @@ snapshots:
       entities: 4.5.0
       param-case: 3.0.4
       relateurl: 0.2.7
-      terser: 5.48.0
+      terser: 5.51.3
 
   html-tags@3.3.1: {}
 
@@ -24364,7 +24397,7 @@ snapshots:
       '@jridgewell/trace-mapping': 0.3.31
       jest-worker: 27.5.1
       schema-utils: 4.3.3
-      terser: 5.48.0
+      terser: 5.51.4
       webpack: 5.107.2(@swc/core@1.15.40)
     optionalDependencies:
       '@swc/core': 1.15.40
@@ -24374,13 +24407,27 @@ snapshots:
       '@jridgewell/trace-mapping': 0.3.31
       jest-worker: 27.5.1
       schema-utils: 4.3.3
-      terser: 5.48.0
+      terser: 5.51.4
       webpack: 5.107.2
 
   terser@5.48.0:
     dependencies:
       '@jridgewell/source-map': 0.3.11
-      acorn: 8.16.0
+      acorn: 8.19.0
+      commander: 2.20.3
+      source-map-support: 0.5.21
+
+  terser@5.51.3:
+    dependencies:
+      '@jridgewell/source-map': 0.3.11
+      acorn: 8.19.0
+      commander: 2.20.3
+      source-map-support: 0.5.21
+
+  terser@5.51.4:
+    dependencies:
+      '@jridgewell/source-map': 0.3.11
+      acorn: 8.19.0
       commander: 2.20.3
       source-map-support: 0.5.21
 
@@ -24744,7 +24791,7 @@ snapshots:
       '@tsconfig/node14': 1.0.3
       '@tsconfig/node16': 1.0.4
       '@types/node': 22.19.19
-      acorn: 8.16.0
+      acorn: 8.19.0
       acorn-walk: 8.3.5
       arg: 4.1.3
       create-require: 1.1.1
@@ -24986,7 +25033,7 @@ snapshots:
 
   vary@1.1.2: {}
 
-  vite@7.3.7(@types/node@22.19.19)(lightningcss@1.33.0)(terser@5.48.0)(yaml@2.9.0):
+  vite@7.3.7(@types/node@22.19.19)(lightningcss@1.33.0)(terser@5.51.3)(yaml@2.9.0):
     dependencies:
       esbuild: 0.28.2
       fdir: 6.5.0(picomatch@4.0.7)
@@ -24998,10 +25045,25 @@ snapshots:
       '@types/node': 22.19.19
       fsevents: 2.3.3
       lightningcss: 1.33.0
-      terser: 5.48.0
+      terser: 5.51.3
       yaml: 2.9.0
 
-  vite@8.3.4(@types/node@22.19.19)(esbuild@0.28.2)(terser@5.48.0)(yaml@2.9.0):
+  vite@7.3.7(@types/node@22.19.19)(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.0):
+    dependencies:
+      esbuild: 0.28.2
+      fdir: 6.5.0(picomatch@4.0.7)
+      picomatch: 4.0.7
+      postcss: 8.5.31
+      rollup: 4.64.12
+      tinyglobby: 0.2.17
+    optionalDependencies:
+      '@types/node': 22.19.19
+      fsevents: 2.3.3
+      lightningcss: 1.33.0
+      terser: 5.51.4
+      yaml: 2.9.0
+
+  vite@8.3.4(@types/node@22.19.19)(esbuild@0.28.2)(terser@5.51.4)(yaml@2.9.0):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
@@ -25012,13 +25074,13 @@ snapshots:
       '@types/node': 22.19.19
       esbuild: 0.28.2
       fsevents: 2.3.3
-      terser: 5.48.0
+      terser: 5.51.4
       yaml: 2.9.0
 
-  vitest@4.1.8(@types/node@22.19.19)(happy-dom@21.0.4)(jsdom@26.1.0)(vite@8.3.4(@types/node@22.19.19)(esbuild@0.28.2)(terser@5.48.0)(yaml@2.9.0)):
+  vitest@4.1.8(@types/node@22.19.19)(happy-dom@21.0.4)(jsdom@26.1.0)(vite@8.3.4(@types/node@22.19.19)(esbuild@0.28.2)(terser@5.51.4)(yaml@2.9.0)):
     dependencies:
       '@vitest/expect': 4.1.8
-      '@vitest/mocker': 4.1.8(vite@8.3.4(@types/node@22.19.19)(esbuild@0.28.2)(terser@5.48.0)(yaml@2.9.0))
+      '@vitest/mocker': 4.1.8(vite@8.3.4(@types/node@22.19.19)(esbuild@0.28.2)(terser@5.51.4)(yaml@2.9.0))
       '@vitest/pretty-format': 4.1.8
       '@vitest/runner': 4.1.8
       '@vitest/snapshot': 4.1.8
@@ -25035,7 +25097,7 @@ snapshots:
       tinyexec: 1.2.4
       tinyglobby: 0.2.17
       tinyrainbow: 3.1.0
-      vite: 8.3.4(@types/node@22.19.19)(esbuild@0.28.2)(terser@5.48.0)(yaml@2.9.0)
+      vite: 8.3.4(@types/node@22.19.19)(esbuild@0.28.2)(terser@5.51.4)(yaml@2.9.0)
       why-is-node-running: 2.3.0
     optionalDependencies:
       '@types/node': 22.19.19
