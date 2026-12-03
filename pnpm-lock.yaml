@@ -2510,6 +2510,9 @@ importers:
       '@glimmer/component':
         specifier: workspace:*
         version: link:../@glimmer/component
+      '@glimmer/constants':
+        specifier: workspace:*
+        version: link:../@glimmer/constants
       '@glimmer/debug-util':
         specifier: workspace:*
         version: link:../@glimmer/debug-util

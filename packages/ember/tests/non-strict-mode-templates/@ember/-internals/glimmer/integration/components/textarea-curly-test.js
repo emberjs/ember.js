@@ -24,7 +24,7 @@ class TextAreaRenderingTest extends RenderingTestCase {
 }
 
 moduleFor(
-  'Components test: {{textarea}}',
+  'non-strict-mode-templates: Components test: {{textarea}}',
   class extends TextAreaRenderingTest {
     ['@test Should insert a textarea'](assert) {
       this.render('{{textarea}}');

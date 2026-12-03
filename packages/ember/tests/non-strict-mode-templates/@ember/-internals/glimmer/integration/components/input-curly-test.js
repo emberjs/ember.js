@@ -76,7 +76,7 @@ class InputRenderingTest extends RenderingTestCase {
 }
 
 moduleFor(
-  'Components test: {{input}}',
+  'non-strict-mode-templates: Components test: {{input}}',
   class extends InputRenderingTest {
     ['@test a single text field is inserted into the DOM']() {
       this.render(`{{input type="text" value=this.value}}`, { value: 'hello' });
@@ -204,7 +204,7 @@ moduleFor(
 );
 
 moduleFor(
-  'Components test: {{input}} with dynamic type',
+  'non-strict-mode-templates: Components test: {{input}} with dynamic type',
   class extends InputRenderingTest {
     ['@test a bound property can be used to determine type']() {
       this.render(`{{input type=this.type}}`, { type: 'password' });
@@ -269,7 +269,7 @@ moduleFor(
 );
 
 moduleFor(
-  `Components test: {{input type='checkbox'}}`,
+  `non-strict-mode-templates: Components test: {{input type='checkbox'}}`,
   class extends InputRenderingTest {
     ['`value` property warning']() {
       let message =

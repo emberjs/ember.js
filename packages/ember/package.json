@@ -36,6 +36,7 @@
     "@glimmer/compiler": "workspace:*",
     "@glimmer/component": "workspace:*",
     "@glimmer/debug-util": "workspace:*",
+    "@glimmer/constants": "workspace:*",
     "@glimmer/destroyable": "workspace:*",
     "@glimmer/env": "workspace:*",
     "@glimmer/interfaces": "workspace:*",

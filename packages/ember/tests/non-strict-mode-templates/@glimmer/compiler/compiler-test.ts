@@ -19,7 +19,7 @@ import {
 import { BUILDER_APPEND, BUILDER_CONCAT } from '@glimmer/constants';
 import { assign, strip } from '@glimmer/util';
 
-QUnit.module('@glimmer/compiler - compiling source to wire format');
+QUnit.module('non-strict-mode-templates: @glimmer/compiler - compiling source to wire format');
 
 function compile(content: string): SerializedTemplate {
   let parsed = JSON.parse(precompile(content, {})) as unknown as SerializedTemplateWithLazyBlock;

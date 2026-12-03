@@ -6,7 +6,7 @@ import { precompileTemplate } from '@ember/template-compilation';
 import { DEBUG } from '@glimmer/env';
 
 moduleFor(
-  '{{link-to}} component (rendering tests)',
+  'non-strict-mode-templates: {{link-to}} component (rendering tests)',
   class extends ApplicationTestCase {
     async [`@test it throws a useful error if you invoke it wrong`](assert) {
       this.add('template:application', precompileTemplate(`{{#link-to}}Index{{/link-to}}`));
@@ -113,7 +113,7 @@ moduleFor(
 );
 
 moduleFor(
-  '{{link-to}} component (rendering tests, without router)',
+  'non-strict-mode-templates: {{link-to}} component (rendering tests, without router)',
   class extends RenderingTestCase {
     ['@test it should be able to be inserted in DOM when the router is not present - block']() {
       this.render(`{{#link-to route='index'}}Go to Index{{/link-to}}`);

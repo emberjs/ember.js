@@ -29,7 +29,7 @@ function checkActive(assert, element, active) {
 }
 
 moduleFor(
-  '{{link-to}} component (routing tests)',
+  'non-strict-mode-templates: {{link-to}} component (routing tests)',
   class extends ApplicationTestCase {
     constructor() {
       super();
@@ -752,7 +752,7 @@ moduleFor(
 );
 
 moduleFor(
-  '{{link-to}} component (routing tests - location hooks)',
+  'non-strict-mode-templates: {{link-to}} component (routing tests - location hooks)',
   class extends ApplicationTestCase {
     constructor() {
       super();
@@ -910,7 +910,7 @@ moduleFor(
 );
 
 moduleFor(
-  'The {{link-to}} component - nested routes and link-to arguments',
+  'non-strict-mode-templates: The {{link-to}} component - nested routes and link-to arguments',
   class extends ApplicationTestCase {
     async ['@test it supports leaving off .index for nested routes'](assert) {
       this.router.map(function () {
@@ -1834,7 +1834,7 @@ moduleFor(
 );
 
 moduleFor(
-  'The {{link-to}} component - loading states and warnings',
+  'non-strict-mode-templates: The {{link-to}} component - loading states and warnings',
   class extends ApplicationTestCase {
     async [`@test {{link-to}} with null/undefined dynamic parameters are put in a loading state`](
       assert

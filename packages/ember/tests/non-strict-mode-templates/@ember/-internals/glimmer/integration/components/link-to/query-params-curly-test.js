@@ -12,7 +12,7 @@ import {
 } from 'internal-test-helpers';
 
 moduleFor(
-  '{{link-to}} component with query-params (rendering)',
+  'non-strict-mode-templates: {{link-to}} component with query-params (rendering)',
   class extends ApplicationTestCase {
     constructor() {
       super(...arguments);
@@ -77,7 +77,7 @@ moduleFor(
 );
 
 moduleFor(
-  '{{link-to}} component with query params (routing)',
+  'non-strict-mode-templates: {{link-to}} component with query params (routing)',
   class extends ApplicationTestCase {
     constructor(...args) {
       super(...args);

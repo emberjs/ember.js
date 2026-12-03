@@ -17,17 +17,17 @@ import Service, { service } from '@ember/service';
 import EmberObject, { set, computed } from '@ember/object';
 import { trackedArray } from '@ember/reactive/collections';
 
-import { htmlSafe } from '../../utils/helpers';
-import { PositionalComponent } from '../../utils/positional-component';
+import { htmlSafe } from '../../../../../../../../@ember/-internals/glimmer/tests/utils/helpers';
+import { PositionalComponent } from '../../../../../../../../@ember/-internals/glimmer/tests/utils/positional-component';
 import GlimmerComponent from '@glimmer/component';
 import { template } from '@ember/template-compiler/runtime';
 import { setComponentTemplate } from '@glimmer/manager';
 import templateOnly from '@ember/component/template-only';
-import { backtrackingMessageFor } from '../../utils/debug-stack';
+import { backtrackingMessageFor } from '../../../../../../../../@ember/-internals/glimmer/tests/utils/debug-stack';
 import { precompileTemplate } from '@ember/template-compilation';
 
 moduleFor(
-  'Components test: curly components',
+  'non-strict-mode-templates: Components test: curly components',
   class extends RenderingTestCase {
     ['@test it can render a basic component']() {
       this.owner.register(

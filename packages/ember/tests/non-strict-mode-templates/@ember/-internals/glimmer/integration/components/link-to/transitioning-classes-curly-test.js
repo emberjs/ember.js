@@ -16,7 +16,7 @@ function assertHasNoClass(assert, selector, label) {
 }
 
 moduleFor(
-  '{{link-to}} component: .transitioning-in .transitioning-out CSS classes',
+  'non-strict-mode-templates: {{link-to}} component: .transitioning-in .transitioning-out CSS classes',
   class extends ApplicationTestCase {
     constructor(...args) {
       super(...args);

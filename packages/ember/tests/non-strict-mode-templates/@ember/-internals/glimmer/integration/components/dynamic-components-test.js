@@ -7,11 +7,11 @@ import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
 
 import Component from '@glimmer/component';
-import { backtrackingMessageFor } from '../../utils/debug-stack';
-import { PositionalComponent } from '../../utils/positional-component';
+import { backtrackingMessageFor } from '../../../../../../../../@ember/-internals/glimmer/tests/utils/debug-stack';
+import { PositionalComponent } from '../../../../../../../../@ember/-internals/glimmer/tests/utils/positional-component';
 
 moduleFor(
-  'Components test: dynamic components',
+  'non-strict-mode-templates: Components test: dynamic components',
   class extends RenderingTestCase {
     ['@test it can render a basic component with a static component name argument']() {
       this.owner.register(
