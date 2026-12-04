@@ -155,7 +155,7 @@ export const stableDecoratorFiles = {
           });
 
           test('a named service works on an accessor', function(assert) {
-            class Named {
+            class Named extends Service {
               @service('my-example') accessor example;
             }
             this.owner.register('named:main', Named);
@@ -167,7 +167,7 @@ export const stableDecoratorFiles = {
             class Counter {
               count = 0;
             }
-            class ViaClass {
+            class ViaClass extends Service {
               @service(Counter) accessor counter;
               @service(() => Counter) accessor viaThunk;
             }
