@@ -20,9 +20,9 @@ export default class RenderResultImpl implements RenderResult {
     public env: Environment,
     private updating: UpdatingOpcode[],
     private bounds: AppendingBlock,
-    readonly drop: object
+    readonly lifetime: object
   ) {
-    associateDestroyableChild(this, drop);
+    associateDestroyableChild(this, lifetime);
     registerDestructor(this, () => clear(this.bounds));
   }
 
