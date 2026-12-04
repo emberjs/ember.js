@@ -2,8 +2,12 @@ import { getOwner } from '@ember/-internals/owner';
 import { assert } from '@ember/debug';
 import { DEBUG } from '@glimmer/env';
 import { computed } from './computed';
-import type { DecoratorPropertyDescriptor, ElementDescriptor } from './decorator';
-import { isElementDescriptor } from './decorator';
+import type {
+  DecoratorPropertyDescriptor,
+  ElementDescriptor,
+  ExtendedMethodDecorator,
+} from './decorator';
+import { descriptorForDecorator, isElementDescriptor, setClassicDecorator } from './decorator';
 import { defineProperty } from './properties';
 import {
   type Decorator,
@@ -115,10 +119,27 @@ export function injectWith(
   } else if (args) {
     // TODO: cast is a lie, keeping the public types unchanged for now
     return (decorator as unknown as (...args: unknown[]) => undefined)(...args);
-  } else {
-    // TODO: cast is a lie, keeping the public types unchanged for now
-    return decorator as unknown as InjectionDecorator;
   }
+
+  /**
+    The computed decorator has no case for stage 3 accessors,
+    so `@service('name') accessor x` goes to `inject2023`.
+    The wrapper shares the descriptor of the computed decorator,
+    so `.extend({ x: service('name') })` still sees a computed property.
+  */
+  let injection = function INJECTION_DECORATOR(...decoratorArgs: unknown[]) {
+    if (isModernDecoratorArgs(decoratorArgs) && decoratorArgs[1].kind !== 'field') {
+      return inject2023(getInjection, decoratorArgs);
+    }
+
+    return (decorator as unknown as (...args: unknown[]) => unknown)(...decoratorArgs);
+  } as unknown as ExtendedMethodDecorator;
+
+  setClassicDecorator(injection, descriptorForDecorator(decorator)!);
+  Object.setPrototypeOf(injection, Object.getPrototypeOf(decorator));
+
+  // TODO: cast is a lie, keeping the public types unchanged for now
+  return injection as unknown as InjectionDecorator;
 }
 
 // Fields go through the same computed-based path as legacy decorators; this

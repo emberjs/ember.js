@@ -176,7 +176,7 @@ function instantiate(key: Key, impl: Key, owner: Owner): object {
     let instance: unknown = impl.create(props);
 
     assert(
-      `${nameOf(impl)}.create() must return an object, and returned ${String(instance)}.`,
+      `${nameOf(impl)}.create() must return an object, and returned ${nameOf(instance)}.`,
       isObject(instance)
     );
 
@@ -215,15 +215,21 @@ export function lookup<K extends Key>(context: Context, key: K): Instance<K> {
   assertKey(key, 'look up');
 
   let owner = ownerOf(context, key);
+
+  /**
+    Matches `owner.lookup`. A destructor that runs while the owner
+    is being destroyed can still read the services that exist.
+  */
+  if (isDestroyed(owner)) {
+    throw new Error(`Cannot look up ${nameOf(key)} after the owner has been destroyed.`);
+  }
+
   let instances = mapFor(INSTANCES, owner);
   let existing = instances.get(key);
 
   if (existing) return existing as Instance<K>;
 
-  assert(
-    `Cannot look up ${nameOf(key)} on an owner that is destroyed or being destroyed.`,
-    !isDestroying(owner) && !isDestroyed(owner)
-  );
+  assert(`Cannot create ${nameOf(key)} on an owner that is being destroyed.`, !isDestroying(owner));
 
   let impl = BINDINGS.get(owner)?.get(key) ?? key;
   let instance = instantiate(key, impl, owner);

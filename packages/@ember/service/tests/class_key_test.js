@@ -149,6 +149,48 @@ moduleFor(
       runDestroy(owner);
     }
 
+    ['@test a factory can return an object with no prototype'](assert) {
+      let owner = buildOwner();
+
+      let bare = Object.create(null);
+      let factory = { create: () => bare };
+
+      assert.strictEqual(service(owner, factory), bare);
+
+      runDestroy(owner);
+    }
+
+    ['@test a destructor of the owner can read a resolved service'](assert) {
+      let owner = buildOwner();
+
+      class Counter {}
+
+      let counter = service(owner, Counter);
+
+      registerDestructor(owner, () => {
+        assert.step('owner destructor');
+        assert.strictEqual(service(owner, Counter), counter);
+      });
+
+      runDestroy(owner);
+
+      assert.verifySteps(['owner destructor']);
+    }
+
+    ['@test a lookup after the owner is destroyed throws'](assert) {
+      let owner = buildOwner();
+
+      class Counter {}
+
+      service(owner, Counter);
+      runDestroy(owner);
+
+      assert.throws(
+        () => service(owner, Counter),
+        /Cannot look up Counter after the owner has been destroyed/
+      );
+    }
+
     ['@test instances are destroyed with their owner'](assert) {
       let owner = buildOwner();
 
