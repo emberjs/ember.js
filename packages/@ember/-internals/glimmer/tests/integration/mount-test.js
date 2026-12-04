@@ -88,8 +88,8 @@ moduleFor(
       this.engineRegistrations['controller:application'] = class extends Controller {
         @tracked username = 'dgeb';
 
-        init() {
-          super.init(...arguments);
+        constructor(owner) {
+          super(owner);
           controller = this;
         }
       };
@@ -182,8 +182,8 @@ moduleFor(
         class extends Controller {
           @tracked engineName = null;
 
-          init() {
-            super.init(...arguments);
+          constructor(owner) {
+            super(owner);
             controller = this;
           }
         }
@@ -255,8 +255,8 @@ moduleFor(
       this.add(
         'controller:engine-event-dispatcher-singleton',
         class extends Controller {
-          init() {
-            super.init(...arguments);
+          constructor(owner) {
+            super(owner);
             controller = this;
           }
         }

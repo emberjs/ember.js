@@ -1,4 +1,5 @@
 import Controller from '@ember/controller';
+import { isDestroying } from '@ember/destroyable';
 import Router from '@ember/routing/router';
 import { EventDispatcher } from '@ember/-internals/views';
 import { registerDestructor } from '@ember/destroyable';
@@ -36,7 +37,7 @@ moduleFor(
       );
 
       assert.ok(
-        firstController.isDestroying,
+        isDestroying(firstController),
         'controllers are destroyed when their application is reset'
       );
 
