@@ -353,8 +353,8 @@ moduleFor(
         'controller:engine-params-bound',
         class extends Controller {
           @tracked boundParamValue = null;
-          init() {
-            super.init(...arguments);
+          constructor(owner) {
+            super(owner);
             controller = this;
           }
         }
