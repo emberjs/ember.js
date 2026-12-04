@@ -631,8 +631,8 @@ moduleFor(
         class extends Controller {
           @tracked username = 'dgeb';
 
-          init() {
-            super.init(...arguments);
+          constructor(owner) {
+            super(owner);
             controller = this;
           }
         }
@@ -672,8 +672,8 @@ moduleFor(
         class extends Controller {
           @tracked chatModel = undefined;
 
-          init() {
-            super.init(...arguments);
+          constructor(owner) {
+            super(owner);
             controller = this;
           }
         }
@@ -744,8 +744,8 @@ moduleFor(
         class extends Controller {
           @tracked engineName = 'chat';
 
-          init() {
-            super.init(...arguments);
+          constructor(owner) {
+            super(owner);
             controller = this;
           }
         }
@@ -830,8 +830,8 @@ moduleFor(
         class extends Controller {
           @tracked showChat = true;
 
-          init() {
-            super.init(...arguments);
+          constructor(owner) {
+            super(owner);
             controller = this;
           }
         }
