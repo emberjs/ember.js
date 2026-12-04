@@ -2,7 +2,7 @@
 @module @ember/engine
 */
 
-import EmberObject from '@ember/object';
+import EmberObject from '@ember/object/lib/ember-object';
 import type Container from '@ember/-internals/container/lib/container';
 import { join, schedule } from '@ember/runloop';
 import { destroy, isDestroyed, isDestroying, registerDestructor } from '@glimmer/destroyable';
