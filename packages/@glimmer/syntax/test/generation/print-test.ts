@@ -110,10 +110,9 @@ let templates = [
   '<p title="\\{{x}}">a \\{{y}} b</p>',
   '<p class="a \\{{x}} {{y}}">\\{{a}}\\{{b}} {{c}} \\{{d</p>',
   '{{#if x}}\\{{a}}{{else}}b\\\\{{/if}}',
+  'a\\\\{{!-- c --}}',
+  'a\\\\{{#if x}}b\\\\{{else if y}}c\\\\{{else}}d\\\\{{/if}}',
   '<div class="a\\\\{{x}}b&#123;{{y}}"></div>',
-
-  // a `}` after a comment needs no entity
-  '{{!-- c --}}}',
 
   // segment literals
   '{{foo.[bar baz]}}',
@@ -218,6 +217,12 @@ QUnit.module('[glimmer-syntax] Code generation', () => {
       [[b.text('a\\'), b.text('{{b')], 'a&#92;\\{{b'],
       /** source: `\{{&#123;{{x}}` */
       [[b.text('{{{'), x()], '\\{{&#123;{{x}}'],
+      /** source: `{{!-- c --}}&#125;` */
+      [[b.mustacheComment(' c '), b.text('}')], '{{!-- c --}}&#125;'],
+      /** source: none, codemods and AST plugins only */
+      [[b.text('a{'), b.text('{b}}')], 'a{&#123;b}}'],
+      /** source: none, codemods and AST plugins only */
+      [[x(), b.text(''), b.text('}')], '{{x}}&#125;'],
     ];
 
     for (let [body, expected] of cases) {
