@@ -45,7 +45,7 @@ function importedName(specifier: any): string {
     : specifier.imported.name;
 }
 
-interface State {
+export interface State {
   codegen: {
     imports: Map<string, Map<string, string>>;
     hoisted: string[];
