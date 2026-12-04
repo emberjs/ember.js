@@ -1831,6 +1831,44 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
         this.assertCurrentPath('/?foo=987');
       }
 
+      async ['@test a computed that depends on a query param with a native getter updates on assignment'](
+        assert
+      ) {
+        this.router.map(function () {
+          this.route('home', { path: '/' });
+        });
+
+        this.add(
+          'controller:home',
+          class extends Controller {
+            queryParams = ['sort'];
+            @tracked _sort = 'name';
+
+            get sort() {
+              return this._sort;
+            }
+
+            set sort(value) {
+              this._sort = value;
+            }
+
+            @computed('sort')
+            get label() {
+              return `sorted by ${this.sort}`;
+            }
+          }
+        );
+
+        await this.visitAndAssert('/');
+        let controller = this.getController('home');
+        assert.equal(controller.label, 'sorted by name');
+
+        controller.sort = 'date';
+        await runLoopSettled();
+        assert.equal(controller.label, 'sorted by date');
+        this.assertCurrentPath('/?sort=date');
+      }
+
       async [`@test Updating single query parameter doesn't affect other query parameters. Issue #14438`](
         assert
       ) {
