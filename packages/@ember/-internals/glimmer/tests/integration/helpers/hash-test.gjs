@@ -4,7 +4,6 @@ import { module, test } from 'qunit';
 import { setupRenderingTest } from 'ember-qunit';
 import { render, settled } from '@ember/test-helpers';
 import { hash } from '@ember/helper';
-import { computed } from '@ember/object';
 
 class Model {
   @tracked firstName;
@@ -239,32 +238,5 @@ module('Helpers test: {{hash}}', function (hooks) {
     );
 
     await assert.stableRender('Godfrey');
-  });
-
-  test('works with computeds', async function (assert) {
-    let state = new Model({ firstName: 'Chad', lastName: 'Hietala' });
-
-    class FooBar extends Component {
-      @computed('args.hash.firstName', 'args.hash.lastName')
-      get fullName() {
-        return `${this.args.hash.firstName} ${this.args.hash.lastName}`;
-      }
-
-      <template>{{this.fullName}}</template>
-    }
-
-    await render(
-      <template>
-        <FooBar @hash={{hash firstName=state.firstName lastName=state.lastName}} />
-      </template>
-    );
-
-    await assert.stableRender('Chad Hietala');
-
-    state.firstName = 'Godfrey';
-    state.lastName = 'Chan';
-    await settled();
-
-    assert.dom().hasText('Godfrey Chan');
   });
 });

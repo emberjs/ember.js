@@ -4,7 +4,7 @@ import Controller from '@ember/controller';
 import EmberObject from '@ember/object';
 import { moduleFor, ApplicationTestCase, getTextOf } from 'internal-test-helpers';
 import { run } from '@ember/runloop';
-import { action, computed } from '@ember/object';
+import { action } from '@ember/object';
 import { service } from '@ember/service';
 import { precompileTemplate } from '@ember/template-compilation';
 
@@ -264,7 +264,7 @@ moduleFor(
       });
     }
 
-    [`@test The Homepage with a computed model that does not get overridden`](assert) {
+    [`@test The Homepage with a model getter that does not get overridden`](assert) {
       this.router.map(function () {
         this.route('home', { path: '/' });
       });
@@ -272,7 +272,6 @@ moduleFor(
       this.add(
         'controller:home',
         class extends Controller {
-          @computed
           get model() {
             return [
               'Monday through Friday: 9am to 5pm',

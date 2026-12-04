@@ -8,7 +8,7 @@ import {
   arrayContentWillChange,
   arrayContentDidChange,
 } from '@ember/-internals/metal';
-import EmberObject, { get, computed } from '@ember/object';
+import EmberObject, { get } from '@ember/object';
 import { moduleFor, ignoreDeprecation } from 'internal-test-helpers';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
@@ -207,9 +207,9 @@ const TestArray = EmberObject.extend(EmberArray, {
     return this._content[idx];
   },
 
-  length: computed(function () {
+  get length() {
     return this._content.length;
-  }),
+  },
 });
 
 /*
@@ -241,9 +241,9 @@ const TestMutableArray = EmberObject.extend(MutableArray, {
     return this._content[idx];
   },
 
-  length: computed(function () {
+  get length() {
     return this._content.length;
-  }),
+  },
 
   slice() {
     return this._content.slice();

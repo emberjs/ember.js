@@ -9,7 +9,6 @@ import {
   testUnless,
 } from 'internal-test-helpers';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
-import { computed } from '@ember/object';
 import { precompileTemplate } from '@ember/template-compilation';
 
 moduleFor(
@@ -81,7 +80,6 @@ moduleFor(
         }
       );
       let MyService = class extends Service {
-        @computed
         get name() {
           return 'The service name';
         }

@@ -1,6 +1,6 @@
-import { computed, get } from '@ember/object';
-import EmberObject, { observer } from '@ember/object';
-import { moduleFor, AbstractTestCase, runLoopSettled } from 'internal-test-helpers';
+import { get } from '@ember/object';
+import EmberObject from '@ember/object';
+import { moduleFor, AbstractTestCase } from 'internal-test-helpers';
 
 moduleFor(
   'EmberObject.extend',
@@ -120,38 +120,6 @@ moduleFor(
         ['foo', 'baz'],
         "subclass should have base class' and its own"
       );
-    }
-
-    async ['@test Overriding a computed property with an observer'](assert) {
-      let Parent = EmberObject.extend({
-        foo: computed(function () {
-          return 'FOO';
-        }),
-      });
-
-      let seen = [];
-
-      let Child = Parent.extend({
-        foo: observer('bar', function () {
-          seen.push(this.get('bar'));
-        }),
-      });
-
-      let child = Child.create({ bar: 0 });
-
-      assert.deepEqual(seen, []);
-
-      child.set('bar', 1);
-      await runLoopSettled();
-
-      assert.deepEqual(seen, [1]);
-
-      child.set('bar', 2);
-      await runLoopSettled();
-
-      assert.deepEqual(seen, [1, 2]);
-
-      child.destroy();
     }
   }
 );
