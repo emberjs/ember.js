@@ -1,6 +1,6 @@
 import type * as ASTv1 from '../v1/api';
 
-import { escapeAttrValue, escapeText, sortByLoc } from './util';
+import { escapeAttrValue, escapeText, printPathSegment, sortByLoc } from './util';
 
 export const voidMap = new Set([
   'area',
@@ -57,6 +57,19 @@ export interface PrinterOptions {
  */
 export function isVoidTag(tag: string): boolean {
   return voidMap.has(tag.toLowerCase()) && tag[0]?.toLowerCase() === tag[0];
+}
+
+/**
+ * Glimmer joins a slash path such as `namespace/foo` into one head name.
+ */
+function printVarHead(name: string): string {
+  for (let piece of name.split('/')) {
+    if (printPathSegment(piece) !== piece) {
+      return printPathSegment(name);
+    }
+  }
+
+  return name;
 }
 
 export default class Printer {
@@ -314,17 +327,59 @@ export default class Printer {
       return;
     }
 
+    let chars: string;
+
     if (this.options.entityEncoding === 'raw') {
       if (isInAttr && text.chars.includes(isInAttr)) {
-        this.buffer += escapeAttrValue(text.chars);
+        chars = escapeAttrValue(text.chars);
       } else {
-        this.buffer += text.chars;
+        chars = text.chars;
       }
     } else if (isInAttr) {
-      this.buffer += escapeAttrValue(text.chars);
+      chars = escapeAttrValue(text.chars);
     } else {
-      this.buffer += escapeText(text.chars);
+      chars = escapeText(text.chars);
     }
+
+    this.writeText(chars);
+  }
+
+  /**
+   * Handlebars reads `\{{` as text, and `\\{{` as `\` and a mustache.
+   * A `\` anywhere else is text.
+   * The entities cover text that has no Handlebars form.
+   */
+  private writeText(chars: string): void {
+    let pieces = chars.split('{{');
+    let first = pieces[0] as string;
+
+    if (this.buffer.endsWith('}}') && first.startsWith('}')) {
+      first = `&#125;${first.slice(1)}`;
+    } else if (this.buffer.endsWith('{') && first.startsWith('{')) {
+      first = `&#123;${first.slice(1)}`;
+    }
+
+    this.buffer += first;
+
+    for (let i = 1; i < pieces.length; i++) {
+      this.openCurlies(true);
+      this.buffer += pieces[i] as string;
+    }
+  }
+
+  /**
+   * Writes `{{` so that the text before it keeps its meaning.
+   *
+   * @param escaped write `\{{`, which is text
+   */
+  private openCurlies(escaped = false): void {
+    if (this.buffer.endsWith('\\')) {
+      this.buffer = escaped ? `${this.buffer.slice(0, -1)}&#92;` : `${this.buffer}\\`;
+    } else if (!escaped && this.buffer.endsWith('{')) {
+      this.buffer = `${this.buffer.slice(0, -1)}&#123;`;
+    }
+
+    this.buffer += escaped ? '\\{{' : '{{';
   }
 
   MustacheStatement(mustache: ASTv1.MustacheStatement): void {
@@ -332,7 +387,8 @@ export default class Printer {
       return;
     }
 
-    this.buffer += mustache.trusting ? '{{{' : '{{';
+    this.openCurlies();
+    this.buffer += mustache.trusting ? '{' : '';
 
     if (mustache.strip.open) {
       this.buffer += '~';
@@ -355,10 +411,11 @@ export default class Printer {
     }
 
     if (block.chained) {
-      this.buffer += block.inverseStrip.open ? '{{~' : '{{';
-      this.buffer += 'else ';
+      this.openCurlies();
+      this.buffer += block.inverseStrip.open ? '~else ' : 'else ';
     } else {
-      this.buffer += block.openStrip.open ? '{{~#' : '{{#';
+      this.openCurlies();
+      this.buffer += block.openStrip.open ? '~#' : '#';
     }
 
     this.Expression(block.path);
@@ -378,8 +435,8 @@ export default class Printer {
 
     if (block.inverse) {
       if (!block.inverse.chained) {
-        this.buffer += block.inverseStrip.open ? '{{~' : '{{';
-        this.buffer += 'else';
+        this.openCurlies();
+        this.buffer += block.inverseStrip.open ? '~else' : 'else';
         this.buffer += block.inverseStrip.close ? '~}}' : '}}';
       }
 
@@ -387,7 +444,8 @@ export default class Printer {
     }
 
     if (!block.chained) {
-      this.buffer += block.closeStrip.open ? '{{~/' : '{{/';
+      this.openCurlies();
+      this.buffer += block.closeStrip.open ? '~/' : '/';
       this.Expression(block.path);
       this.buffer += block.closeStrip.close ? '~}}' : '}}';
     }
@@ -418,7 +476,8 @@ export default class Printer {
       return;
     }
 
-    this.buffer += `{{!--${comment.value}--}}`;
+    this.openCurlies();
+    this.buffer += `!--${comment.value}--}}`;
   }
 
   ElementModifierStatement(mod: ASTv1.ElementModifierStatement): void {
@@ -446,7 +505,23 @@ export default class Printer {
       return;
     }
 
-    this.buffer += path.original;
+    let { head, tail } = path;
+
+    switch (head.type) {
+      case 'ThisHead':
+        this.buffer += 'this';
+        break;
+      case 'AtHead':
+        this.buffer += `@${printPathSegment(head.name.slice(1))}`;
+        break;
+      case 'VarHead':
+        this.buffer += printVarHead(head.name);
+        break;
+    }
+
+    for (let segment of tail) {
+      this.buffer += `.${printPathSegment(segment)}`;
+    }
   }
 
   SubExpression(sexp: ASTv1.SubExpression): void {

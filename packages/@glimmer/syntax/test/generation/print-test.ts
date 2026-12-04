@@ -1,4 +1,6 @@
-import { preprocess as parse, print } from '@glimmer/syntax';
+import type { ASTv1 } from '@glimmer/syntax';
+
+import { builders as b, preprocess as parse, print } from '@glimmer/syntax';
 
 const { test } = QUnit;
 
@@ -97,6 +99,27 @@ let templates = [
 
   // Empty string literal: arguments use ="" while attributes are valueless
   `<Hello @world="" data-foo />`,
+
+  // escaped mustaches
+  '\\{{escaped}}',
+  '\\\\{{live}}',
+  '\\\\\\{{live}}',
+  '<p title="\\{{x}}">a \\{{y}} b</p>',
+  '<p class="a \\{{x}} {{y}}">\\{{a}}\\{{b}} {{c}} \\{{d</p>',
+  '{{#if x}}\\{{a}}{{else}}b\\\\{{/if}}',
+  'a\\\\{{!-- c --}}',
+  'a\\\\{{#if x}}b\\\\{{else if y}}c\\\\{{else}}d\\\\{{/if}}',
+  '<div class="a\\\\{{x}}b&#123;{{y}}"></div>',
+
+  // segment literals
+  '{{foo.[bar baz]}}',
+  '{{foo.[bar.baz]}}',
+  '{{array.[0]}}',
+  '{{foo.[true]}}',
+  '{{foo.[a\\]b]}}',
+  '{{[foo bar]}}',
+  '{{@[foo bar].baz}}',
+  '<Foo @value={{this.list.[1]}} />',
 ];
 
 QUnit.module('[glimmer-syntax] Code generation', () => {
@@ -120,7 +143,124 @@ QUnit.module('[glimmer-syntax] Code generation', () => {
   test('Handlebars comment', (assert) => {
     assert.strictEqual(printTransform('{{! foo }}'), '{{!-- foo --}}');
   });
+
+  test('segment literals that are plain IDs print without brackets', (assert) => {
+    assert.strictEqual(printTransform('{{this.[foo]}}'), '{{this.foo}}');
+  });
+
+  /**
+   * `b.path('...')` reads `[...]` segments the same way the parser does,
+   * so a built path and a parsed path print the same.
+   */
+  test('b.path() with segment literals matches the parsed path', (assert) => {
+    let paths = [
+      'this.list.[1]',
+      'array.[0]',
+      'foo.[true]',
+      'foo.[bar baz]',
+      'foo.[bar.baz]',
+      'foo.[a\\]b]',
+      '[foo bar]',
+      '@[foo bar].baz',
+    ];
+
+    for (let path of paths) {
+      let source = `{{${path}}}`;
+      let built = b.path(path);
+      let parsed = (parse(source).body[0] as ASTv1.MustacheStatement).path as ASTv1.PathExpression;
+
+      assert.deepEqual(
+        { head: built.head.original, tail: built.tail },
+        { head: parsed.head.original, tail: parsed.tail },
+        `${path}: same segments`
+      );
+      assert.strictEqual(print(b.mustache(built)), source, `${path}: prints back`);
+    }
+  });
+
+  /**
+   * These cases start from built nodes, the way a codemod calls print().
+   *
+   * Where each case comes from:
+   * - plain source: only `a\` before a mustache (source `a\\{{x}}`)
+   * - source with an HTML entity, parsed in the default mode:
+   *   the cases that print `&#123;`, `&#125;`, or `&#92;`
+   * - codemods and AST plugins that set `TextNode.chars`: all of them
+   *
+   * Codemod mode keeps entities as text,
+   * so in v2 addon builds (`babel-plugin-ember-template-compilation`)
+   * only codemods and AST plugins produce the entity cases.
+   *
+   * A single text node with `a\{{b` has no source form.
+   * Parsing `a&#92;\{{b` gives two text nodes, not one.
+   * So a source -> source check in `templates` cannot cover it.
+   *
+   * With no source to compare against, each case checks:
+   * - the exact printed string
+   * - that the printed string parses back to the same text and mustaches
+   */
+  test('text next to mustaches keeps its meaning', (assert) => {
+    let x = () => b.mustache(b.path('x'));
+    let cases: [ASTv1.Statement[], string][] = [
+      /** source: `a\\{{x}}` */
+      [[b.text('a\\'), x()], 'a\\\\{{x}}'],
+      /** source: `a&#123;{{x}}` */
+      [[b.text('a{'), x()], 'a&#123;{{x}}'],
+      /** source: `{{x}}&#125;a` */
+      [[x(), b.text('}a')], '{{x}}&#125;a'],
+      /** source: none, codemods and AST plugins only */
+      [[b.text('a\\{{b')], 'a&#92;\\{{b'],
+      /** source: `a&#92;\{{b` */
+      [[b.text('a\\'), b.text('{{b')], 'a&#92;\\{{b'],
+      /** source: `\{{&#123;{{x}}` */
+      [[b.text('{{{'), x()], '\\{{&#123;{{x}}'],
+      /** source: `{{!-- c --}}&#125;` */
+      [[b.mustacheComment(' c '), b.text('}')], '{{!-- c --}}&#125;'],
+      /** source: none, codemods and AST plugins only */
+      [[b.text('a{'), b.text('{b}}')], 'a{&#123;b}}'],
+      /** source: none, codemods and AST plugins only */
+      [[x(), b.text(''), b.text('}')], '{{x}}&#125;'],
+    ];
+
+    for (let [body, expected] of cases) {
+      let printed = print(b.template(body));
+      assert.strictEqual(printed, expected);
+      assert.deepEqual(chars(parse(printed).body), chars(body), `${expected} parses back`);
+    }
+  });
 });
+
+/**
+ * The text of each node, with adjacent text joined
+ * and each mustache as its path.
+ *
+ * Built text nodes and parsed text nodes do not split the same way:
+ *
+ *   [text `a\{{b`] → prints `a&#92;\{{b` → parses as [text `a\`, text `{{b`]
+ *
+ * Joining adjacent text compares what renders, not how the nodes split.
+ */
+function chars(body: ASTv1.Statement[]): string[] {
+  let result: string[] = [];
+  let text = '';
+
+  for (let node of body) {
+    if (node.type === 'TextNode') {
+      text += node.chars;
+    } else if (node.type === 'MustacheStatement' && node.path.type === 'PathExpression') {
+      if (text) {
+        result.push(text);
+      }
+      text = '';
+      result.push(`{{${node.path.original}}}`);
+    }
+  }
+
+  if (text) {
+    result.push(text);
+  }
+  return result;
+}
 
 QUnit.module('[glimmer-syntax] Code generation - source -> source', () => {
   function printTransform(template: string) {
