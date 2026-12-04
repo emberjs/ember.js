@@ -1,8 +1,6 @@
 import type * as ASTv1 from '../v1/api';
 
-import type { TextNeighbor } from './util';
-
-import { escapeAttrValue, escapeMustaches, escapeText, printPathSegment, sortByLoc } from './util';
+import { escapeAttrValue, escapeText, printPathSegment, sortByLoc } from './util';
 
 export const voidMap = new Set([
   'area',
@@ -72,29 +70,6 @@ function printVarHead(name: string): string {
   }
 
   return name;
-}
-
-function textNeighbor(
-  node: ASTv1.Node | undefined,
-  edge: TextNeighbor,
-  follows: boolean
-): TextNeighbor {
-  if (node === undefined) {
-    return edge;
-  }
-
-  switch (node.type) {
-    case 'MustacheStatement':
-    case 'BlockStatement':
-      return 'mustache';
-    case 'MustacheCommentStatement':
-      /** A comment closes with `--}}`, so only its opening `{{` matters. */
-      return follows ? 'mustache' : 'other';
-    case 'TextNode':
-      return follows && node.chars.startsWith('{{') ? 'escaped' : 'other';
-    default:
-      return 'other';
-  }
 }
 
 export default class Printer {
@@ -264,28 +239,11 @@ export default class Printer {
       return;
     }
 
-    this.TopLevelStatements(block.body, 'mustache');
+    this.TopLevelStatements(block.body);
   }
 
-  /**
-   * @param edge what the printer writes before and after the statements:
-   *   `{{` and `}}` around a block body, HTML or nothing elsewhere
-   */
-  TopLevelStatements(statements: ASTv1.TopLevelStatement[], edge: TextNeighbor = 'other'): void {
-    for (let i = 0; i < statements.length; i++) {
-      let statement = statements[i] as ASTv1.TopLevelStatement;
-
-      if (statement.type === 'TextNode') {
-        this.TextNode(
-          statement,
-          undefined,
-          textNeighbor(statements[i - 1], edge, false),
-          textNeighbor(statements[i + 1], edge, true)
-        );
-      } else {
-        this.TopLevelStatement(statement);
-      }
-    }
+  TopLevelStatements(statements: ASTv1.TopLevelStatement[]): void {
+    statements.forEach((statement) => this.TopLevelStatement(statement));
   }
 
   ElementNode(el: ASTv1.ElementNode): void {
@@ -364,12 +322,7 @@ export default class Printer {
     }
   }
 
-  TextNode(
-    text: ASTv1.TextNode,
-    isInAttr?: "'" | '"',
-    before: TextNeighbor = 'other',
-    after: TextNeighbor = 'other'
-  ): void {
+  TextNode(text: ASTv1.TextNode, isInAttr?: "'" | '"'): void {
     if (this.handledByOverride(text)) {
       return;
     }
@@ -388,7 +341,45 @@ export default class Printer {
       chars = escapeText(text.chars);
     }
 
-    this.buffer += escapeMustaches(chars, before, after);
+    this.writeText(chars);
+  }
+
+  /**
+   * Handlebars reads `\{{` as text, and `\\{{` as `\` and a mustache.
+   * A `\` anywhere else is text.
+   * The entities cover text that has no Handlebars form.
+   */
+  private writeText(chars: string): void {
+    let pieces = chars.split('{{');
+    let first = pieces[0] as string;
+
+    if (this.buffer.endsWith('}}') && first.startsWith('}')) {
+      first = `&#125;${first.slice(1)}`;
+    } else if (this.buffer.endsWith('{') && first.startsWith('{')) {
+      first = `&#123;${first.slice(1)}`;
+    }
+
+    this.buffer += first;
+
+    for (let i = 1; i < pieces.length; i++) {
+      this.openCurlies(true);
+      this.buffer += pieces[i] as string;
+    }
+  }
+
+  /**
+   * Writes `{{` so that the text before it keeps its meaning.
+   *
+   * @param escaped write `\{{`, which is text
+   */
+  private openCurlies(escaped = false): void {
+    if (this.buffer.endsWith('\\')) {
+      this.buffer = escaped ? `${this.buffer.slice(0, -1)}&#92;` : `${this.buffer}\\`;
+    } else if (!escaped && this.buffer.endsWith('{')) {
+      this.buffer = `${this.buffer.slice(0, -1)}&#123;`;
+    }
+
+    this.buffer += escaped ? '\\{{' : '{{';
   }
 
   MustacheStatement(mustache: ASTv1.MustacheStatement): void {
@@ -396,7 +387,8 @@ export default class Printer {
       return;
     }
 
-    this.buffer += mustache.trusting ? '{{{' : '{{';
+    this.openCurlies();
+    this.buffer += mustache.trusting ? '{' : '';
 
     if (mustache.strip.open) {
       this.buffer += '~';
@@ -419,10 +411,11 @@ export default class Printer {
     }
 
     if (block.chained) {
-      this.buffer += block.inverseStrip.open ? '{{~' : '{{';
-      this.buffer += 'else ';
+      this.openCurlies();
+      this.buffer += block.inverseStrip.open ? '~else ' : 'else ';
     } else {
-      this.buffer += block.openStrip.open ? '{{~#' : '{{#';
+      this.openCurlies();
+      this.buffer += block.openStrip.open ? '~#' : '#';
     }
 
     this.Expression(block.path);
@@ -442,8 +435,8 @@ export default class Printer {
 
     if (block.inverse) {
       if (!block.inverse.chained) {
-        this.buffer += block.inverseStrip.open ? '{{~' : '{{';
-        this.buffer += 'else';
+        this.openCurlies();
+        this.buffer += block.inverseStrip.open ? '~else' : 'else';
         this.buffer += block.inverseStrip.close ? '~}}' : '}}';
       }
 
@@ -451,7 +444,8 @@ export default class Printer {
     }
 
     if (!block.chained) {
-      this.buffer += block.closeStrip.open ? '{{~/' : '{{/';
+      this.openCurlies();
+      this.buffer += block.closeStrip.open ? '~/' : '/';
       this.Expression(block.path);
       this.buffer += block.closeStrip.close ? '~}}' : '}}';
     }
@@ -466,23 +460,14 @@ export default class Printer {
       return;
     }
 
-    let { parts } = concat;
-
     this.buffer += '"';
-    for (let i = 0; i < parts.length; i++) {
-      let part = parts[i] as ASTv1.ConcatStatement['parts'][number];
-
+    concat.parts.forEach((part) => {
       if (part.type === 'TextNode') {
-        this.TextNode(
-          part,
-          '"',
-          textNeighbor(parts[i - 1], 'other', false),
-          textNeighbor(parts[i + 1], 'other', true)
-        );
+        this.TextNode(part, '"');
       } else {
         this.Node(part);
       }
-    }
+    });
     this.buffer += '"';
   }
 
@@ -491,7 +476,8 @@ export default class Printer {
       return;
     }
 
-    this.buffer += `{{!--${comment.value}--}}`;
+    this.openCurlies();
+    this.buffer += `!--${comment.value}--}}`;
   }
 
   ElementModifierStatement(mod: ASTv1.ElementModifierStatement): void {
