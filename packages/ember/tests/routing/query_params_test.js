@@ -2002,6 +2002,44 @@ moduleFor(
       this.assertCurrentPath('/?sort=b');
     }
 
+    async ['@test a getter that depends on a query param with a native getter updates on assignment'](
+      assert
+    ) {
+      this.router.map(function () {
+        this.route('home', { path: '/' });
+      });
+
+      this.add(
+        'controller:home',
+        class extends Controller {
+          queryParams = ['sort'];
+          @tracked _sort = 'name';
+
+          get sort() {
+            return this._sort;
+          }
+
+          set sort(value) {
+            this._sort = value;
+          }
+
+          get label() {
+            return `sorted by ${this.sort}`;
+          }
+        }
+      );
+      this.add('template:home', precompileTemplate('{{this.label}}'));
+
+      await this.visitAndAssert('/');
+      let controller = this.getController('home');
+      this.assertText('sorted by name');
+
+      controller.sort = 'date';
+      await runLoopSettled();
+      this.assertText('sorted by date');
+      assert.equal(this.appRouter.location.path, '/?sort=date');
+    }
+
     async ['@test handle route names that clash with Object.prototype properties'](assert) {
       assert.expect(1);
 

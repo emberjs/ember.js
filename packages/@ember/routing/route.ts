@@ -1,5 +1,7 @@
 import { privatize as P } from '@ember/-internals/container/lib/registry';
 import { changeProperties } from '@ember/-internals/metal/lib/property_events';
+import { defineProperty } from '@ember/-internals/metal/lib/properties';
+import { descriptorForProperty } from '@ember/-internals/metal/lib/decorator';
 import { flushChanges, watchProperty } from '@ember/-internals/metal/lib/watchers';
 import {
   eventedOn,
@@ -20,12 +22,14 @@ import { copyDefaultValue } from '@ember/-internals/routing/route-managers/class
 import { meta as metaFor } from '@ember/-internals/meta/lib/meta';
 import InternalActionHandler from '@ember/-internals/runtime/lib/mixins/action_handler-internal';
 import { isProxy } from '@ember/-internals/utils/lib/is_proxy';
+import lookupDescriptor from '@ember/-internals/utils/lib/lookup-descriptor';
 import type { AnyFn } from '@ember/-internals/utility-types';
 import Controller from '@ember/controller';
 import type { ControllerQueryParamType } from '@ember/controller';
 import { isTesting } from '@ember/debug/lib/testing';
 import { assert } from '@ember/debug';
 import EngineInstance from '@ember/engine/instance';
+import { dependentKeyCompat } from '@ember/object/compat';
 import { once } from '@ember/runloop';
 import { untrack } from '@glimmer/validator/lib/tracking';
 import { setRouteManager } from '@ember/-internals/routing/route-managers/registry';
@@ -1985,7 +1989,27 @@ function mergeEachQueryParams(
 
 function watchQueryParams(controller: any, propNames: string[]) {
   for (let prop of propNames) {
+    if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+      wrapNativeAccessor(controller, prop);
+    }
+
     watchProperty(controller, prop, () => controller._qpChanged(controller, prop));
+  }
+}
+
+/**
+  A `@computed` property can depend on a query param that is a native
+  getter and setter only through `dependentKeyCompat`.
+*/
+function wrapNativeAccessor(controller: any, prop: string) {
+  if (descriptorForProperty(controller, prop) !== undefined) {
+    return;
+  }
+
+  let desc = lookupDescriptor(controller, prop);
+
+  if (desc !== null && (typeof desc.get === 'function' || typeof desc.set === 'function')) {
+    defineProperty(controller, prop, dependentKeyCompat({ get: desc.get, set: desc.set }));
   }
 }
 
