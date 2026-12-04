@@ -1,3 +1,4 @@
+import { get, getProperties } from '@ember/object';
 import Controller from '@ember/controller';
 import { tracked } from '@glimmer/tracking';
 import { RSVP } from '@ember/-internals/runtime';
@@ -146,7 +147,7 @@ moduleFor(
       let indexController = this.getController('index');
 
       assert.deepEqual(
-        indexController.getProperties('foo', 'bar'),
+        getProperties(indexController, 'foo', 'bar'),
         this.indexProperties,
         'controller QP properties do not update'
       );
@@ -169,7 +170,7 @@ moduleFor(
       let indexController = this.getController('index');
 
       assert.deepEqual(
-        indexController.getProperties('foo', 'bar'),
+        getProperties(indexController, 'foo', 'bar'),
         this.indexProperties,
         'controller QP properties do not update'
       );
@@ -190,7 +191,7 @@ moduleFor(
       let indexController = this.getController('index');
 
       assert.deepEqual(
-        indexController.getProperties('foo', 'bar'),
+        getProperties(indexController, 'foo', 'bar'),
         this.indexProperties,
         'controller QP properties do not update'
       );
@@ -217,7 +218,7 @@ moduleFor(
       let indexController = this.getController('index');
 
       assert.deepEqual(
-        indexController.getProperties('foo', 'bar'),
+        getProperties(indexController, 'foo', 'bar'),
         { foo: '456', bar: 'abc' },
         'controller QP properties updated'
       );
@@ -246,7 +247,7 @@ moduleFor(
       let indexController = this.getController('index');
 
       assert.deepEqual(
-        indexController.getProperties('foo', 'bar'),
+        getProperties(indexController, 'foo', 'bar'),
         { foo: '456', bar: 'abc' },
         'controller QP properties updated'
       );
@@ -283,7 +284,7 @@ moduleFor(
       let aboutController = this.getController('about');
 
       assert.deepEqual(
-        aboutController.getProperties('baz', 'bat'),
+        getProperties(aboutController, 'baz', 'bat'),
         { baz: 'lol', bat: 'borf' },
         'about controller QP properties updated'
       );
@@ -337,7 +338,7 @@ moduleFor(
       await this.click('#the-link > a');
 
       assert.deepEqual(
-        indexController.getProperties('foo', 'bar', 'abool'),
+        getProperties(indexController, 'foo', 'bar', 'abool'),
         { foo: '123', bar: 'abc', abool: false },
         'bound bool QP properties update'
       );
@@ -419,13 +420,13 @@ moduleFor(
 
       assert.equal(router.currentRouteName, 'cars.index');
       assert.equal(router.get('url'), '/cars');
-      assert.equal(carsController.get('page'), 1, 'The page query-param is 1');
+      assert.equal(get(carsController, 'page'), 1, 'The page query-param is 1');
 
       runTask(() => this.click('#page2-link > a'));
 
       assert.equal(router.currentRouteName, 'cars.index', 'The active route is still cars');
       assert.equal(router.get('url'), '/cars?page=2', 'The url has been updated');
-      assert.equal(carsController.get('page'), 2, 'The query params have been updated');
+      assert.equal(get(carsController, 'page'), 2, 'The query params have been updated');
     }
 
     async ['@test it applies activeClass when query params are not changed'](assert) {
@@ -715,7 +716,7 @@ moduleFor(
 
       let parentController = this.getController('parent');
 
-      assert.equal(parentController.get('page'), 2);
+      assert.equal(get(parentController, 'page'), 2);
 
       runTask(() => (parentController.page = 3));
       await runLoopSettled();
