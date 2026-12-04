@@ -420,11 +420,36 @@ function instantiateFactory(
 }
 
 /**
-  The plain framework classes of the `EMBER_DROP_CLASSIC_FEATURES` build,
-  such as `Service`, have no `destroy` method.
+  Marks a framework base class that extends no other class and can have a
+  `willDestroy` hook, such as `EmberRouter` in the
+  `EMBER_DROP_CLASSIC_FEATURES` build. The container calls its
+  `willDestroy`, then the `destroy` function of `@ember/destroyable`.
+
+  A static field holds the mark, so that the module of the class has no
+  side effect when it loads.
+*/
+export const PLAIN_FRAMEWORK_CLASS = Symbol('PLAIN_FRAMEWORK_CLASS');
+
+function isPlainFrameworkInstance(value: object): boolean {
+  let klass = (value as { constructor?: { [PLAIN_FRAMEWORK_CLASS]?: boolean } }).constructor;
+
+  return klass?.[PLAIN_FRAMEWORK_CLASS] === true;
+}
+
+/**
+  The other plain framework classes of the `EMBER_DROP_CLASSIC_FEATURES`
+  build, such as `Service`, have no `destroy` method and no `willDestroy`.
 */
 function destroyInstance(value: object): void {
-  if (typeof (value as { destroy?: unknown }).destroy === 'function') {
+  if (isPlainFrameworkInstance(value)) {
+    let { willDestroy } = value as { willDestroy?: unknown };
+
+    if (typeof willDestroy === 'function') {
+      willDestroy.call(value);
+    }
+
+    destroy(value);
+  } else if (typeof (value as { destroy?: unknown }).destroy === 'function') {
     (value as { destroy(): void }).destroy();
   } else if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     destroy(value);
