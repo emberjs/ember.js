@@ -1,10 +1,12 @@
 import type { schedule } from '@ember/runloop';
 import { registerDestructor } from '@glimmer/destroyable';
+import { DEBUG } from '@glimmer/env';
 import type { Tag } from '@glimmer/interfaces';
 import { track } from '@glimmer/validator/lib/tracking';
 import { CURRENT_TAG, validateTag, valueForTag } from '@glimmer/validator/lib/validators';
 import { flushAsyncObservers } from './observer';
 import { get } from './property_get';
+import { tagForProperty } from './tags';
 
 interface Watcher {
   onChange: () => void;
@@ -42,6 +44,14 @@ export function watchProperty(target: object, path: string, onChange: () => void
 
   if (!watchers.has(path)) {
     let watcher = { onChange } as Watcher;
+
+    if (DEBUG && !path.includes('.')) {
+      /**
+        As with an observer, a plain assignment to an untracked field
+        asserts. Without the assertion the change is lost.
+      */
+      tagForProperty(target, path, true);
+    }
 
     trackProperty(watcher, target, path);
     watchers.set(path, watcher);

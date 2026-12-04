@@ -1,4 +1,4 @@
-import { notifyPropertyChange } from '@ember/object';
+import { notifyPropertyChange, set } from '@ember/object';
 import { watchProperty } from '@ember/-internals/metal/lib/watchers';
 import { destroy } from '@glimmer/destroyable';
 import { tracked } from '@glimmer/tracking';
@@ -84,6 +84,27 @@ moduleFor(
       await runLoopSettled();
 
       assert.verifySteps([]);
+    }
+
+    async ['@test set() on an untracked field runs the callback'](assert) {
+      let post = { title: 'one' };
+
+      watchProperty(post, 'title', () => assert.step(`changed to ${post.title}`));
+
+      runTask(() => set(post, 'title', 'two'));
+      await runLoopSettled();
+
+      assert.verifySteps(['changed to two']);
+    }
+
+    ['@test a plain assignment to an untracked field asserts']() {
+      let post = { title: 'one' };
+
+      watchProperty(post, 'title', () => {});
+
+      expectAssertion(() => {
+        post.title = 'two';
+      }, /You attempted to update .*\.title to "two", but it is being tracked by a tracking context/);
     }
   }
 );
