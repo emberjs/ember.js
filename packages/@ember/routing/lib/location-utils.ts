@@ -1,6 +1,6 @@
 import type Owner from '@ember/-internals/owner';
 import { getOwner, setOwner } from '@ember/-internals/owner';
-import EmberObject from '@ember/object';
+import EmberObject from '@ember/object/lib/ember-object';
 
 /**
   @private
