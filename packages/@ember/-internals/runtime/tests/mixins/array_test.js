@@ -6,7 +6,7 @@ import {
   arrayContentDidChange,
   arrayContentWillChange,
 } from '@ember/-internals/metal';
-import EmberObject, { get, set, computed, observer as emberObserver } from '@ember/object';
+import EmberObject, { get, set, observer as emberObserver } from '@ember/object';
 import EmberArray, { A as emberA } from '@ember/array';
 import {
   expectDeprecation,
@@ -387,32 +387,6 @@ moduleFor(
       let arr = ['first', 'second', 'third', 'fourth'];
       assert.equal(objectAt(arr, 2), 'third');
       assert.equal(objectAt(arr, 4), undefined);
-    }
-
-    [`${testUnless(
-      EMBER_A.isRemoved
-    )} @test should be clear caches for computed properties that have dependent keys on arrays that are changed after object initialization`](
-      assert
-    ) {
-      expectDeprecation(/`A` from `@ember\/array` is deprecated/, EMBER_A.isEnabled);
-
-      let obj = class extends EmberObject {
-        init() {
-          super.init(...arguments);
-          set(this, 'resources', emberA());
-        }
-
-        @computed('resources.@each.common')
-        get common() {
-          return get(objectAt(get(this, 'resources'), 0), 'common');
-        }
-      }.create();
-
-      get(obj, 'resources').pushObject(EmberObject.create({ common: 'HI!' }));
-      assert.equal('HI!', get(obj, 'common'));
-
-      set(objectAt(get(obj, 'resources'), 0), 'common', 'BYE!');
-      assert.equal('BYE!', get(obj, 'common'));
     }
 
     async [`${testUnless(

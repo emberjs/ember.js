@@ -1,5 +1,5 @@
 import { service } from '@ember/service';
-import { action, computed } from '@ember/object';
+import { action } from '@ember/object';
 import Component from '@glimmer/component';
 import Route from '@ember/routing/route';
 import { get } from '@ember/object';
@@ -297,29 +297,6 @@ moduleFor(
             ],
           ]);
         });
-    }
-
-    async ['@test a computed property can depend on RouterService#currentURL'](assert) {
-      await this.visit('/');
-
-      let routerService = this.routerService;
-
-      class Watcher {
-        routerService = routerService;
-
-        @computed('routerService.currentURL')
-        get currentURL() {
-          return this.routerService.currentURL;
-        }
-      }
-
-      let watcher = new Watcher();
-
-      assert.strictEqual(watcher.currentURL, '/');
-
-      await this.visit('/child');
-
-      assert.strictEqual(watcher.currentURL, '/child');
     }
 
     ['@test RouterService#currentURL is correctly set with component after consecutive visits'](

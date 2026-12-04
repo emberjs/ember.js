@@ -12,9 +12,8 @@ import {
 } from 'internal-test-helpers';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
-import { set, computed } from '@ember/object';
+import { set } from '@ember/object';
 import { getDebugFunction, setDebugFunction } from '@ember/debug';
-import EmberObject from '@ember/object';
 import ObjectProxy from '@ember/object/proxy';
 import { constructStyleDeprecationMessage } from '@ember/-internals/views';
 import { precompileTemplate } from '@ember/template-compilation';
@@ -299,60 +298,6 @@ class DynamicContentTest extends RenderingTestCase {
     });
 
     this.assertContent('hello');
-    this.assertInvariants();
-  }
-
-  ['@test it can render a computed property']() {
-    let Formatter = class extends EmberObject {
-      @computed('message')
-      get formattedMessage() {
-        return this.get('message').toUpperCase();
-      }
-    };
-
-    let m = Formatter.create({ message: 'hello' });
-
-    this.renderPath('this.m.formattedMessage', { m });
-
-    this.assertContent('HELLO');
-
-    this.assertStableRerender();
-
-    runTask(() => set(m, 'message', 'goodbye'));
-
-    this.assertContent('GOODBYE');
-    this.assertInvariants();
-
-    runTask(() => set(this.context, 'm', Formatter.create({ message: 'hello' })));
-
-    this.assertContent('HELLO');
-    this.assertInvariants();
-  }
-
-  ['@test it can render a computed property with nested dependency']() {
-    let Formatter = class extends EmberObject {
-      @computed('messenger.message')
-      get formattedMessage() {
-        return this.get('messenger.message').toUpperCase();
-      }
-    };
-
-    let m = Formatter.create({ messenger: { message: 'hello' } });
-
-    this.renderPath('this.m.formattedMessage', { m });
-
-    this.assertContent('HELLO');
-
-    this.assertStableRerender();
-
-    runTask(() => set(m, 'messenger.message', 'goodbye'));
-
-    this.assertContent('GOODBYE');
-    this.assertInvariants();
-
-    runTask(() => set(this.context, 'm', Formatter.create({ messenger: { message: 'hello' } })));
-
-    this.assertContent('HELLO');
     this.assertInvariants();
   }
 

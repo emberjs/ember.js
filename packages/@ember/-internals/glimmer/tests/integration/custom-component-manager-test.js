@@ -3,7 +3,7 @@ import { moduleFor, RenderingTestCase, runTask, strip } from 'internal-test-help
 
 import { componentCapabilities, setComponentTemplate } from '@glimmer/manager';
 import EmberObject from '@ember/object';
-import { set, setProperties, computed } from '@ember/object';
+import { set, setProperties } from '@ember/object';
 import { setComponentManager } from '@ember/-internals/glimmer';
 import { precompileTemplate } from '@ember/template-compilation';
 
@@ -276,7 +276,6 @@ moduleFor(
       let ComponentClass = setComponentManager(
         createBasicManager,
         class extends EmberObject {
-          @computed('args.named.firstName', 'args.named.lastName')
           get salutation() {
             return this.args.named.firstName + ' ' + this.args.named.lastName;
           }
@@ -297,7 +296,6 @@ moduleFor(
       let ComponentClass = setComponentManager(
         createBasicManager,
         class extends EmberObject {
-          @computed('args.named.firstName', 'args.named.lastName')
           get salutation() {
             return this.args.named.firstName + ' ' + this.args.named.lastName;
           }
@@ -328,7 +326,6 @@ moduleFor(
 
     ['@test it can set positional params on the component instance']() {
       let ComponentClass = class extends NativeComponent {
-        @computed('args.positional.[]')
         get salutation() {
           return this.args.positional[0] + ' ' + this.args.positional[1];
         }
@@ -342,66 +339,6 @@ moduleFor(
       this.render('{{foo-bar "Yehuda" "Katz"}}');
 
       this.assertHTML(`<p>Yehuda Katz</p>`);
-    }
-
-    ['@test positional params are updated if they change (computed, arr tag)']() {
-      let ComponentClass = class extends NativeComponent {
-        @computed('args.positional.[]')
-        get salutation() {
-          return this.args.positional[0] + ' ' + this.args.positional[1];
-        }
-      };
-
-      this.owner.register(
-        'component:foo-bar',
-        setComponentTemplate(precompileTemplate(`<p>{{this.salutation}}</p>`), ComponentClass)
-      );
-
-      this.render('{{foo-bar this.firstName this.lastName}}', {
-        firstName: 'Yehuda',
-        lastName: 'Katz',
-      });
-
-      this.assertHTML(`<p>Yehuda Katz</p>`);
-
-      runTask(() =>
-        setProperties(this.context, {
-          firstName: 'Chad',
-          lastName: 'Hietala',
-        })
-      );
-
-      this.assertHTML(`<p>Chad Hietala</p>`);
-    }
-
-    ['@test positional params are updated if they change (computed, individual tags)']() {
-      let ComponentClass = class extends NativeComponent {
-        @computed('args.positional.0', 'args.positional.1')
-        get salutation() {
-          return this.args.positional[0] + ' ' + this.args.positional[1];
-        }
-      };
-
-      this.owner.register(
-        'component:foo-bar',
-        setComponentTemplate(precompileTemplate(`<p>{{this.salutation}}</p>`), ComponentClass)
-      );
-
-      this.render('{{foo-bar this.firstName this.lastName}}', {
-        firstName: 'Yehuda',
-        lastName: 'Katz',
-      });
-
-      this.assertHTML(`<p>Yehuda Katz</p>`);
-
-      runTask(() =>
-        setProperties(this.context, {
-          firstName: 'Chad',
-          lastName: 'Hietala',
-        })
-      );
-
-      this.assertHTML(`<p>Chad Hietala</p>`);
     }
 
     ['@test positional params are updated if they change (native)']() {
@@ -635,7 +572,6 @@ moduleFor(
       let ComponentClass = setComponentManager(
         createBasicManager,
         class extends EmberObject {
-          @computed('args.named.firstName', 'args.named.lastName')
           get salutation() {
             return this.args.named.firstName + ' ' + this.args.named.lastName;
           }
@@ -672,7 +608,6 @@ moduleFor(
       let ComponentClass = setComponentManager(
         createBasicManager,
         class extends EmberObject {
-          @computed('args.named.firstName', 'args.named.lastName')
           get salutation() {
             return this.args.named.firstName + ' ' + this.args.named.lastName;
           }

@@ -1,5 +1,4 @@
 import ArrayProxy from '@ember/array/proxy';
-import { computed } from '@ember/object';
 import { A as a } from '@ember/array';
 import {
   moduleFor,
@@ -31,29 +30,6 @@ moduleFor(
 
       assert.equal(proxy.get('length'), 3, 'precond - length is 3');
 
-      proxy.set('content', null);
-
-      assert.equal(proxy.get('length'), 0, 'length updates');
-    }
-
-    [`${testUnless(REMOVED)} @test should update length for null content when there is a computed property watching length`](
-      assert
-    ) {
-      let proxy = class extends ArrayProxy {
-        @computed('length')
-        get isEmpty() {
-          return !this.length;
-        }
-      }.create({
-        content: a([1, 2, 3]),
-      });
-
-      assert.equal(proxy.get('length'), 3, 'precond - length is 3');
-
-      // Consume computed property that depends on length
-      proxy.get('isEmpty');
-
-      // update content
       proxy.set('content', null);
 
       assert.equal(proxy.get('length'), 0, 'length updates');

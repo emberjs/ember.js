@@ -11,7 +11,7 @@ import {
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
 import { notifyPropertyChange } from '@ember/-internals/metal';
-import { get, set, computed } from '@ember/object';
+import { get, set } from '@ember/object';
 import { A } from '@ember/array';
 import ArrayProxy from '@ember/array/proxy';
 import { RSVP } from '@ember/-internals/runtime';
@@ -1115,28 +1115,6 @@ if (!ARRAY_PROXY_REMOVED && !EMBER_A_REMOVED) {
           list: wrapped,
           delegate: arrayProxy({ content: wrapped }),
         };
-      }
-    }
-  );
-
-  moduleFor(
-    'Syntax test: {{#each}} with array proxies, arrangedContent depends on external content',
-    class extends EachTest {
-      createList(items) {
-        let wrapped = emberA(items);
-        let proxy = ignoreDeprecation(() =>
-          class extends ArrayProxy {
-            @computed('wrappedItems.[]')
-            get arrangedContent() {
-              // Slice the items to ensure that updates must be propogated
-              return this.wrappedItems.slice();
-            }
-          }.create({
-            wrappedItems: wrapped,
-          })
-        );
-
-        return { list: proxy, delegate: wrapped };
       }
     }
   );

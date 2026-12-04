@@ -1,11 +1,21 @@
-export { ComputedProperty as default } from '@ember/-internals/metal/lib/computed';
-export { default as expandProperties } from '@ember/-internals/metal/lib/expand_properties';
-
+import { ComputedProperty } from '@ember/-internals/metal/lib/computed';
+import internalExpandProperties from '@ember/-internals/metal/lib/expand_properties';
 import { assert } from '@ember/debug';
 import internalAlias, { type AliasDecorator } from '@ember/-internals/metal/lib/alias';
 import { isDecoratorCall } from '@ember/-internals/metal/lib/decorator';
 import * as macros from './lib/computed/computed_macros';
 import * as arrayMacros from './lib/computed/reduce_computed_macros';
+
+const ExportedComputedProperty = (
+  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? undefined : ComputedProperty
+) as typeof ComputedProperty;
+type ExportedComputedProperty = ComputedProperty;
+
+export default ExportedComputedProperty;
+
+export const expandProperties = (
+  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? undefined : internalExpandProperties
+) as typeof internalExpandProperties;
 
 function aliasMacro(altKey: string): AliasDecorator {
   assert(

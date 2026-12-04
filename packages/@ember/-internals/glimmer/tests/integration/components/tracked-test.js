@@ -2,7 +2,7 @@ import EmberObject from '@ember/object';
 import { A } from '@ember/array';
 import ArrayProxy from '@ember/array/proxy';
 import { tracked } from '@ember/-internals/metal';
-import { computed, get, set } from '@ember/object';
+import { get, set } from '@ember/object';
 import { fn } from '@ember/helper';
 import { on } from '@ember/modifier';
 import {
@@ -375,47 +375,6 @@ moduleFor(
       this.assertText('1');
     }
 
-    '@test getters update when dependent computeds are invalidated'() {
-      class CountComponent extends Component {
-        @tracked _count = 0;
-
-        @computed({
-          get() {
-            return this._count;
-          },
-          set(_key, value) {
-            return (this._count = value);
-          },
-        })
-        count;
-
-        get countAlias() {
-          return this.count;
-        }
-        increment = () => set(this, 'count', this.count + 1);
-      }
-
-      this.owner.register(
-        'component:counter',
-        setComponentTemplate(
-          precompileTemplate('<button {{on "click" this.increment}}>{{this.countAlias}}</button>'),
-          CountComponent
-        )
-      );
-
-      this.render('<Counter />');
-
-      this.assertText('0');
-
-      runTask(() => this.$('button').click());
-
-      this.assertText('1');
-
-      runTask(() => this.$('button').click());
-
-      this.assertText('2');
-    }
-
     '@test nested getters update when dependent properties are invalidated'() {
       class Counter {
         @tracked count = 0;
@@ -734,62 +693,6 @@ moduleFor(
 
       assert.equal(outerRenderCount, 2, 'outer component updates based on context');
       assert.equal(innerRenderCount, 3, 'inner component updates based on outer component');
-    }
-
-    '@test computed properties can depend on args'() {
-      class TestComponent extends Component {
-        @computed('args.text')
-        get text() {
-          return this.args.text;
-        }
-      }
-
-      this.owner.register(
-        'component:test',
-        setComponentTemplate(precompileTemplate('<p>{{this.text}}</p>'), TestComponent)
-      );
-
-      this.render('<Test @text={{this.text}}/>', {
-        text: 'hello!',
-      });
-
-      this.assertText('hello!');
-
-      runTask(() => this.context.set('text', 'hello world!'));
-      this.assertText('hello world!');
-
-      runTask(() => this.context.set('text', 'hello!'));
-      this.assertText('hello!');
-    }
-
-    '@test computed properties can depend on nested args'() {
-      let foo = EmberObject.create({
-        text: 'hello!',
-      });
-
-      class TestComponent extends Component {
-        @computed('args.foo.text')
-        get text() {
-          return this.args.foo.text;
-        }
-      }
-
-      this.owner.register(
-        'component:test',
-        setComponentTemplate(precompileTemplate('<p>{{this.text}}</p>'), TestComponent)
-      );
-
-      this.render('<Test @foo={{this.foo}}/>', {
-        foo: foo,
-      });
-
-      this.assertText('hello!');
-
-      runTask(() => foo.set('text', 'hello world!'));
-      this.assertText('hello world!');
-
-      runTask(() => foo.set('text', 'hello!'));
-      this.assertText('hello!');
     }
 
     '@test args can be accessed with get()'() {
