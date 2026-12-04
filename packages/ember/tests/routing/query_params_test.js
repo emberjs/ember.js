@@ -7,7 +7,7 @@ import { peekMeta } from '@ember/-internals/meta';
 import { tracked } from '@ember/-internals/metal';
 import Route from '@ember/routing/route';
 import { PARAMS_SYMBOL } from 'router_js';
-import { service } from '@ember/service';
+import Service, { service } from '@ember/service';
 
 import { precompileTemplate } from '@ember/template-compilation';
 import {
@@ -25,6 +25,48 @@ const QP_EMBER_ARRAY = DEPRECATIONS.DEPRECATE_QUERY_PARAM_EMBER_ARRAY;
 moduleFor(
   'Query Params - main',
   class extends QueryParamTestCase {
+    async ['@test a controller first created by a <LinkTo> can update tracked state in its constructor'](
+      assert
+    ) {
+      this.router.map(function () {
+        this.route('home', { path: '/' });
+        this.route('other');
+      });
+
+      this.add(
+        'service:prefs',
+        class extends Service {
+          @tracked loaded = false;
+
+          load() {
+            if (!this.loaded) this.loaded = true;
+          }
+        }
+      );
+
+      this.add(
+        'controller:other',
+        class extends Controller {
+          @service prefs;
+          queryParams = ['sort'];
+          @tracked sort = 'name';
+
+          constructor() {
+            super(...arguments);
+            this.prefs.load();
+          }
+        }
+      );
+
+      this.add(
+        'template:home',
+        precompileTemplate('<LinkTo @route="other" id="other-link">Other</LinkTo>')
+      );
+
+      await this.visitAndAssert('/');
+      assert.equal(document.getElementById('other-link').getAttribute('href'), '/other');
+    }
+
     async refreshModelWhileLoadingTest(loadingReturn) {
       let assert = this.assert;
 

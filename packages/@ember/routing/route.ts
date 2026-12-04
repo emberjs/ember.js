@@ -27,6 +27,7 @@ import { isTesting } from '@ember/debug/lib/testing';
 import { assert } from '@ember/debug';
 import EngineInstance from '@ember/engine/instance';
 import { once } from '@ember/runloop';
+import { untrack } from '@glimmer/validator/lib/tracking';
 import { setRouteManager } from '@ember/-internals/routing/route-managers/registry';
 import { ClassicRouteManager } from '@ember/-internals/routing/route-managers/classic/manager';
 import { hasClassicInterop } from '@ember/-internals/routing/route-managers/api';
@@ -1672,7 +1673,12 @@ class Route<Model = unknown> extends RouteBase {
     @property _qp
     */
   protected get _qp(): QueryParamMeta {
-    return (this.#qp ??= this._buildQp());
+    /**
+      A `<LinkTo>` can build this first, while it renders. The build can
+      create the controller, and its constructor can update tracked state.
+      `untrack` keeps those updates out of the render.
+    */
+    return (this.#qp ??= untrack(() => this._buildQp()));
   }
 
   private _buildQp(): QueryParamMeta {
