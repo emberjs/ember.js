@@ -70,6 +70,7 @@ export const { template } = await load('@ember/template-compiler/runtime.js');
 export const { trackedObject } = await load('@ember/reactive/collections.js');
 export const { run } = await load('@ember/runloop/index.js');
 export const { destroy } = await load('@ember/destroyable/index.js');
+export const { htmlSafe } = await load('@ember/template/index.js');
 
 export const emberSource = EMBER_SOURCE ?? 'workspace';
 

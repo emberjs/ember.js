@@ -166,14 +166,35 @@ export class TryOpcode extends BlockOpcode implements ExceptionHandler {
     let tree = NewTreeBuilder.resume(env, bounds);
     let vm = state.evaluate(tree);
 
+    /**
+     * `this` must own everything that this render makes,
+     * so that destroying `this` destroys it too.
+     *
+     * `this` owns one new object, the render's lifetime,
+     * and the render puts everything it makes under it.
+     * The first render of a block works the same way.
+     *
+     * Why not put each new thing directly under `this`:
+     * `destroyChildren(this)` above does not take the old children
+     * out of `this` right away.
+     * Each one leaves later, when the destroy queue runs,
+     * and the last child in the list moves into its place.
+     * The new things would change places,
+     * and they would be destroyed in a different order
+     * than the order they were made in.
+     *
+     * `this` owns the lifetime before the render starts.
+     * If the render throws,
+     * what it made so far is still destroyed with `this`.
+     */
+    associateDestroyableChild(this, vm.lifetime);
+
     let children = (this.children = []);
 
-    let result = vm.execute((vm) => {
+    vm.executeBlock((vm) => {
       vm.updateWith(this);
       vm.pushUpdating(children);
     });
-
-    associateDestroyableChild(this, result.drop);
   }
 }
 
@@ -364,15 +385,14 @@ export class ListBlockOpcode extends BlockOpcode {
       nextSibling,
     });
 
-    let vm = state.evaluate(elementStack);
+    let vm = state.evaluate(elementStack, this);
 
-    vm.execute((vm) => {
+    vm.executeBlock((vm) => {
       let opcode = vm.enterItem(item);
 
       opcode.index = children.length;
       children.push(opcode);
       opcodeMap.set(key, opcode);
-      associateDestroyableChild(this, opcode);
     });
   }
 
