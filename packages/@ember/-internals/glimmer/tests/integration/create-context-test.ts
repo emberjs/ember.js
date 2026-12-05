@@ -224,6 +224,96 @@ moduleFor(
       assert.strictEqual(this.element.querySelector('#content')?.textContent, '2');
     }
 
+    '@test a nested provider can derive its value from the outer one'(assert: QUnit['assert']) {
+      class State {
+        @tracked theme = 'light';
+      }
+      const state = new State();
+      const ctx = createContext<string>();
+      const inner = (value: string) => `inner/${value}`;
+
+      let Root = setComponentTemplate(
+        precompileTemplate(
+          `<ctx.Provide @value={{state.theme}}>
+             {{#let ctx.value as |v|}}<div id="content-1">{{v}}</div>{{/let}}
+             <ctx.Provide @value={{inner ctx.value}}>
+               {{#let ctx.value as |v|}}<div id="content-2">{{v}}</div>{{/let}}
+             </ctx.Provide>
+           </ctx.Provide>`,
+          { strictMode: true, scope: () => ({ ctx, inner, state }) }
+        ),
+        templateOnly()
+      );
+
+      this.renderComponent(Root);
+      assert.strictEqual(this.element.querySelector('#content-1')?.textContent, 'light');
+      assert.strictEqual(this.element.querySelector('#content-2')?.textContent, 'inner/light');
+
+      run(() => {
+        state.theme = 'dark';
+      });
+      assert.strictEqual(this.element.querySelector('#content-1')?.textContent, 'dark');
+      assert.strictEqual(this.element.querySelector('#content-2')?.textContent, 'inner/dark');
+    }
+
+    '@test an outermost provider that reads its own context has no provider'(
+      assert: QUnit['assert']
+    ) {
+      const ctx = createContext<string>();
+
+      let error: Error | undefined;
+      class Reader extends GlimmerishComponent {
+        constructor(owner: Owner, args: Record<string, unknown>) {
+          super(owner, args);
+          try {
+            void ctx.value;
+          } catch (e) {
+            error = e as Error;
+          }
+        }
+      }
+      setComponentTemplate(precompileTemplate(''), Reader);
+
+      let Root = setComponentTemplate(
+        precompileTemplate('<ctx.Provide @value={{ctx.value}}><Reader/></ctx.Provide>', {
+          strictMode: true,
+          scope: () => ({ ctx, Reader }),
+        }),
+        templateOnly()
+      );
+
+      this.renderComponent(Root);
+
+      assert.ok(
+        /No matching `<Provide>`/.test(error?.message ?? ''),
+        `error mentions missing provider, got: ${error?.message}`
+      );
+    }
+
+    "@test a provider's @value reads other contexts from where it is provided"(
+      assert: QUnit['assert']
+    ) {
+      const outer = createContext<string>();
+      const derived = createContext<string>();
+
+      let Root = setComponentTemplate(
+        precompileTemplate(
+          `<outer.Provide @value="1">
+             <derived.Provide @value={{outer.value}}>
+               <outer.Provide @value="2">
+                 {{#let derived.value as |v|}}<div id="content">{{v}}</div>{{/let}}
+               </outer.Provide>
+             </derived.Provide>
+           </outer.Provide>`,
+          { strictMode: true, scope: () => ({ derived, outer }) }
+        ),
+        templateOnly()
+      );
+
+      this.renderComponent(Root);
+      assert.strictEqual(this.element.querySelector('#content')?.textContent, '1');
+    }
+
     "@test a consumer can't access a context it isn't nested in"(assert: QUnit['assert']) {
       const ctxA = createContext<string>();
       const ctxB = createContext<string>();

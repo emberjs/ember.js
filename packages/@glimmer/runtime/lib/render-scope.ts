@@ -53,7 +53,19 @@ export class RenderScopeTracker {
   provide(key: object, read: ContextRead): void {
     let node = this.stack.current;
     if (node) {
-      (node.contexts ??= new Map()).set(key, read);
+      // A consumer calls `read` from its own node, but a provider's `@value`
+      // may read the same context (`@value={{concat "inner/" ctx.value}}`).
+      // That read has to start above the provider, or it finds the provider
+      // itself and recurses.
+      let above = node.parent ?? ROOT;
+      (node.contexts ??= new Map()).set(key, () => {
+        this.stack.push(above);
+        try {
+          return read();
+        } finally {
+          this.stack.pop();
+        }
+      });
     }
   }
 
@@ -70,6 +82,9 @@ export class RenderScopeTracker {
     return lookupInChain(current, key);
   }
 }
+
+// Above the outermost node: nothing is provided there.
+const ROOT: RenderScopeNode = { parent: null, contexts: null };
 
 // Walk `start` and its ancestors for the nearest provider of `key`.
 function lookupInChain(start: RenderScopeNode, key: object): ContextRead | null {
