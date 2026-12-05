@@ -7,6 +7,7 @@ import {
   destroy,
   destroyChildren,
   enableDestroyableTracking,
+  enableWeakDestroyableTracking,
   isDestroyed,
   isDestroying,
   registerDestructor,
@@ -487,6 +488,48 @@ module('Destroyables', (hooks) => {
 
       assert.verifySteps(['catch handler']);
     });
+
+    test('weak tracking reports undestroyed destroyables that are still reachable', (assert) => {
+      unwrap(enableWeakDestroyableTracking)();
+
+      const leaked = {};
+      registerDestructor(leaked, () => {});
+
+      const destroyed = {};
+      registerDestructor(destroyed, () => {});
+      destroy(destroyed);
+      flush();
+
+      try {
+        unwrap(assertDestroyablesDestroyed)();
+      } catch (error) {
+        assert.step('catch handler');
+        assert.deepEqual(
+          (error as { destroyables: unknown[] }).destroyables,
+          [leaked],
+          'destroyables property'
+        );
+      }
+
+      assert.verifySteps(['catch handler']);
+    });
+
+    const gc = (globalThis as { gc?: () => void }).gc;
+
+    if (gc !== undefined) {
+      test('weak tracking skips undestroyed destroyables that GC collected', async (assert) => {
+        unwrap(enableWeakDestroyableTracking)();
+
+        registerDestructor({}, () => {});
+
+        await new Promise((resolve) => setTimeout(resolve));
+        gc();
+
+        unwrap(assertDestroyablesDestroyed)();
+        assert.step('no error');
+        assert.verifySteps(['no error']);
+      });
+    }
 
     test('attempting to call assertDestroyablesDestroyed() before calling enableDestroyableTracking() throws', (assert) => {
       assert.throws(() => {

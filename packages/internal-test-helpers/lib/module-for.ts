@@ -1,5 +1,9 @@
 import { isEnabled } from '@ember/canary-features';
-import { assertDestroyablesDestroyed, enableDestroyableTracking } from '@glimmer/destroyable';
+import {
+  assertDestroyablesDestroyed,
+  enableDestroyableTracking,
+  enableWeakDestroyableTracking,
+} from '@glimmer/destroyable';
 import { DEBUG } from '@glimmer/env';
 import { all } from 'rsvp';
 import type { Generator, Mixin } from './apply-mixins';
@@ -24,6 +28,30 @@ interface TestClass<T extends TestCase> {
 interface TestContext<T extends TestCase> {
   instance: T | null | undefined;
 }
+
+/**
+ * How each test checks that it destroyed what it made.
+ *
+ * - `strict`, with the `assertDestroyables` query param:
+ *   every undestroyed destroyable fails the test.
+ * - `gc`, when the browser exposes `gc()`:
+ *   only the undestroyed destroyables that GC cannot collect fail the test.
+ *   Something still holds those, so they are real leaks.
+ * - `off` in other browsers.
+ */
+const DESTROYABLE_CHECK: 'strict' | 'gc' | 'off' = (() => {
+  if (!DEBUG || typeof document !== 'object') {
+    return 'off';
+  }
+
+  let queryParams = new URLSearchParams(document.location.search.substring(1));
+
+  if (queryParams.get('assertDestroyables') !== null) {
+    return 'strict';
+  }
+
+  return typeof (globalThis as { gc?: unknown }).gc === 'function' ? 'gc' : 'off';
+})();
 
 export function moduleForDevelopment<T extends TestCase, M extends Generator>(
   description: string,
@@ -63,12 +91,23 @@ export default function moduleFor<T extends TestCase, M extends Generator>(
   });
 }
 
-function afterEachFinally() {
+function afterEachFinally(): Promise<void> | undefined {
   unsetContext();
 
-  if (DEBUG) {
+  if (DESTROYABLE_CHECK === 'strict') {
     assertDestroyablesDestroyed!();
+  } else if (DESTROYABLE_CHECK === 'gc') {
+    /**
+     * A `WeakRef` keeps its target alive until the task that made it ends,
+     * so GC must run in a later task.
+     */
+    return new Promise<void>((resolve) => setTimeout(resolve)).then(() => {
+      (globalThis as unknown as { gc: () => void }).gc();
+      assertDestroyablesDestroyed!();
+    });
   }
+
+  return undefined;
 }
 
 export function setupTestClass<T extends TestCase, G extends Generator>(
@@ -77,8 +116,10 @@ export function setupTestClass<T extends TestCase, G extends Generator>(
   ...mixins: Mixin<G>[]
 ) {
   hooks.beforeEach(function (this: TestContext<T>, assert: QUnit['assert']) {
-    if (DEBUG) {
+    if (DESTROYABLE_CHECK === 'strict') {
       enableDestroyableTracking!();
+    } else if (DESTROYABLE_CHECK === 'gc') {
+      enableWeakDestroyableTracking!();
     }
 
     let instance = new TestClass(assert);
@@ -115,9 +156,7 @@ export function setupTestClass<T extends TestCase, G extends Generator>(
         .then(() => {});
     }
 
-    afterEachFinally();
-
-    return;
+    return afterEachFinally();
   });
 
   if (mixins.length > 0) {

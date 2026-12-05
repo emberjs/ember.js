@@ -33,6 +33,12 @@ let DESTROYABLE_META:
   | Map<Destroyable, DestroyableMeta<Destroyable>>
   | WeakMap<Destroyable, DestroyableMeta<Destroyable>> = new WeakMap();
 
+/**
+ * Every destroyable made since `enableWeakDestroyableTracking()`.
+ * Weak, so that GC can still collect a destroyable that nothing reaches.
+ */
+let WEAKLY_TRACKED: WeakRef<Destroyable>[] | null = null;
+
 const branded = Symbol('BrandedArray');
 type BrandedArray<T> = T[] & { [branded]: true };
 
@@ -118,8 +124,12 @@ function getDestroyableMeta<T extends Destroyable>(destroyable: T): DestroyableM
 
     slotted[DESTROYABLE_META_KEY] = meta;
 
-    if (DEBUG && DESTROYABLE_META instanceof Map) {
-      DESTROYABLE_META.set(destroyable, meta as unknown as DestroyableMeta<Destroyable>);
+    if (DEBUG) {
+      if (DESTROYABLE_META instanceof Map) {
+        DESTROYABLE_META.set(destroyable, meta as unknown as DestroyableMeta<Destroyable>);
+      } else if (WEAKLY_TRACKED !== null) {
+        WEAKLY_TRACKED.push(new WeakRef(destroyable));
+      }
     }
 
     return meta;
@@ -130,6 +140,10 @@ function getDestroyableMeta<T extends Destroyable>(destroyable: T): DestroyableM
   if (meta === undefined) {
     meta = createMeta(destroyable) as unknown as DestroyableMeta<Destroyable>;
     DESTROYABLE_META.set(destroyable, meta);
+
+    if (DEBUG && WEAKLY_TRACKED !== null) {
+      WEAKLY_TRACKED.push(new WeakRef(destroyable));
+    }
   }
 
   return meta as unknown as DestroyableMeta<T>;
@@ -279,20 +293,40 @@ export function isDestroyed(destroyable: Destroyable) {
 export let enableDestroyableTracking: undefined | (() => void);
 export let assertDestroyablesDestroyed: undefined | (() => void);
 
+/**
+ * Like `enableDestroyableTracking`, but the tracking does not keep
+ * the destroyables alive.
+ * `assertDestroyablesDestroyed` then reports only the undestroyed ones
+ * that GC did not collect.
+ * Run GC first, in a later task than the one that made the destroyables,
+ * because a `WeakRef` keeps its target alive until the task ends.
+ */
+export let enableWeakDestroyableTracking: undefined | (() => void);
+
 if (DEBUG) {
   let isTesting = false;
 
-  enableDestroyableTracking = () => {
+  let startTracking = () => {
     if (isTesting) {
       // Reset destroyable meta just in case, before throwing the error
       DESTROYABLE_META = new WeakMap();
+      WEAKLY_TRACKED = null;
       throw new Error(
         'Attempted to start destroyable testing, but you did not end the previous destroyable test. Did you forget to call `assertDestroyablesDestroyed()`'
       );
     }
 
     isTesting = true;
+  };
+
+  enableDestroyableTracking = () => {
+    startTracking();
     DESTROYABLE_META = new Map();
+  };
+
+  enableWeakDestroyableTracking = () => {
+    startTracking();
+    WEAKLY_TRACKED = [];
   };
 
   assertDestroyablesDestroyed = () => {
@@ -304,17 +338,30 @@ if (DEBUG) {
 
     isTesting = false;
 
-    let map = DESTROYABLE_META as Map<Destroyable, DestroyableMeta<Destroyable>>;
-    DESTROYABLE_META = new WeakMap();
-
     let undestroyed: object[] = [];
 
-    map.forEach((meta) => {
-      if (meta.state !== DESTROYED_STATE) {
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- @fixme
-        undestroyed.push(meta.source!);
+    if (WEAKLY_TRACKED !== null) {
+      let refs = WEAKLY_TRACKED;
+      WEAKLY_TRACKED = null;
+
+      for (let ref of refs) {
+        let destroyable = ref.deref();
+
+        if (destroyable !== undefined && !isDestroyed(destroyable)) {
+          undestroyed.push(destroyable);
+        }
       }
-    });
+    } else {
+      let map = DESTROYABLE_META as Map<Destroyable, DestroyableMeta<Destroyable>>;
+      DESTROYABLE_META = new WeakMap();
+
+      map.forEach((meta) => {
+        if (meta.state !== DESTROYED_STATE) {
+          // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- @fixme
+          undestroyed.push(meta.source!);
+        }
+      });
+    }
 
     if (undestroyed.length > 0) {
       // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- @fixme

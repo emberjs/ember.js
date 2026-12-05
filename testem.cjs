@@ -50,6 +50,8 @@ module.exports = {
         '--mute-audio',
         '--remote-debugging-port=0',
         '--window-size=1440,900',
+        // moduleFor runs GC before it checks for undestroyed destroyables
+        '--js-flags=--expose-gc',
       ].filter(Boolean),
     },
   },
