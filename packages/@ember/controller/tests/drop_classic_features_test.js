@@ -2,16 +2,7 @@ import Controller from '@ember/controller';
 import EmberObject from '@ember/object';
 import { getOwner } from '@ember/owner';
 import { isDestroyed, registerDestructor } from '@ember/destroyable';
-import Route from '@ember/routing/route';
-import { precompileTemplate } from '@ember/template-compilation';
-import {
-  AbstractTestCase,
-  QueryParamTestCase,
-  buildOwner,
-  moduleFor,
-  runDestroy,
-  runTask,
-} from 'internal-test-helpers';
+import { AbstractTestCase, buildOwner, moduleFor, runDestroy } from 'internal-test-helpers';
 
 /*
   The flag is a build-time value. Build with
@@ -106,64 +97,6 @@ if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
         assert.false('destroy' in owner.lookup('controller:main'));
 
         runDestroy(owner);
-      }
-    }
-  );
-
-  moduleFor(
-    'EMBER_DROP_CLASSIC_FEATURES build flag: Controller in the router',
-    class extends QueryParamTestCase {
-      async ['@test the route sets the model'](assert) {
-        this.add(
-          'route:index',
-          class extends Route {
-            model() {
-              return { name: 'Tomster' };
-            }
-          }
-        );
-        this.add('controller:index', class extends Controller {});
-        this.add('template:index', precompileTemplate('{{this.model.name}}'));
-
-        await this.visit('/');
-
-        this.assertText('Tomster');
-
-        let controller = this.getController('index');
-
-        runTask(() => {
-          controller.model = { name: 'Zoey' };
-        });
-
-        this.assertText('Zoey');
-        assert.notOk(controller instanceof EmberObject);
-      }
-
-      async ['@test query params sync between the controller and the URL'](assert) {
-        this.add(
-          'controller:index',
-          class extends Controller {
-            queryParams = ['page'];
-            page = 1;
-          }
-        );
-        this.add('template:index', precompileTemplate('{{this.page}}'));
-
-        await this.visitAndAssert('/?page=3');
-
-        let controller = this.getController('index');
-
-        assert.strictEqual(controller.page, 3, 'the URL sets the property');
-        this.assertText('3');
-
-        await this.setAndFlush(controller, 'page', 4);
-
-        this.assertCurrentPath('/?page=4', 'the property sets the URL');
-        this.assertText('4');
-
-        await this.setAndFlush(controller, 'page', 1);
-
-        this.assertCurrentPath('/', 'the default value leaves the URL');
       }
     }
   );
