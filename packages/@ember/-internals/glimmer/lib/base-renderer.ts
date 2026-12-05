@@ -745,7 +745,18 @@ function replaceLastRender(into: IntoTarget, element: Element | SimpleElement): 
   }
 
   if (!last && isDOMElement(into)) {
-    into.innerHTML = '';
+    /**
+     * We have to clear the element before we can render in to it again.
+     * But CSP + the Trusted Types API has some constraints on how we can do this.
+     *
+     * - https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/trusted-types
+     * - https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/require-trusted-types-for
+     * - https://developer.mozilla.org/en-US/docs/Web/API/Trusted_Types_API
+     *
+     * `replaceChildren()` clears the element as other techniques do (such as setting `innerHTML`)
+     * and with the same performance.
+     */
+    into.replaceChildren();
   }
 
   return into;
