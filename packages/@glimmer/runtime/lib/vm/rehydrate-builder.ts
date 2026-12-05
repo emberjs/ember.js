@@ -4,6 +4,7 @@ import type {
   Environment,
   Maybe,
   Nullable,
+  PlatformTrustedHTML,
   SimpleAttr,
   SimpleComment,
   SimpleElement,
@@ -297,7 +298,7 @@ export class RehydrateTree extends NewTreeBuilder implements TreeBuilder {
     }
   }
 
-  override __appendHTML(html: string): Bounds {
+  override __appendHTML(html: string | PlatformTrustedHTML): Bounds {
     const candidateBounds = this.markerBounds();
 
     if (candidateBounds) {
