@@ -2,7 +2,7 @@ import { RSVP } from '@ember/-internals/runtime';
 import Route from '@ember/routing/route';
 import Controller from '@ember/controller';
 import { tracked } from '@glimmer/tracking';
-import { action } from '@ember/object';
+import { action, get } from '@ember/object';
 import { service } from '@ember/service';
 import { precompileTemplate } from '@ember/template-compilation';
 
@@ -37,7 +37,7 @@ moduleFor(
     get currentPath() {
       let currentPath;
       expectDeprecation(() => {
-        currentPath = this.getController('application').get('currentPath');
+        currentPath = get(this.getController('application'), 'currentPath');
       }, 'Accessing `currentPath` on `controller:application` is deprecated, use the `currentPath` property on `service:router` instead.');
       return currentPath;
     }
