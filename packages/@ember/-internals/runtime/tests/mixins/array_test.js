@@ -6,8 +6,10 @@ import {
   arrayContentDidChange,
   arrayContentWillChange,
 } from '@ember/-internals/metal';
-import EmberObject, { get, set, observer as emberObserver } from '@ember/object';
-import EmberArray, { A as emberA } from '@ember/array';
+import EmberObject from '@ember/object/lib/ember-object';
+import { get, set } from '@ember/object';
+import { observer as emberObserver } from '@ember/object/lib/observer';
+import EmberArray, { A as emberA } from '@ember/array/lib/ember-array';
 import {
   expectDeprecation,
   moduleFor,
