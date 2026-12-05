@@ -1,0 +1,20 @@
+diff --git a/dist/index.js b/dist/index.js
+index 2936d403e6f10b55ec711064a64bf9a53a742b12..01c732ea9280abcf84cbb4fb24720e1366f649be 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -4,7 +4,6 @@ import { setAdapter } from 'ember-testing/lib/test/adapter';
+ import QUnitAdapter from './adapter.js';
+ export { nonTestDoneCallback } from './adapter.js';
+ import './qunit-configuration.js';
+-import { _backburner } from '@ember/runloop';
+ import { setupApplicationContext, validateErrorHandler, setupRenderingContext, resetOnerror, getTestMetadata, setupContext, teardownContext } from '@ember/test-helpers';
+ import * as QUnit from 'qunit';
+ import { installTestNotIsolatedHook } from './test-isolation-validation.js';
+@@ -141,7 +140,6 @@ function setupResetOnerror() {
+ }
+ function setupTestIsolationValidation(delay) {
+   waitForSettled = false;
+-  _backburner.DEBUG = true;
+   QUnit.on('testStart', () => installTestNotIsolatedHook(delay));
+ }
+ 

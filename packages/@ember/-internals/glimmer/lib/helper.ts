@@ -216,7 +216,7 @@ class PlainHelper {
   }
 
   recompute() {
-    join(() => dirtyTag(this[RECOMPUTE_TAG]));
+    dirtyTag(this[RECOMPUTE_TAG]);
   }
 }
 
