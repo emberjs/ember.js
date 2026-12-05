@@ -7,7 +7,7 @@ import { peekMeta } from '@ember/-internals/meta';
 import { tracked } from '@ember/-internals/metal';
 import Route from '@ember/routing/route';
 import { PARAMS_SYMBOL } from 'router_js';
-import { service } from '@ember/service';
+import Service, { service } from '@ember/service';
 
 import { precompileTemplate } from '@ember/template-compilation';
 import {
@@ -25,6 +25,48 @@ const QP_EMBER_ARRAY = DEPRECATIONS.DEPRECATE_QUERY_PARAM_EMBER_ARRAY;
 moduleFor(
   'Query Params - main',
   class extends QueryParamTestCase {
+    async ['@test a controller first created by a <LinkTo> can update tracked state in its constructor'](
+      assert
+    ) {
+      this.router.map(function () {
+        this.route('home', { path: '/' });
+        this.route('other');
+      });
+
+      this.add(
+        'service:prefs',
+        class extends Service {
+          @tracked loaded = false;
+
+          load() {
+            if (!this.loaded) this.loaded = true;
+          }
+        }
+      );
+
+      this.add(
+        'controller:other',
+        class extends Controller {
+          @service prefs;
+          queryParams = ['sort'];
+          @tracked sort = 'name';
+
+          constructor() {
+            super(...arguments);
+            this.prefs.load();
+          }
+        }
+      );
+
+      this.add(
+        'template:home',
+        precompileTemplate('<LinkTo @route="other" id="other-link">Other</LinkTo>')
+      );
+
+      await this.visitAndAssert('/');
+      assert.equal(document.getElementById('other-link').getAttribute('href'), '/other');
+    }
+
     async refreshModelWhileLoadingTest(loadingReturn) {
       let assert = this.assert;
 
@@ -1919,6 +1961,83 @@ moduleFor(
 
     ['@test when refreshModel is true and loading hook returns true, model hook will rerun when QPs change even if previous did not finish']() {
       return this.refreshModelWhileLoadingTest(true);
+    }
+
+    async ['@test a plain assignment to an untracked query param asserts']() {
+      this.router.map(function () {
+        this.route('home', { path: '/' });
+      });
+      this.add(
+        'controller:home',
+        class extends Controller {
+          queryParams = ['sort'];
+          sort = 'a';
+        }
+      );
+
+      await this.visit('/');
+
+      let controller = this.getController('home');
+
+      expectAssertion(() => {
+        controller.sort = 'b';
+      }, /You attempted to update .*\.sort to "b", but it is being tracked by a tracking context/);
+    }
+
+    async ['@test set() on an untracked query param updates the URL']() {
+      this.router.map(function () {
+        this.route('home', { path: '/' });
+      });
+      this.add(
+        'controller:home',
+        class extends Controller {
+          queryParams = ['sort'];
+          sort = 'a';
+        }
+      );
+
+      await this.visit('/');
+      await this.setAndFlush(this.getController('home'), 'sort', 'b');
+
+      this.assertCurrentPath('/?sort=b');
+    }
+
+    async ['@test a getter that depends on a query param with a native getter updates on assignment'](
+      assert
+    ) {
+      this.router.map(function () {
+        this.route('home', { path: '/' });
+      });
+
+      this.add(
+        'controller:home',
+        class extends Controller {
+          queryParams = ['sort'];
+          @tracked _sort = 'name';
+
+          get sort() {
+            return this._sort;
+          }
+
+          set sort(value) {
+            this._sort = value;
+          }
+
+          get label() {
+            return `sorted by ${this.sort}`;
+          }
+        }
+      );
+      this.add('template:home', precompileTemplate('{{this.label}}'));
+
+      await this.visitAndAssert('/');
+      let controller = this.getController('home');
+      this.assertText('sorted by name');
+
+      controller.sort = 'date';
+      await runLoopSettled();
+      this.assertText('sorted by date');
+      assert.equal(this.appRouter.location.path, '/?sort=date');
     }
 
     async ['@test handle route names that clash with Object.prototype properties'](assert) {
