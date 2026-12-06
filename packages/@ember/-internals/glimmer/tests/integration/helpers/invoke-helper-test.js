@@ -4,7 +4,6 @@ import { Helper, helper } from '@ember/-internals/glimmer';
 import EmberComponent from '@glimmer/component';
 import { precompileTemplate } from '@ember/template-compilation';
 import { tracked } from '@ember/-internals/metal';
-import { set } from '@ember/object';
 import { getOwner } from '@ember/-internals/owner';
 import Service, { service } from '@ember/service';
 import { DEBUG } from '@glimmer/env';
@@ -49,7 +48,7 @@ moduleFor(
 
       this.assertText('5');
 
-      runTask(() => set(this.context, 'value', 5));
+      runTask(() => (this.context.value = 5));
 
       this.assertText('6');
     }
@@ -84,7 +83,7 @@ moduleFor(
 
       this.assertText('5');
 
-      runTask(() => set(this.context, 'value', 5));
+      runTask(() => (this.context.value = 5));
 
       this.assertText('6');
     }
@@ -516,7 +515,7 @@ moduleFor(
 
       this.assertText('5');
 
-      runTask(() => set(this.context, 'value', 5));
+      runTask(() => (this.context.value = 5));
 
       this.assertText('6');
     }

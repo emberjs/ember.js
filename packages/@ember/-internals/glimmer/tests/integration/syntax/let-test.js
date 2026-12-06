@@ -1,16 +1,6 @@
-import {
-  moduleFor,
-  RenderingTestCase,
-  strip,
-  runTask,
-  expectDeprecation,
-  testUnless,
-} from 'internal-test-helpers';
-import { DEPRECATIONS } from '@ember/-internals/deprecations';
+import { moduleFor, RenderingTestCase, strip, runTask } from 'internal-test-helpers';
 
-import { get, set } from '@ember/object';
-import { trackedArray } from '@ember/reactive/collections';
-import ObjectProxy from '@ember/object/proxy';
+import { trackedArray, trackedObject } from '@ember/reactive/collections';
 
 moduleFor(
   'Syntax test: {{#let as}}',
@@ -34,11 +24,11 @@ moduleFor(
 
       this.assertText('value: ""');
 
-      runTask(() => set(this.context, 'foo', { bar: { baz: 'Here!' } }));
+      runTask(() => (this.context.foo = { bar: { baz: 'Here!' } }));
 
       this.assertText('value: "Here!"');
 
-      runTask(() => set(this.context, 'foo', {}));
+      runTask(() => (this.context.foo = {}));
 
       this.assertText('value: ""');
     }
@@ -54,11 +44,11 @@ moduleFor(
 
       this.assertText('value: "false"');
 
-      runTask(() => set(this.context, 'cond1', ''));
+      runTask(() => (this.context.cond1 = ''));
 
       this.assertText('value: ""');
 
-      runTask(() => set(this.context, 'cond1', 0));
+      runTask(() => (this.context.cond1 = 0));
 
       this.assertText('value: "0"');
     }
@@ -72,7 +62,7 @@ moduleFor(
 
       this.assertText('Señor Engineer  Dale');
 
-      runTask(() => set(this.context, 'bar', 'Tom'));
+      runTask(() => (this.context.bar = 'Tom'));
 
       this.assertText('Señor Engineer Tom Dale');
     }
@@ -80,7 +70,7 @@ moduleFor(
     ['@test can access alias and original scope']() {
       this.render(`{{#let this.person as |tom|}}{{this.title}}: {{tom.name}}{{/let}}`, {
         title: 'Señor Engineer',
-        person: { name: 'Tom Dale' },
+        person: trackedObject({ name: 'Tom Dale' }),
       });
 
       this.assertText('Señor Engineer: Tom Dale');
@@ -90,15 +80,15 @@ moduleFor(
       this.assertText('Señor Engineer: Tom Dale');
 
       runTask(() => {
-        set(this.context, 'person.name', 'Yehuda Katz');
-        set(this.context, 'title', 'Principal Engineer');
+        this.context.person.name = 'Yehuda Katz';
+        this.context.title = 'Principal Engineer';
       });
 
       this.assertText('Principal Engineer: Yehuda Katz');
 
       runTask(() => {
-        set(this.context, 'person', { name: 'Tom Dale' });
-        set(this.context, 'title', 'Señor Engineer');
+        this.context.person = { name: 'Tom Dale' };
+        this.context.title = 'Señor Engineer';
       });
 
       this.assertText('Señor Engineer: Tom Dale');
@@ -107,6 +97,7 @@ moduleFor(
     ['@test the scoped variable is not available outside the {{#let}} block.']() {
       this.render(`{{name}}-{{#let this.other as |name|}}{{name}}{{/let}}-{{name}}`, {
         other: 'Yehuda',
+        name: undefined,
       });
 
       this.assertText('-Yehuda-');
@@ -115,58 +106,19 @@ moduleFor(
 
       this.assertText('-Yehuda-');
 
-      runTask(() => set(this.context, 'other', 'Chad'));
+      runTask(() => (this.context.other = 'Chad'));
 
       this.assertText('-Chad-');
 
-      runTask(() => set(this.context, 'name', 'Tom'));
+      runTask(() => (this.context.name = 'Tom'));
 
       this.assertText('-Chad-');
 
       runTask(() => {
-        set(this.context, 'other', 'Yehuda');
+        this.context.other = 'Yehuda';
       });
 
       this.assertText('-Yehuda-');
-    }
-
-    [`${testUnless(DEPRECATIONS.DEPRECATE_OBJECT_PROXY.isRemoved)} @test can access alias of a proxy`]() {
-      expectDeprecation(
-        /`ObjectProxy` is deprecated/,
-        DEPRECATIONS.DEPRECATE_OBJECT_PROXY.isEnabled
-      );
-
-      this.render(`{{#let this.proxy as |person|}}{{person.name}}{{/let}}`, {
-        proxy: ObjectProxy.create({ content: { name: 'Tom Dale' } }),
-      });
-
-      this.assertText('Tom Dale');
-
-      runTask(() => this.rerender());
-
-      this.assertText('Tom Dale');
-
-      runTask(() => set(this.context, 'proxy.name', 'Yehuda Katz'));
-
-      this.assertText('Yehuda Katz');
-
-      runTask(() => set(this.context, 'proxy.content', { name: 'Godfrey Chan' }));
-
-      this.assertText('Godfrey Chan');
-
-      runTask(() => set(this.context, 'proxy.content.name', 'Stefan Penner'));
-
-      this.assertText('Stefan Penner');
-
-      runTask(() => set(this.context, 'proxy.content', null));
-
-      this.assertText('');
-
-      runTask(() =>
-        set(this.context, 'proxy', ObjectProxy.create({ content: { name: 'Tom Dale' } }))
-      );
-
-      this.assertText('Tom Dale');
     }
 
     ['@test can access alias of an array']() {
@@ -184,7 +136,7 @@ moduleFor(
       this.assertText('Hello world');
 
       runTask(() => {
-        let array = get(this.context, 'arrayThing');
+        let array = this.context.arrayThing;
         array.splice(0, 1, 'Goodbye');
         array.splice(1, 1);
         array.splice(1, 0, ', ');
@@ -193,14 +145,14 @@ moduleFor(
 
       this.assertText('Goodbye, world!');
 
-      runTask(() => set(this.context, 'arrayThing', ['Hello', ' ', 'world']));
+      runTask(() => (this.context.arrayThing = ['Hello', ' ', 'world']));
 
       this.assertText('Hello world');
     }
 
     ['@test `attrs` can be used as a block param [GH#14678]']() {
       this.render('{{#let this.hash as |attrs|}}[{{this.hash.foo}}-{{attrs.foo}}]{{/let}}', {
-        hash: { foo: 'foo' },
+        hash: trackedObject({ foo: 'foo' }),
       });
 
       this.assertText('[foo-foo]');
@@ -209,11 +161,11 @@ moduleFor(
 
       this.assertText('[foo-foo]');
 
-      runTask(() => this.context.set('hash.foo', 'FOO'));
+      runTask(() => (this.context.hash.foo = 'FOO'));
 
       this.assertText('[FOO-FOO]');
 
-      runTask(() => this.context.set('hash.foo', 'foo'));
+      runTask(() => (this.context.hash.foo = 'foo'));
 
       this.assertText('[foo-foo]');
     }
@@ -227,8 +179,8 @@ moduleFor(
       this.render(
         `Admin: {{#let this.admin as |person|}}{{person.name}}{{/let}} User: {{#let this.user as |person|}}{{person.name}}{{/let}}`,
         {
-          admin: { name: 'Tom Dale' },
-          user: { name: 'Yehuda Katz' },
+          admin: trackedObject({ name: 'Tom Dale' }),
+          user: trackedObject({ name: 'Yehuda Katz' }),
         }
       );
 
@@ -239,15 +191,15 @@ moduleFor(
       this.assertText('Admin: Tom Dale User: Yehuda Katz');
 
       runTask(() => {
-        set(this.context, 'admin.name', 'Godfrey Chan');
-        set(this.context, 'user.name', 'Stefan Penner');
+        this.context.admin.name = 'Godfrey Chan';
+        this.context.user.name = 'Stefan Penner';
       });
 
       this.assertText('Admin: Godfrey Chan User: Stefan Penner');
 
       runTask(() => {
-        set(this.context, 'admin', { name: 'Tom Dale' });
-        set(this.context, 'user', { name: 'Yehuda Katz' });
+        this.context.admin = { name: 'Tom Dale' };
+        this.context.user = { name: 'Yehuda Katz' };
       });
 
       this.assertText('Admin: Tom Dale User: Yehuda Katz');
@@ -270,22 +222,22 @@ moduleFor(
       this.assertText('-Limbo-Wrath-Treachery-Wrath-Limbo-');
 
       runTask(() => {
-        set(this.context, 'fifth', 'D');
+        this.context.fifth = 'D';
       });
 
       this.assertText('-Limbo-D-Treachery-D-Limbo-');
 
       runTask(() => {
-        set(this.context, 'first', 'I');
-        set(this.context, 'ninth', 'K');
+        this.context.first = 'I';
+        this.context.ninth = 'K';
       });
 
       this.assertText('-I-D-K-D-I-');
 
       runTask(() => {
-        set(this.context, 'first', 'Limbo');
-        set(this.context, 'fifth', 'Wrath');
-        set(this.context, 'ninth', 'Treachery');
+        this.context.first = 'Limbo';
+        this.context.fifth = 'Wrath';
+        this.context.ninth = 'Treachery';
       });
 
       this.assertText('-Limbo-Wrath-Treachery-Wrath-Limbo-');
@@ -302,11 +254,11 @@ moduleFor(
 
       this.assertText('caterpillar');
 
-      runTask(() => set(this.context, 'name', 'butterfly'));
+      runTask(() => (this.context.name = 'butterfly'));
 
       this.assertText('butterfly');
 
-      runTask(() => set(this.context, 'name', 'caterpillar'));
+      runTask(() => (this.context.name = 'caterpillar'));
 
       this.assertText('caterpillar');
     }
@@ -322,11 +274,11 @@ moduleFor(
 
       this.assertText('Los Pivots');
 
-      runTask(() => set(this.context, 'name', "l'Pivots"));
+      runTask(() => (this.context.name = "l'Pivots"));
 
       this.assertText("l'Pivots");
 
-      runTask(() => set(this.context, 'name', 'Los Pivots'));
+      runTask(() => (this.context.name = 'Los Pivots'));
 
       this.assertText('Los Pivots');
     }
@@ -365,25 +317,25 @@ moduleFor(
 
       this.assertText('[trek[machty]trek][machty[trek]machty]');
 
-      runTask(() => set(this.context, 'name', 'chancancode'));
+      runTask(() => (this.context.name = 'chancancode'));
 
       this.assertText('[trek[machty]trek][machty[trek]machty]');
 
-      runTask(() => set(this.context, 'committer1', { name: 'krisselden' }));
+      runTask(() => (this.context.committer1 = trackedObject({ name: 'krisselden' })));
 
       this.assertText('[krisselden[machty]krisselden][machty[krisselden]machty]');
 
       runTask(() => {
-        set(this.context, 'committer1.name', 'wycats');
-        set(this.context, 'committer2', { name: 'rwjblue' });
+        this.context.committer1.name = 'wycats';
+        this.context.committer2 = { name: 'rwjblue' };
       });
 
       this.assertText('[wycats[rwjblue]wycats][rwjblue[wycats]rwjblue]');
 
       runTask(() => {
-        set(this.context, 'name', 'ebryn');
-        set(this.context, 'committer1', { name: 'trek' });
-        set(this.context, 'committer2', { name: 'machty' });
+        this.context.name = 'ebryn';
+        this.context.committer1 = { name: 'trek' };
+        this.context.committer2 = { name: 'machty' };
       });
 
       this.assertText('[trek[machty]trek][machty[trek]machty]');

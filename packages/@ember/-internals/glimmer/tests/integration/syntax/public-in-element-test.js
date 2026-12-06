@@ -1,6 +1,5 @@
 import { moduleFor, RenderingTestCase, strip, equalTokens, runTask } from 'internal-test-helpers';
 
-import { set } from '@ember/object';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
 
@@ -29,12 +28,12 @@ moduleFor(
 
       this.assertStableRerender();
 
-      runTask(() => set(this.context, 'text', 'Huzzah!!'));
+      runTask(() => (this.context.text = 'Huzzah!!'));
 
       equalTokens(this.element, '<!---->');
       equalTokens(someElement, 'Huzzah!!');
 
-      runTask(() => set(this.context, 'text', 'Whoop!'));
+      runTask(() => (this.context.text = 'Whoop!'));
 
       equalTokens(this.element, '<!---->');
       equalTokens(someElement, 'Whoop!');
@@ -61,12 +60,12 @@ moduleFor(
 
       this.assertStableRerender();
 
-      runTask(() => set(this.context, 'text', 'bar!!'));
+      runTask(() => (this.context.text = 'bar!!'));
 
       equalTokens(this.element, '<!---->');
       equalTokens(someElement, 'bar!!');
 
-      runTask(() => set(this.context, 'text', 'bar'));
+      runTask(() => (this.context.text = 'bar'));
 
       equalTokens(this.element, '<!---->');
       equalTokens(someElement, 'bar');
@@ -93,12 +92,12 @@ moduleFor(
 
       this.assertStableRerender();
 
-      runTask(() => set(this.context, 'text', 'bar!!'));
+      runTask(() => (this.context.text = 'bar!!'));
 
       equalTokens(this.element, '<!---->');
       equalTokens(someElement, 'foo bar!!');
 
-      runTask(() => set(this.context, 'text', 'bar'));
+      runTask(() => (this.context.text = 'bar'));
 
       equalTokens(this.element, '<!---->');
       equalTokens(someElement, 'foo bar');
@@ -201,22 +200,22 @@ moduleFor(
 
       this.assertStableRerender();
 
-      runTask(() => set(this.context, 'showModal', true));
+      runTask(() => (this.context.showModal = true));
 
       equalTokens(this.element, '<!---->');
       equalTokens(someElement, 'Whoop!');
 
-      runTask(() => set(this.context, 'text', 'Huzzah!'));
+      runTask(() => (this.context.text = 'Huzzah!'));
 
       equalTokens(this.element, '<!---->');
       equalTokens(someElement, 'Huzzah!');
 
-      runTask(() => set(this.context, 'text', 'Whoop!'));
+      runTask(() => (this.context.text = 'Whoop!'));
 
       equalTokens(this.element, '<!---->');
       equalTokens(someElement, 'Whoop!');
 
-      runTask(() => set(this.context, 'showModal', false));
+      runTask(() => (this.context.showModal = false));
 
       equalTokens(this.element, '<!---->');
       equalTokens(someElement, '');
@@ -243,7 +242,7 @@ moduleFor(
 
       this.assertStableRerender();
 
-      runTask(() => set(this.context, 'text', 'Huzzah!'));
+      runTask(() => (this.context.text = 'Huzzah!'));
 
       equalTokens(this.element, 'BeforeHuzzah!<!---->After');
 
