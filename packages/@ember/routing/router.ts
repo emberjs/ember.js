@@ -14,7 +14,7 @@ import { hasClassicInterop } from '@ember/-internals/routing/route-managers/api'
 import { default as BucketCache } from './lib/cache';
 import { default as DSL, type DSLCallback } from './lib/dsl';
 import RouterState from './lib/router_state';
-import type { EngineRouteInfo } from './lib/engines';
+import type { EngineInfo, EngineRouteInfo } from './lib/engines';
 import {
   calculateCacheKey,
   extractRouteArgs,
@@ -1504,15 +1504,7 @@ class EmberRouter extends EmberObject {
     this._handledErrors.delete(error);
   }
 
-  _getEngineInstance({
-    name,
-    instanceId,
-    mountPoint,
-  }: {
-    name: string;
-    instanceId: number;
-    mountPoint: string;
-  }) {
+  _getEngineInstance({ name, instanceId, mountPoint, parent }: EngineInfo): EngineInstance {
     let engineInstances = this._engineInstances;
     let namedInstances = engineInstances[name];
 
@@ -1527,7 +1519,15 @@ class EmberRouter extends EmberObject {
     let engineInstance = namedInstances[instanceId];
 
     if (!engineInstance) {
-      let owner = getOwner(this);
+      // A nested engine is built by the engine that mounts it if that engine is
+      // built and registers it, and otherwise by the application, as before.
+      // Routes resolve outermost first, but a lazy loader may resolve this one
+      // before its parent's bundle has loaded, so don't build the parent here.
+      let owner: Owner | undefined = getOwner(this);
+      let parentInstance = parent && engineInstances[parent.name]?.[parent.instanceId];
+      if (parentInstance?.hasRegistration(`engine:${name}`)) {
+        owner = parentInstance;
+      }
       assert('Expected router to have EngineInstance as owner', owner instanceof EngineInstance);
 
       assert(
