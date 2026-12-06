@@ -30,7 +30,9 @@ function reportEmberArrayUse(name: string) {
   Makes the array that a controller gets as the value of a query param.
  */
 export function queryParamArray<T>(value: T[]): T[] {
-  return reportingA(value, reportEmberArrayUse);
+  return import.meta.env?.EMBER_DROP_CLASSIC_FEATURES
+    ? value
+    : reportingA(value, reportEmberArrayUse);
 }
 
 // Returns a fresh array when the value is an array so callers cannot
