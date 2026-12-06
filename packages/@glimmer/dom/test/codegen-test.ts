@@ -325,6 +325,25 @@ module('@glimmer/dom | codegen', (hooks) => {
     assert.strictEqual(html(), '[hello]');
   });
 
+  test('a function for an event property is set as the property', (assert) => {
+    let calls: string[] = [];
+    let state = new State();
+    let handler = () => calls.push('clicked');
+
+    render(compile(`<button onclick={{if state.show handler}}>go</button>`, { state, handler }));
+
+    let button = fixture().querySelector('button') as HTMLButtonElement;
+
+    assert.strictEqual(button.onclick, handler);
+    assert.false(button.hasAttribute('onclick'));
+
+    button.click();
+    assert.deepEqual(calls, ['clicked']);
+
+    change(() => (state.show = false));
+    assert.strictEqual(button.onclick, null);
+  });
+
   test('custom modifiers install, update, and are destroyed', async (assert) => {
     let events: string[] = [];
 
