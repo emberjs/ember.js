@@ -4,7 +4,7 @@ import CoreObject from '@ember/object/core';
 import type Owner from '@ember/owner';
 import { getOwner } from '@ember/-internals/owner';
 import type { Resolver } from '@ember/-internals/owner';
-import Namespace from '@ember/application/namespace';
+import { NAMESPACES } from '@ember/-internals/metal/lib/namespace_search';
 
 /**
 @module @ember/debug/container-debug-adapter
@@ -87,7 +87,7 @@ export default class ContainerDebugAdapter extends EmberObject {
     @public
   */
   catalogEntriesByType(type: string): string[] {
-    let namespaces = Namespace.NAMESPACES;
+    let namespaces = NAMESPACES;
     let types: string[] = [];
     let typeSuffixRegex = new RegExp(`${classify(type)}$`);
 
