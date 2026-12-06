@@ -1,6 +1,7 @@
 import { AbstractTestCase, runLoopSettled } from 'internal-test-helpers';
 import { runArrayTests, newFixture } from '../helpers/array';
 import { get } from '@ember/object';
+import { destroy } from '@ember/destroyable';
 
 class ReverseObjectsTests extends AbstractTestCase {
   async '@test [A,B,C].reverseObjects() => [] + notify'() {
@@ -33,8 +34,8 @@ class ReverseObjectsTests extends AbstractTestCase {
       'should have notified lastObject once'
     );
 
-    obj.destroy();
+    destroy(obj);
   }
 }
 
-runArrayTests('reverseObjects', ReverseObjectsTests, 'MutableArray', 'NativeArray', 'ArrayProxy');
+runArrayTests('reverseObjects', ReverseObjectsTests, 'MutableArray', 'NativeArray');

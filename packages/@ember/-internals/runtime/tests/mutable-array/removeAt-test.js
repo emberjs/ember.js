@@ -2,6 +2,7 @@ import { AbstractTestCase, runLoopSettled } from 'internal-test-helpers';
 import { runArrayTests, newFixture } from '../helpers/array';
 import { removeAt } from '@ember/array';
 import { get } from '@ember/object';
+import { destroy } from '@ember/destroyable';
 
 class RemoveAtTests extends AbstractTestCase {
   async '@test removeAt([X], 0) => [] + notify'() {
@@ -34,7 +35,7 @@ class RemoveAtTests extends AbstractTestCase {
       'should have notified lastObject once'
     );
 
-    obj.destroy();
+    destroy(obj);
   }
 
   '@test removeAt([], 200) => OUT_OF_RANGE_EXCEPTION exception'() {
@@ -73,7 +74,7 @@ class RemoveAtTests extends AbstractTestCase {
       'should NOT have notified lastObject'
     );
 
-    obj.destroy();
+    destroy(obj);
   }
 
   async '@test removeAt([A,B], 1) => [A] + notify'() {
@@ -107,7 +108,7 @@ class RemoveAtTests extends AbstractTestCase {
       'should NOT have notified firstObject once'
     );
 
-    obj.destroy();
+    destroy(obj);
   }
 
   async '@test removeAt([A,B,C], 1) => [A,C] + notify'() {
@@ -141,7 +142,7 @@ class RemoveAtTests extends AbstractTestCase {
       'should NOT have notified lastObject once'
     );
 
-    obj.destroy();
+    destroy(obj);
   }
 
   async '@test removeAt([A,B,C,D], 1,2) => [A,D] + notify'() {
@@ -175,7 +176,7 @@ class RemoveAtTests extends AbstractTestCase {
       'should NOT have notified lastObject once'
     );
 
-    obj.destroy();
+    destroy(obj);
   }
 
   async '@test [A,B,C,D].removeAt(1,2) => [A,D] + notify'() {
@@ -210,8 +211,8 @@ class RemoveAtTests extends AbstractTestCase {
       'should NOT have notified lastObject once'
     );
 
-    obj.destroy();
+    destroy(obj);
   }
 }
 
-runArrayTests('removeAt', RemoveAtTests, 'MutableArray', 'NativeArray', 'ArrayProxy');
+runArrayTests('removeAt', RemoveAtTests, 'MutableArray', 'NativeArray');

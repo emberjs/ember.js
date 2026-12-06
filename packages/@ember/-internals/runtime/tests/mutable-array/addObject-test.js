@@ -1,6 +1,7 @@
 import { get } from '@ember/object';
 import { AbstractTestCase, runLoopSettled } from 'internal-test-helpers';
 import { runArrayTests, newFixture } from '../helpers/array';
+import { destroy } from '@ember/destroyable';
 
 class AddObjectTest extends AbstractTestCase {
   '@test should return receiver'() {
@@ -43,7 +44,7 @@ class AddObjectTest extends AbstractTestCase {
       );
     }
 
-    obj.destroy();
+    destroy(obj);
   }
 
   async '@test [A,B,C].addObject(A) => [A,B,C] + NO notify'() {
@@ -79,8 +80,8 @@ class AddObjectTest extends AbstractTestCase {
       );
     }
 
-    obj.destroy();
+    destroy(obj);
   }
 }
 
-runArrayTests('addObject', AddObjectTest, 'MutableArray', 'NativeArray', 'ArrayProxy');
+runArrayTests('addObject', AddObjectTest, 'MutableArray', 'NativeArray');

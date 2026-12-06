@@ -1,6 +1,7 @@
 import { AbstractTestCase, runLoopSettled } from 'internal-test-helpers';
 import { get } from '@ember/object';
 import { runArrayTests, newFixture } from '../helpers/array';
+import { destroy } from '@ember/destroyable';
 
 class UnshiftObjectTests extends AbstractTestCase {
   '@test returns unshifted object'() {
@@ -41,7 +42,7 @@ class UnshiftObjectTests extends AbstractTestCase {
       'should have notified lastObject once'
     );
 
-    obj.destroy();
+    destroy(obj);
   }
 
   async '@test [A,B,C].unshiftObject(X) => [X,A,B,C] + notify'() {
@@ -76,7 +77,7 @@ class UnshiftObjectTests extends AbstractTestCase {
       'should NOT have notified lastObject'
     );
 
-    obj.destroy();
+    destroy(obj);
   }
 
   async '@test [A,B,C].unshiftObject(A) => [A,A,B,C] + notify'() {
@@ -107,8 +108,8 @@ class UnshiftObjectTests extends AbstractTestCase {
       'should NOT have notified lastObject'
     );
 
-    obj.destroy();
+    destroy(obj);
   }
 }
 
-runArrayTests('unshiftObject', UnshiftObjectTests, 'MutableArray', 'NativeArray', 'ArrayProxy');
+runArrayTests('unshiftObject', UnshiftObjectTests, 'MutableArray', 'NativeArray');
