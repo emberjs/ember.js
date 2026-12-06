@@ -9,6 +9,7 @@ import * as environment from '@ember/-internals/browser-environment';
 import EngineInstance from '@ember/engine/instance';
 import type { BootEnvironment, BootOptions } from '@ember/engine/instance';
 import type Application from '@ember/application';
+import type Owner from '@ember/owner';
 import {
   renderComponent,
   renderSettled,
@@ -20,6 +21,7 @@ import Router from '@ember/routing/router';
 import EventDispatcher from '@ember/-internals/views/lib/system/event_dispatcher';
 import type Registry from '@ember/-internals/container/lib/registry';
 import type { SimpleElement } from '@simple-dom/interface';
+import { registerDestructor } from '@glimmer/destroyable';
 
 /**
   The `ApplicationInstance` encapsulates all of the stateful aspects of a
@@ -66,9 +68,25 @@ class ApplicationInstance extends EngineInstance {
 
   declare customEvents: Record<string, string | null> | null;
 
+  /**
+    With the `EMBER_DROP_CLASSIC_FEATURES` build flag, the constructor gets
+    the properties of `create`. Without it, `init` sets the instance up.
+  */
+  constructor(ownerOrProps?: object) {
+    super(ownerOrProps as Owner | undefined);
+
+    if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+      this._setupInstance();
+      registerDestructor(this, () => this.application._unwatchInstance(this));
+    }
+  }
+
   init(properties: object | undefined) {
     super.init(properties);
+    this._setupInstance();
+  }
 
+  private _setupInstance() {
     this.application._watchInstance(this);
 
     // Register this instance in the per-instance registry.
