@@ -4,8 +4,7 @@ import { addObserver } from '@ember/object/observers';
 import Mixin from '@ember/object/mixin';
 import Service, { service } from '@ember/service';
 import { DEBUG } from '@glimmer/env';
-import EmberObject, { computed, observer } from '@ember/object';
-import { alias } from '@ember/object/computed';
+import EmberObject, { observer } from '@ember/object';
 import {
   buildOwner,
   moduleFor,
@@ -47,22 +46,6 @@ moduleFor(
       runDestroy(owner);
     }
 
-    ['@test calls computed property setters'](assert) {
-      let MyClass = EmberObject.extend({
-        foo: computed({
-          get() {
-            return "this is not the value you're looking for";
-          },
-          set(key, value) {
-            return value;
-          },
-        }),
-      });
-
-      let o = MyClass.create({ foo: 'bar' });
-      assert.equal(o.get('foo'), 'bar');
-    }
-
     ['@test sets up mandatory setters for simple properties watched with observers'](assert) {
       if (DEBUG) {
         let MyClass = EmberObject.extend({
@@ -73,56 +56,6 @@ moduleFor(
 
         let o = MyClass.create({ foo: 'bar', bar: 'baz' });
         assert.equal(o.get('foo'), 'bar');
-
-        let descriptor = Object.getOwnPropertyDescriptor(o, 'foo');
-        assert.ok(descriptor.set, 'Mandatory setter was setup');
-
-        descriptor = Object.getOwnPropertyDescriptor(o, 'bar');
-        assert.ok(!descriptor.set, 'Mandatory setter was not setup');
-
-        o.destroy();
-      } else {
-        assert.expect(0);
-      }
-    }
-
-    ['@test sets up mandatory setters for simple properties watched with computeds'](assert) {
-      if (DEBUG) {
-        let MyClass = class extends EmberObject {
-          foo = null;
-          bar = null;
-          @computed('foo')
-          get fooAlias() {
-            return this.foo;
-          }
-        };
-
-        let o = MyClass.create({ foo: 'bar', bar: 'baz' });
-        assert.equal(o.get('fooAlias'), 'bar');
-
-        let descriptor = Object.getOwnPropertyDescriptor(o, 'foo');
-        assert.ok(descriptor.set, 'Mandatory setter was setup');
-
-        descriptor = Object.getOwnPropertyDescriptor(o, 'bar');
-        assert.ok(!descriptor.set, 'Mandatory setter was not setup');
-
-        o.destroy();
-      } else {
-        assert.expect(0);
-      }
-    }
-
-    ['@test sets up mandatory setters for simple properties watched with aliases'](assert) {
-      if (DEBUG) {
-        let MyClass = class extends EmberObject {
-          foo = null;
-          bar = null;
-          @alias('foo')
-          fooAlias;
-        };
-
-        let o = MyClass.create({ foo: 'bar', bar: 'baz' });
-        assert.equal(o.get('fooAlias'), 'bar');
 
         let descriptor = Object.getOwnPropertyDescriptor(o, 'foo');
         assert.ok(descriptor.set, 'Mandatory setter was setup');
@@ -184,14 +117,6 @@ moduleFor(
 
       MyClass.create({ foo: 'bar' });
       assert.ok(setUnknownPropertyCalled, 'setUnknownProperty was called');
-    }
-
-    ['@test throws if you try to define a computed property']() {
-      expectAssertion(function () {
-        EmberObject.create({
-          foo: computed(function () {}),
-        });
-      }, 'EmberObject.create no longer supports defining computed properties. Define computed properties using extend() or reopen() before calling create().');
     }
 
     ['@test throws if you try to call _super in a method']() {

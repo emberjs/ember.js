@@ -1,5 +1,7 @@
 blueprints/*/*files/
 node-tests/fixtures/**/*.js
+tests/node-blueprints/tests/fixtures/**/*.gjs
+tests/node-blueprints/tests/fixtures/**/*.gts
 docs/
 **/.*
 **/dist/

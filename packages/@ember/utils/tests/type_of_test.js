@@ -1,6 +1,5 @@
 import { typeOf } from '@ember/utils';
 import EmberObject from '@ember/object';
-import { window } from '@ember/-internals/browser-environment';
 import { moduleFor, AbstractTestCase, expectDeprecation, testUnless } from 'internal-test-helpers';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
@@ -46,20 +45,17 @@ moduleFor(
       assert.equal(typeOf(instance.method), 'function', 'item of type function');
       assert.equal(typeOf(instance.asyncMethod), 'function', 'item of type async function');
       assert.equal(typeOf(EmberObject.extend()), 'class', 'item of type class');
+      assert.equal(typeOf(class extends EmberObject {}), 'class', 'item of type native class');
       assert.equal(typeOf(new Error()), 'error', 'item of type error');
     }
 
     [`${testUnless(UTILS.isRemoved)} @test Ember.typeOf(fileList)`](assert) {
       expectDeprecation(/from `@ember\/utils` is deprecated/, UTILS.isEnabled);
 
-      if (window && typeof window.FileList === 'function') {
-        let fileListElement = document.createElement('input');
-        fileListElement.type = 'file';
-        let fileList = fileListElement.files;
-        assert.equal(typeOf(fileList), 'filelist', 'item of type filelist');
-      } else {
-        assert.ok(true, 'FileList is not present on window');
-      }
+      let fileListElement = document.createElement('input');
+      fileListElement.type = 'file';
+      let fileList = fileListElement.files;
+      assert.equal(typeOf(fileList), 'filelist', 'item of type filelist');
     }
   }
 );

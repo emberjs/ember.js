@@ -1,10 +1,17 @@
 import { context } from '@ember/-internals/environment';
-import { run } from '@ember/runloop';
-import { get, computed } from '@ember/object';
+import { get } from '@ember/object';
 import EmberObject, { observer } from '@ember/object';
-import Observable from '@ember/object/observable';
 import { A as emberA } from '@ember/array';
-import { moduleFor, AbstractTestCase, runLoopSettled } from 'internal-test-helpers';
+import {
+  moduleFor,
+  AbstractTestCase,
+  runLoopSettled,
+  expectDeprecation,
+  testUnless,
+} from 'internal-test-helpers';
+import { DEPRECATIONS } from '@ember/-internals/deprecations';
+
+const EMBER_A = DEPRECATIONS.DEPRECATE_EMBER_ARRAY_A;
 
 /*
   NOTE: This test is adapted from the 1.x series of unit tests.  The tests
@@ -31,9 +38,9 @@ import { moduleFor, AbstractTestCase, runLoopSettled } from 'internal-test-helpe
 // Ember.Observable Tests
 // ========================================================================
 
-let object, objectA, objectB, objectC, objectD, objectE, objectF, lookup;
+let object, objectA, objectB, objectC, objectD, objectE, objectF;
 
-const ObservableObject = EmberObject.extend(Observable);
+const ObservableObject = EmberObject.extend();
 const originalLookup = context.lookup;
 
 class ObservableTestCase extends AbstractTestCase {
@@ -44,7 +51,6 @@ class ObservableTestCase extends AbstractTestCase {
 
     object = objectA = objectC = objectD = objectE = objectF = undefined;
     context.lookup = originalLookup;
-    lookup = undefined;
     destroyables.forEach((obj) => obj.destroy());
     return runLoopSettled();
   }
@@ -58,10 +64,10 @@ moduleFor(
   'object.get()',
   class extends ObservableTestCase {
     beforeEach() {
-      object = ObservableObject.extend(Observable, {
-        computed: computed(function () {
+      object = ObservableObject.extend({
+        get computed() {
           return 'value';
-        }),
+        },
         method() {
           return 'value';
         },
@@ -81,7 +87,7 @@ moduleFor(
       assert.equal(object.get('normal'), 'value');
     }
 
-    ['@test should call computed properties and return their result'](assert) {
+    ['@test should call getters and return their result'](assert) {
       assert.equal(object.get('computed'), 'value');
     }
 
@@ -108,9 +114,9 @@ moduleFor(
   class extends ObservableTestCase {
     beforeEach() {
       objectA = ObservableObject.extend({
-        computed: computed(function () {
+        get computed() {
           return 'value';
-        }),
+        },
         method() {
           return 'value';
         },
@@ -135,7 +141,7 @@ moduleFor(
       assert.equal(get(objectA, 'normal'), 'value');
     }
 
-    ['@test should call computed properties on Ember.Observable and return their result'](assert) {
+    ['@test should call getters on Ember.Observable and return their result'](assert) {
       assert.equal(get(objectA, 'computed'), 'value');
     }
 
@@ -175,9 +181,9 @@ moduleFor(
     ['@test should return a property at a given path relative to the passed object'](assert) {
       let foo = ObservableObject.create({
         bar: ObservableObject.extend({
-          baz: computed(function () {
+          get baz() {
             return 'blargh';
-          }),
+          },
         }).create(),
       });
 
@@ -207,15 +213,12 @@ moduleFor(
   class extends ObservableTestCase {
     beforeEach() {
       object = ObservableObject.extend({
-        computed: computed({
-          get() {
-            return this._computed;
-          },
-          set(key, value) {
-            this._computed = value;
-            return this._computed;
-          },
-        }),
+        get computed() {
+          return this._computed;
+        },
+        set computed(value) {
+          this._computed = value;
+        },
 
         method(key, value) {
           if (value !== undefined) {
@@ -254,7 +257,7 @@ moduleFor(
       assert.equal(ret, 'changed');
     }
 
-    ['@test should call computed properties passing value and return the value'](assert) {
+    ['@test should call setters passing value and return the value'](assert) {
       let ret = object.set('computed', 'changed');
       assert.equal(object.get('_computed'), 'changed');
       assert.equal(ret, 'changed');
@@ -283,325 +286,6 @@ moduleFor(
       let ret = object.set('unknown', 'changed');
       assert.equal(object.get('_unknown'), 'changed');
       assert.equal(ret, 'changed');
-    }
-  }
-);
-
-// ..........................................................
-// COMPUTED PROPERTIES
-//
-
-moduleFor(
-  'Computed properties',
-  class extends ObservableTestCase {
-    beforeEach() {
-      lookup = context.lookup = {};
-
-      object = ObservableObject.extend({
-        computed: computed({
-          get() {
-            this.computedCalls.push('getter-called');
-            return 'computed';
-          },
-          set(key, value) {
-            this.computedCalls.push(value);
-          },
-        }),
-
-        dependent: computed('changer', {
-          get() {
-            this.dependentCalls.push('getter-called');
-            return 'dependent';
-          },
-          set(key, value) {
-            this.dependentCalls.push(value);
-          },
-        }),
-
-        inc: computed('changer', function () {
-          return this.incCallCount++;
-        }),
-
-        nestedInc: computed('inc', function () {
-          get(this, 'inc');
-          return this.nestedIncCallCount++;
-        }),
-
-        isOn: computed('state', {
-          get() {
-            return this.get('state') === 'on';
-          },
-          set() {
-            this.set('state', 'on');
-            return this.get('state') === 'on';
-          },
-        }),
-
-        isOff: computed('state', {
-          get() {
-            return this.get('state') === 'off';
-          },
-          set() {
-            this.set('state', 'off');
-            return this.get('state') === 'off';
-          },
-        }),
-      }).create({
-        computedCalls: [],
-        changer: 'foo',
-        dependentCalls: [],
-        incCallCount: 0,
-        nestedIncCallCount: 0,
-        state: 'on',
-      });
-    }
-
-    ['@test getting values should call function return value'](assert) {
-      // get each property twice. Verify return.
-      let keys = ['computed', 'dependent'];
-
-      keys.forEach(function (key) {
-        assert.equal(object.get(key), key, `Try #1: object.get(${key}) should run function`);
-        assert.equal(object.get(key), key, `Try #2: object.get(${key}) should run function`);
-      });
-
-      // verify each call count. cached should only be called once
-      ['computedCalls', 'dependentCalls'].forEach((key) => {
-        assert.equal(object[key].length, 1, `non-cached property ${key} should be called 1x`);
-      });
-    }
-
-    ['@test setting values should call function return value'](assert) {
-      // get each property twice. Verify return.
-      let keys = ['computed', 'dependent'];
-      let values = ['value1', 'value2'];
-
-      keys.forEach((key) => {
-        assert.equal(
-          object.set(key, values[0]),
-          values[0],
-          `Try #1: object.set(${key}, ${values[0]}) should run function`
-        );
-
-        assert.equal(
-          object.set(key, values[1]),
-          values[1],
-          `Try #2: object.set(${key}, ${values[1]}) should run function`
-        );
-
-        assert.equal(
-          object.set(key, values[1]),
-          values[1],
-          `Try #3: object.set(${key}, ${values[1]}) should not run function since it is setting same value as before`
-        );
-      });
-
-      // verify each call count.  cached should only be called once
-      keys.forEach((key) => {
-        let calls = object[key + 'Calls'];
-        let idx, expectedLength;
-
-        // Cached properties first check their cached value before setting the
-        // property. Other properties blindly call set.
-        expectedLength = 3;
-        assert.equal(
-          calls.length,
-          expectedLength,
-          `set(${key}) should be called the right amount of times`
-        );
-        for (idx = 0; idx < 2; idx++) {
-          assert.equal(
-            calls[idx],
-            values[idx],
-            `call #${idx + 1} to set(${key}) should have passed value ${values[idx]}`
-          );
-        }
-      });
-    }
-
-    ['@test notify change should clear cache'](assert) {
-      // call get several times to collect call count
-      object.get('computed'); // should run func
-      object.get('computed'); // should not run func
-
-      object.notifyPropertyChange('computed');
-
-      object.get('computed'); // should run again
-      assert.equal(object.computedCalls.length, 2, 'should have invoked method 2x');
-    }
-
-    ['@test change dependent should clear cache'](assert) {
-      // call get several times to collect call count
-      let ret1 = object.get('inc'); // should run func
-      assert.equal(object.get('inc'), ret1, 'multiple calls should not run cached prop');
-
-      object.set('changer', 'bar');
-
-      assert.equal(object.get('inc'), ret1 + 1, 'should increment after dependent key changes'); // should run again
-    }
-
-    ['@test just notifying change of dependent should clear cache'](assert) {
-      // call get several times to collect call count
-      let ret1 = object.get('inc'); // should run func
-      assert.equal(object.get('inc'), ret1, 'multiple calls should not run cached prop');
-
-      object.notifyPropertyChange('changer');
-
-      assert.equal(object.get('inc'), ret1 + 1, 'should increment after dependent key changes'); // should run again
-    }
-
-    ['@test changing dependent should clear nested cache'](assert) {
-      // call get several times to collect call count
-      let ret1 = object.get('nestedInc'); // should run func
-      assert.equal(object.get('nestedInc'), ret1, 'multiple calls should not run cached prop');
-
-      object.set('changer', 'bar');
-
-      assert.equal(
-        object.get('nestedInc'),
-        ret1 + 1,
-        'should increment after dependent key changes'
-      ); // should run again
-    }
-
-    ['@test just notifying change of dependent should clear nested cache'](assert) {
-      // call get several times to collect call count
-      let ret1 = object.get('nestedInc'); // should run func
-      assert.equal(object.get('nestedInc'), ret1, 'multiple calls should not run cached prop');
-
-      object.notifyPropertyChange('changer');
-
-      assert.equal(
-        object.get('nestedInc'),
-        ret1 + 1,
-        'should increment after dependent key changes'
-      ); // should run again
-    }
-
-    // This verifies a specific bug encountered where observers for computed
-    // properties would fire before their prop caches were cleared.
-    ['@test change dependent should clear cache when observers of dependent are called'](assert) {
-      // call get several times to collect call count
-      let ret1 = object.get('inc'); // should run func
-      assert.equal(object.get('inc'), ret1, 'multiple calls should not run cached prop');
-
-      // add observer to verify change...
-      object.addObserver('inc', this, function () {
-        assert.equal(object.get('inc'), ret1 + 1, 'should increment after dependent key changes'); // should run again
-      });
-
-      // now run
-      object.set('changer', 'bar');
-    }
-
-    ['@test setting one of two computed properties that depend on a third property should clear the kvo cache'](
-      assert
-    ) {
-      // we have to call set twice to fill up the cache
-      object.set('isOff', true);
-      object.set('isOn', true);
-
-      // setting isOff to true should clear the kvo cache
-      object.set('isOff', true);
-      assert.equal(object.get('isOff'), true, 'object.isOff should be true');
-      assert.equal(object.get('isOn'), false, 'object.isOn should be false');
-    }
-
-    ['@test dependent keys should be able to be specified as property paths'](assert) {
-      let depObj = ObservableObject.extend({
-        menuPrice: computed('menu.price', function () {
-          return this.get('menu.price');
-        }),
-      }).create({
-        menu: ObservableObject.create({
-          price: 5,
-        }),
-      });
-
-      assert.equal(depObj.get('menuPrice'), 5, 'precond - initial value returns 5');
-
-      depObj.set('menu.price', 6);
-
-      assert.equal(
-        depObj.get('menuPrice'),
-        6,
-        'cache is properly invalidated after nested property changes'
-      );
-    }
-
-    ['@test cacheable nested dependent keys should clear after their dependencies update'](assert) {
-      assert.ok(true);
-
-      let DepObj;
-
-      run(function () {
-        lookup.DepObj = DepObj = ObservableObject.extend({
-          price: computed('restaurant.menu.price', function () {
-            return this.get('restaurant.menu.price');
-          }),
-        }).create({
-          restaurant: ObservableObject.create({
-            menu: ObservableObject.create({
-              price: 5,
-            }),
-          }),
-        });
-      });
-
-      assert.equal(DepObj.get('price'), 5, 'precond - computed property is correct');
-
-      run(function () {
-        DepObj.set('restaurant.menu.price', 10);
-      });
-      assert.equal(
-        DepObj.get('price'),
-        10,
-        'cacheable computed properties are invalidated even if no run loop occurred'
-      );
-
-      run(function () {
-        DepObj.set('restaurant.menu.price', 20);
-      });
-      assert.equal(
-        DepObj.get('price'),
-        20,
-        'cacheable computed properties are invalidated after a second get before a run loop'
-      );
-      assert.equal(
-        DepObj.get('price'),
-        20,
-        'precond - computed properties remain correct after a run loop'
-      );
-
-      run(function () {
-        DepObj.set(
-          'restaurant.menu',
-          ObservableObject.create({
-            price: 15,
-          })
-        );
-      });
-
-      assert.equal(
-        DepObj.get('price'),
-        15,
-        'cacheable computed properties are invalidated after a middle property changes'
-      );
-
-      run(function () {
-        DepObj.set(
-          'restaurant.menu',
-          ObservableObject.create({
-            price: 25,
-          })
-        );
-      });
-
-      assert.equal(
-        DepObj.get('price'),
-        25,
-        'cacheable computed properties are invalidated after a middle property changes again, before a run loop'
-      );
     }
   }
 );
@@ -642,7 +326,7 @@ moduleFor(
         toggleVal: true,
         observedProperty: 'beingWatched',
         testRemove: 'observerToBeRemoved',
-        normalArray: emberA([1, 2, 3, 4, 5]),
+        normalArray: [1, 2, 3, 4, 5],
       });
     }
 
@@ -719,7 +403,15 @@ moduleFor(
       );
     }
 
-    async ['@test should notify array observer when array changes'](assert) {
+    async [`${testUnless(
+      EMBER_A.isRemoved
+    )} @test should notify array observer when array changes`](assert) {
+      expectDeprecation(/`A` from `@ember\/array` is deprecated/, EMBER_A.isEnabled);
+
+      object.set('normalArray', emberA([1, 2, 3, 4, 5]));
+      await runLoopSettled();
+      object.abnormal = 'zeroValue';
+
       get(object, 'normalArray').replace(0, 0, [6]);
       await runLoopSettled();
 

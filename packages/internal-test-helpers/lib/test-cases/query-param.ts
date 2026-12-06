@@ -90,26 +90,6 @@ export default abstract class QueryParamTestCase extends ApplicationTestCase {
   }
 
   /**
-    Sets up a Controller for a given route with a single query param and default
-    value. Can optionally extend the controller with an object.
-
-    @public
-    @method setSingleQPController
-  */
-  setSingleQPController(routeName: string, param = 'foo', defaultValue = 'bar', options = {}) {
-    this.add(
-      `controller:${routeName}`,
-      Controller.extend(
-        {
-          queryParams: [param],
-          [param]: defaultValue,
-        },
-        options
-      )
-    );
-  }
-
-  /**
     Sets up a Controller for a given route with a custom property/url key mapping.
 
     @public

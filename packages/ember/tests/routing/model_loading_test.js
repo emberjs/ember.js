@@ -2,10 +2,9 @@
 import Route from '@ember/routing/route';
 import Controller from '@ember/controller';
 import EmberObject from '@ember/object';
-import { A as emberA } from '@ember/array';
 import { moduleFor, ApplicationTestCase, getTextOf } from 'internal-test-helpers';
 import { run } from '@ember/runloop';
-import { action, computed, set } from '@ember/object';
+import { action } from '@ember/object';
 import { service } from '@ember/service';
 import { precompileTemplate } from '@ember/template-compilation';
 
@@ -105,11 +104,11 @@ moduleFor(
         'route:home',
         class extends Route {
           setupController(controller) {
-            controller.set('hours', [
+            controller.hours = [
               'Monday through Friday: 9am to 5pm',
               'Saturday: Noon to Midnight',
               'Sunday: Noon to 6pm',
-            ]);
+            ];
           }
         }
       );
@@ -240,11 +239,11 @@ moduleFor(
         'route:home',
         class extends Route {
           setupController(/* controller */) {
-            this.controllerFor('home').set('hours', [
+            this.controllerFor('home').hours = [
               'Monday through Friday: 9am to 5pm',
               'Saturday: Noon to Midnight',
               'Sunday: Noon to 6pm',
-            ]);
+            ];
           }
         }
       );
@@ -265,7 +264,7 @@ moduleFor(
       });
     }
 
-    [`@test The Homepage with a computed model that does not get overridden`](assert) {
+    [`@test The Homepage with a model getter that does not get overridden`](assert) {
       this.router.map(function () {
         this.route('home', { path: '/' });
       });
@@ -273,7 +272,6 @@ moduleFor(
       this.add(
         'controller:home',
         class extends Controller {
-          @computed
           get model() {
             return [
               'Monday through Friday: 9am to 5pm',
@@ -321,7 +319,7 @@ moduleFor(
           setupController(controller, model) {
             assert.equal(this.controllerFor('home'), controller);
 
-            this.controllerFor('home').set('hours', model);
+            this.controllerFor('home').hours = model;
           }
         }
       );
@@ -487,7 +485,7 @@ moduleFor(
           }
 
           setupController(controller, model) {
-            set(controller, 'model', model);
+            controller.model = model;
           }
         }
       );
@@ -731,7 +729,7 @@ moduleFor(
 
     ['@test Parent route context change'](assert) {
       let editCount = 0;
-      let editedPostIds = emberA();
+      let editedPostIds = [];
 
       this.add('template:application', precompileTemplate('{{outlet}}'));
       this.add('template:posts', precompileTemplate('{{outlet}}'));

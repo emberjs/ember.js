@@ -1,7 +1,6 @@
-import { A as emberA, isArray } from '@ember/array';
+import { isArray } from '@ember/array';
 import ArrayProxy from '@ember/array/proxy';
 import EmberObject from '@ember/object';
-import { window } from '@ember/-internals/browser-environment';
 import { moduleFor, AbstractTestCase, expectDeprecation, testUnless } from 'internal-test-helpers';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
@@ -38,7 +37,7 @@ moduleFor(
     )} @test Ember.isArray with an ArrayProxy`](assert) {
       expectDeprecation(/`ArrayProxy` is deprecated/, DEPRECATIONS.DEPRECATE_ARRAY_PROXY.isEnabled);
 
-      let arrayProxy = ArrayProxy.create({ content: emberA() });
+      let arrayProxy = ArrayProxy.create({ content: [] });
 
       assert.equal(isArray(arrayProxy), true, 'ArrayProxy');
     }
@@ -57,14 +56,10 @@ moduleFor(
     }
 
     ['@test Ember.isArray(fileList)'](assert) {
-      if (window && typeof window.FileList === 'function') {
-        let fileListElement = document.createElement('input');
-        fileListElement.type = 'file';
-        let fileList = fileListElement.files;
-        assert.equal(isArray(fileList), false, 'fileList');
-      } else {
-        assert.ok(true, 'FileList is not present on window');
-      }
+      let fileListElement = document.createElement('input');
+      fileListElement.type = 'file';
+      let fileList = fileListElement.files;
+      assert.equal(isArray(fileList), false, 'fileList');
     }
   }
 );

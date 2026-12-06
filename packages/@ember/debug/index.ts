@@ -127,7 +127,8 @@ if (DEBUG) {
       case 'debug':
         return debug;
       case 'deprecate':
-        return deprecate;
+        // Callers save this value and restore it later with `setDebugFunction`.
+        return currentDeprecate ?? deprecate;
       case 'debugSeal':
         return debugSeal;
       case 'debugFreeze':
@@ -237,17 +238,19 @@ if (DEBUG) {
     freely added for documentation and debugging purposes without worries of
     incuring any performance penalty.
 
-    ```javascript
-    import Component from '@ember/component';
+    ```gjs {data-filename="app/components/profile.gjs"}
+    import Component from '@glimmer/component';
     import { runInDebug } from '@ember/debug';
 
-    runInDebug(() => {
-      Component.reopen({
-        didInsertElement() {
-          console.log("I'm happy");
-        }
-      });
-    });
+    export default class Profile extends Component {
+      constructor(owner, args) {
+        super(owner, args);
+
+        runInDebug(() => {
+          console.log('Rendering a profile for', this.args.user);
+        });
+      }
+    }
     ```
 
     @method runInDebug
@@ -275,15 +278,11 @@ if (DEBUG) {
 let _warnIfUsingStrippedFeatureFlags;
 
 if (DEBUG && !isTesting() && ENV.LOG_INSPECTOR_HINT) {
-  if (typeof window !== 'undefined' && (isFirefox || isChrome) && window.addEventListener) {
+  if (isFirefox || isChrome) {
     window.addEventListener(
       'load',
       () => {
-        if (
-          document.documentElement &&
-          document.documentElement.dataset &&
-          !document.documentElement.dataset['emberExtension']
-        ) {
+        if (!document.documentElement.dataset['emberExtension']) {
           let downloadURL;
 
           if (isChrome) {

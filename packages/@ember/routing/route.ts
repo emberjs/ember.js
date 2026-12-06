@@ -1,7 +1,8 @@
 import { privatize as P } from '@ember/-internals/container/lib/registry';
-import { addObserver, flushAsyncObservers } from '@ember/-internals/metal/lib/observer';
+import { changeProperties } from '@ember/-internals/metal/lib/property_events';
 import { defineProperty } from '@ember/-internals/metal/lib/properties';
 import { descriptorForProperty } from '@ember/-internals/metal/lib/decorator';
+import { flushChanges, watchProperty } from '@ember/-internals/metal/lib/watchers';
 import {
   eventedOn,
   eventedOne,
@@ -10,18 +11,16 @@ import {
   eventedHas,
 } from '@ember/-internals/metal/lib/evented-methods';
 import type Owner from '@ember/owner';
-import { getOwner } from '@ember/-internals/owner';
+import { getOwner, setOwner } from '@ember/-internals/owner';
+import { registerDestructor } from '@glimmer/destroyable';
 import type { default as BucketCache } from './lib/cache';
-import computed from '@ember/-internals/metal/lib/computed';
 import { get } from '@ember/-internals/metal/lib/property_get';
 import { set } from '@ember/-internals/metal/lib/property_set';
-import getProperties from '@ember/-internals/metal/lib/get_properties';
-import setProperties from '@ember/-internals/metal/lib/set_properties';
 import EmberObject from '@ember/object';
 import Evented from '@ember/object/evented';
 import { copyDefaultValue } from '@ember/-internals/routing/route-managers/classic/query-params';
 import { meta as metaFor } from '@ember/-internals/meta/lib/meta';
-import ActionHandler from '@ember/-internals/runtime/lib/mixins/action_handler';
+import InternalActionHandler from '@ember/-internals/runtime/lib/mixins/action_handler-internal';
 import { isProxy } from '@ember/-internals/utils/lib/is_proxy';
 import lookupDescriptor from '@ember/-internals/utils/lib/lookup-descriptor';
 import type { AnyFn } from '@ember/-internals/utility-types';
@@ -32,6 +31,7 @@ import { assert } from '@ember/debug';
 import EngineInstance from '@ember/engine/instance';
 import { dependentKeyCompat } from '@ember/object/compat';
 import { scheduleMethodOnce } from '@ember/-internals/utils/lib/microtask-scheduling';
+import { untrack } from '@glimmer/validator/lib/tracking';
 import { setRouteManager } from '@ember/-internals/routing/route-managers/registry';
 import { ClassicRouteManager } from '@ember/-internals/routing/route-managers/classic/manager';
 import { hasClassicInterop } from '@ember/-internals/routing/route-managers/api';
@@ -107,7 +107,7 @@ type MaybeReturnType<T> = T extends AnyFn ? ReturnType<T> : unknown;
   @public
 */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-interface Route<Model = unknown> extends ActionHandler {
+interface Route<Model = unknown> extends InternalActionHandler {
   /**
     The `willTransition` action is fired at the beginning of any
     attempted transition with a `Transition` object as the sole
@@ -281,14 +281,42 @@ interface Route<Model = unknown> extends ActionHandler {
   error?(error: Error, transition: Transition): boolean | void;
 }
 
-class Route<Model = unknown> extends EmberObject.extend(ActionHandler) {
+/**
+  The base class of `Route` when the `EMBER_DROP_CLASSIC_FEATURES` build flag
+  is set. It extends no other class.
+
+  The owner passes itself to the constructor. A route without an owner is
+  allowed, as on the classic class.
+
+  The container destroys the route with `@ember/destroyable`. Teardown in
+  subclasses goes in a destructor that `registerDestructor` adds.
+*/
+class PlainRouteBase {
+  /** The container creates instances only through `create`. */
+  static create<T extends PlainRouteBase>(this: new (owner?: Owner) => T, props?: object): T {
+    return new this(props === undefined ? undefined : getOwner(props));
+  }
+
+  constructor(owner?: Owner) {
+    if (owner !== undefined) {
+      setOwner(this, owner);
+    }
+  }
+}
+
+const ClassicRouteBase = EmberObject.extend(InternalActionHandler);
+const RouteBase = (
+  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? PlainRouteBase : ClassicRouteBase
+) as typeof ClassicRouteBase;
+
+class Route<Model = unknown> extends RouteBase {
   static {
     // The deprecated Evented mixin is no longer applied, but instances still
     // provide its methods, so `Evented.detect` must keep returning true.
-    metaFor(this.prototype).addMixin(Evented);
+    if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+      metaFor(this.prototype).addMixin(Evented);
+    }
   }
-
-  static isRouteFactory = true;
 
   /** @internal */
   context = {} as Model;
@@ -309,6 +337,10 @@ class Route<Model = unknown> extends EmberObject.extend(ActionHandler) {
       let bucketCache = owner.lookup(P`-bucket-cache:main`);
       this._router = router as EmberRouter;
       this._bucketCache = bucketCache as BucketCache;
+    }
+
+    if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+      registerDestructor(this, () => this.teardownViews());
     }
   }
 
@@ -374,7 +406,9 @@ class Route<Model = unknown> extends EmberObject.extend(ActionHandler) {
         object[name] = get(model, name);
       }
     } else {
-      object = getProperties(model, params);
+      for (let name of params) {
+        object[name] = get(model, name);
+      }
     }
 
     return object;
@@ -969,7 +1003,7 @@ class Route<Model = unknown> extends EmberObject.extend(ActionHandler) {
     let definedController = this.controllerFor(controllerName, true);
     let controller = definedController ?? this.generateController(controllerName);
     let queryParams = get(this, '_qp') as Route<Model>['_qp'];
-    addQueryParamsObservers(controller, queryParams.propertyNames);
+    watchQueryParams(controller, queryParams.propertyNames);
     this.controller = controller;
     return controller;
   }
@@ -1009,7 +1043,11 @@ class Route<Model = unknown> extends EmberObject.extend(ActionHandler) {
       });
 
       let qpValues = getQueryParamsFor(this, transition[STATE_SYMBOL]!);
-      setProperties(controller, qpValues);
+      changeProperties(() => {
+        for (let [prop, value] of Object.entries(qpValues)) {
+          set(controller, prop, value);
+        }
+      });
     }
 
     this.setupController(controller, context, transition);
@@ -1020,7 +1058,7 @@ class Route<Model = unknown> extends EmberObject.extend(ActionHandler) {
 
     // Setup can cause changes to QPs which need to be propogated immediately in
     // some situations. Eventually, we should work on making these async somehow.
-    flushAsyncObservers(false);
+    flushChanges(false);
   }
 
   /*
@@ -1516,10 +1554,6 @@ class Route<Model = unknown> extends EmberObject.extend(ActionHandler) {
     return route?.currentModel;
   }
 
-  willDestroy() {
-    this.teardownViews();
-  }
-
   /**
     @private
 
@@ -1582,9 +1616,14 @@ class Route<Model = unknown> extends EmberObject.extend(ActionHandler) {
     return params;
   }
 
+  #store?: { find(name: string, value: unknown): unknown };
+
   /** @deprecated Manually define your own store, such as with `@service store` */
-  @computed
   protected get _store() {
+    return (this.#store ??= this._buildStore());
+  }
+
+  private _buildStore() {
     const owner = getOwner(this);
     assert('Route is unexpectedly missing an owner', owner);
     let routeName = this.routeName;
@@ -1631,12 +1670,22 @@ class Route<Model = unknown> extends EmberObject.extend(ActionHandler) {
     };
   }
 
+  #qp?: QueryParamMeta;
+
   /**
     @private
     @property _qp
     */
-  @computed
   protected get _qp(): QueryParamMeta {
+    /**
+      A `<LinkTo>` can build this first, while it renders. The build can
+      create the controller, and its constructor can update tracked state.
+      `untrack` keeps those updates out of the render.
+    */
+    return (this.#qp ??= untrack(() => this._buildQp()));
+  }
+
+  private _buildQp(): QueryParamMeta {
     let combinedQueryParameterConfiguration: ReturnType<typeof mergeEachQueryParams> = {};
 
     let controllerName = this.controllerName || this.routeName;
@@ -1938,25 +1987,30 @@ function mergeEachQueryParams(
   return qps;
 }
 
-function addQueryParamsObservers(controller: any, propNames: string[]) {
-  propNames.forEach((prop) => {
-    if (descriptorForProperty(controller, prop) === undefined) {
-      let desc = lookupDescriptor(controller, prop);
-
-      if (desc !== null && (typeof desc.get === 'function' || typeof desc.set === 'function')) {
-        defineProperty(
-          controller,
-          prop,
-          dependentKeyCompat({
-            get: desc.get,
-            set: desc.set,
-          })
-        );
-      }
+function watchQueryParams(controller: any, propNames: string[]) {
+  for (let prop of propNames) {
+    if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+      wrapNativeAccessor(controller, prop);
     }
 
-    addObserver(controller, `${prop}.[]`, controller, controller._qpChanged, false);
-  });
+    watchProperty(controller, prop, () => controller._qpChanged(controller, prop));
+  }
+}
+
+/**
+  A `@computed` property can depend on a query param that is a native
+  getter and setter only through `dependentKeyCompat`.
+*/
+function wrapNativeAccessor(controller: any, prop: string) {
+  if (descriptorForProperty(controller, prop) !== undefined) {
+    return;
+  }
+
+  let desc = lookupDescriptor(controller, prop);
+
+  if (desc !== null && (typeof desc.get === 'function' || typeof desc.set === 'function')) {
+    defineProperty(controller, prop, dependentKeyCompat({ get: desc.get, set: desc.set }));
+  }
 }
 
 function getEngineRouteName(engine: EngineInstance, routeName: string) {
@@ -1981,28 +2035,12 @@ export function hasDefaultSerialize(route: Route): boolean {
   return route.serialize === defaultSerialize;
 }
 
-// Set these here so they can be overridden with extend
-Route.reopen({
-  mergedProperties: ['queryParams'],
+/**
+  These defaults sit on the prototype, so subclasses can override them. The
+  classic class also merges the `queryParams` of `Route.extend()` calls.
+*/
+const ROUTE_DEFAULTS = {
   queryParams: {},
-  templateName: null,
-  controllerName: null,
-
-  send(...args: any[]) {
-    assert(
-      `Attempted to call .send() with the action '${args[0]}' on the destroyed route '${this.routeName}'.`,
-      !this.isDestroying && !this.isDestroyed
-    );
-    if ((this._router && this._router._routerMicrolib) || !isTesting()) {
-      this._router.send(...args);
-    } else {
-      let name = args.shift();
-      let action = this.actions[name];
-      if (action) {
-        return action.apply(this, args);
-      }
-    }
-  },
 
   /**
     The controller associated with this route.
@@ -2079,7 +2117,38 @@ Route.reopen({
       );
     },
   },
-});
+};
+
+/** The plain `Route` of the `EMBER_DROP_CLASSIC_FEATURES` build has none of these. */
+const CLASSIC_ROUTE_DEFAULTS = {
+  templateName: null,
+  controllerName: null,
+
+  willDestroy(this: Route) {
+    this.teardownViews();
+  },
+
+  send(this: Route, name: string, ...args: any[]) {
+    assert(
+      `Attempted to call .send() with the action '${name}' on the destroyed route '${this.routeName}'.`,
+      !this.isDestroying && !this.isDestroyed
+    );
+    if ((this._router && this._router._routerMicrolib) || !isTesting()) {
+      this._router.send(name, ...args);
+    } else {
+      let action = this.actions[name];
+      if (action) {
+        return action.apply(this, args);
+      }
+    }
+  },
+};
+
+if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+  Object.assign(Route.prototype, ROUTE_DEFAULTS);
+} else {
+  Route.reopen({ mergedProperties: ['queryParams'] }, ROUTE_DEFAULTS, CLASSIC_ROUTE_DEFAULTS);
+}
 
 setRouteManager((owner) => new ClassicRouteManager(owner), Route);
 

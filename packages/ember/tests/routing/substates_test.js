@@ -1,6 +1,7 @@
 import * as RSVP from 'rsvp';
 import Route from '@ember/routing/route';
 import Controller from '@ember/controller';
+import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { service } from '@ember/service';
 import { precompileTemplate } from '@ember/template-compilation';
@@ -1302,6 +1303,14 @@ moduleFor(
       );
 
       this.add(
+        'controller:memere',
+        class extends Controller {
+          queryParams = ['test'];
+          @tracked test = 1;
+        }
+      );
+
+      this.add(
         'route:memere',
         class extends Route {
           queryParams = {
@@ -1326,7 +1335,7 @@ moduleFor(
 
       assert.equal(this.appRouter.currentPath, 'memere.loading', 'Initial route should be loading');
 
-      memereController.set('test', 3);
+      memereController.test = 3;
 
       assert.equal(
         this.appRouter.currentPath,
@@ -1334,11 +1343,7 @@ moduleFor(
         'Initial route should still be loading'
       );
 
-      assert.equal(
-        memereController.get('test'),
-        3,
-        'Controller query param value should have changed'
-      );
+      assert.equal(memereController.test, 3, 'Controller query param value should have changed');
       deferred.resolve();
 
       return promise;

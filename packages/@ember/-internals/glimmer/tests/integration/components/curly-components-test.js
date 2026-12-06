@@ -5,16 +5,16 @@ import {
   equalTokens,
   equalsElement,
   runTask,
+  defineSimpleModifier,
 } from 'internal-test-helpers';
 
 import { tracked } from '@ember/-internals/metal';
-import { alias } from '@ember/object/computed';
 import Service, { service } from '@ember/service';
-import EmberObject, { set, computed } from '@ember/object';
-import { A as emberA } from '@ember/array';
+import EmberObject, { set } from '@ember/object';
+import { trackedArray } from '@ember/reactive/collections';
 
 import { htmlSafe } from '../../utils/helpers';
-import PositionalComponent from '../../utils/positional-component';
+import { PositionalComponent } from '../../utils/positional-component';
 import GlimmerComponent from '@glimmer/component';
 import { template } from '@ember/template-compiler/runtime';
 import { setComponentTemplate } from '@glimmer/manager';
@@ -656,82 +656,6 @@ moduleFor(
       this.assertText('In layout - someProp: something here - In template');
     }
 
-    ['@test static arbitrary number of positional parameters'](assert) {
-      this.owner.register(
-        'component:sample-component',
-        template(
-          strip`
-            {{#each this.names as |name|}}
-              {{name}}
-            {{/each}}
-          `,
-          {
-            component: class extends PositionalComponent {
-              static positionalParams = 'names';
-            },
-            strictMode: false,
-          }
-        )
-      );
-
-      this.render(strip`
-      <div id="args-3">{{sample-component "Foo" 4 "Bar"}}</div>
-      <div id="args-5">{{sample-component "Foo" 4 "Bar" 5 "Baz"}}</div>`);
-
-      assert.equal(this.$('#args-3').text(), 'Foo4Bar');
-      assert.equal(this.$('#args-5').text(), 'Foo4Bar5Baz');
-
-      runTask(() => this.rerender());
-
-      assert.equal(this.$('#args-3').text(), 'Foo4Bar');
-      assert.equal(this.$('#args-5').text(), 'Foo4Bar5Baz');
-    }
-
-    ['@test dynamic arbitrary number of positional parameters']() {
-      this.owner.register(
-        'component:sample-component',
-        template(
-          strip`
-            {{#each this.n as |name|}}
-              {{name}}
-            {{/each}}
-          `,
-          {
-            component: class extends PositionalComponent {
-              static positionalParams = 'n';
-            },
-            strictMode: false,
-          }
-        )
-      );
-
-      this.render(`{{sample-component this.user1 this.user2}}`, {
-        user1: 'Foo',
-        user2: 4,
-      });
-
-      this.assertText('Foo4');
-
-      runTask(() => this.rerender());
-
-      this.assertText('Foo4');
-
-      runTask(() => this.context.set('user1', 'Bar'));
-
-      this.assertText('Bar4');
-
-      runTask(() => this.context.set('user2', '5'));
-
-      this.assertText('Bar5');
-
-      runTask(() => {
-        this.context.set('user1', 'Foo');
-        this.context.set('user2', 4);
-      });
-
-      this.assertText('Foo4');
-    }
-
     ['@test (has-block) is true when block supplied']() {
       this.owner.register(
         'component:with-block',
@@ -837,64 +761,6 @@ moduleFor(
       this.assertText('In block No Block Param!');
     }
 
-    ['@test static named positional parameters']() {
-      this.owner.register(
-        'component:sample-component',
-        setComponentTemplate(
-          precompileTemplate('{{this.name}}{{this.age}}'),
-          class extends PositionalComponent {
-            static positionalParams = ['name', 'age'];
-          }
-        )
-      );
-
-      this.render('{{sample-component "Quint" 4}}');
-
-      this.assertText('Quint4');
-
-      runTask(() => this.rerender());
-
-      this.assertText('Quint4');
-    }
-
-    ['@test dynamic named positional parameters']() {
-      this.owner.register(
-        'component:sample-component',
-        setComponentTemplate(
-          precompileTemplate('{{this.name}}{{this.age}}'),
-          class extends PositionalComponent {
-            static positionalParams = ['name', 'age'];
-          }
-        )
-      );
-
-      this.render('{{sample-component this.myName this.myAge}}', {
-        myName: 'Quint',
-        myAge: 4,
-      });
-
-      this.assertText('Quint4');
-
-      runTask(() => this.rerender());
-
-      this.assertText('Quint4');
-
-      runTask(() => this.context.set('myName', 'Sergio'));
-
-      this.assertText('Sergio4');
-
-      runTask(() => this.context.set('myAge', 2));
-
-      this.assertText('Sergio2');
-
-      runTask(() => {
-        this.context.set('myName', 'Quint');
-        this.context.set('myAge', 4);
-      });
-
-      this.assertText('Quint4');
-    }
-
     ['@test yield to inverse']() {
       this.owner.register(
         'component:my-if',
@@ -904,6 +770,48 @@ moduleFor(
               Yes:{{yield @someValue}}
             {{else}}
               No:{{yield to="inverse"}}
+            {{/if}}
+          `,
+          { component: templateOnly(), strictMode: false }
+        )
+      );
+
+      this.render(
+        strip`
+      {{#my-if predicate=this.activated someValue=42 as |result|}}
+        Hello{{result}}
+      {{else}}
+        Goodbye
+      {{/my-if}}`,
+        {
+          activated: true,
+        }
+      );
+
+      this.assertText('Yes:Hello42');
+
+      runTask(() => this.rerender());
+
+      this.assertText('Yes:Hello42');
+
+      runTask(() => this.context.set('activated', false));
+
+      this.assertText('No:Goodbye');
+
+      runTask(() => this.context.set('activated', true));
+
+      this.assertText('Yes:Hello42');
+    }
+
+    ['@test yield to else']() {
+      this.owner.register(
+        'component:my-if',
+        template(
+          strip`
+            {{#if @predicate}}
+              Yes:{{yield @someValue}}
+            {{else}}
+              No:{{yield to="else"}}
             {{/if}}
           `,
           { component: templateOnly(), strictMode: false }
@@ -957,6 +865,24 @@ moduleFor(
       {{#check-inverse}}{{else}}{{/check-inverse}}`);
 
       this.assertHTML('NoYes');
+
+      this.assertStableRerender();
+    }
+
+    ['@test (has-block "inverse") in content position']() {
+      this.owner.register(
+        'component:check-inverse',
+        template('[{{has-block "inverse"}}]', {
+          component: templateOnly(),
+          strictMode: false,
+        })
+      );
+
+      this.render(strip`
+      {{#check-inverse}}{{/check-inverse}}
+      {{#check-inverse}}{{else}}{{/check-inverse}}`);
+
+      this.assertHTML('[false][true]');
 
       this.assertStableRerender();
     }
@@ -1326,7 +1252,7 @@ moduleFor(
         setComponentTemplate(precompileTemplate('Child: {{@item}}.'), templateOnly())
       );
 
-      let items = emberA(['Tom', 'Dick', 'Harry']);
+      let items = trackedArray(['Tom', 'Dick', 'Harry']);
 
       this.render('{{non-block items=this.items}}', { items });
 
@@ -1336,15 +1262,15 @@ moduleFor(
 
       this.assertText('In layout. [Child: Tom.][Child: Dick.][Child: Harry.]');
 
-      runTask(() => this.context.get('items').pushObject('Sergio'));
+      runTask(() => this.context.get('items').push('Sergio'));
 
       this.assertText('In layout. [Child: Tom.][Child: Dick.][Child: Harry.][Child: Sergio.]');
 
-      runTask(() => this.context.get('items').shiftObject());
+      runTask(() => this.context.get('items').shift());
 
       this.assertText('In layout. [Child: Dick.][Child: Harry.][Child: Sergio.]');
 
-      runTask(() => this.context.set('items', emberA(['Tom', 'Dick', 'Harry'])));
+      runTask(() => this.context.set('items', ['Tom', 'Dick', 'Harry']));
 
       this.assertText('In layout. [Child: Tom.][Child: Dick.][Child: Harry.]');
     }
@@ -1354,8 +1280,8 @@ moduleFor(
       this.registerService(
         'name',
         class extends Service {
-          init() {
-            super.init(...arguments);
+          constructor(owner) {
+            super(owner);
             serviceInstance = this;
           }
           last = 'Jackson';
@@ -1382,13 +1308,13 @@ moduleFor(
       this.assertText('Jackson');
 
       runTask(() => {
-        serviceInstance.set('last', 'McGuffey');
+        set(serviceInstance, 'last', 'McGuffey');
       });
 
       this.assertText('McGuffey');
 
       runTask(() => {
-        serviceInstance.set('last', 'Jackson');
+        set(serviceInstance, 'last', 'Jackson');
       });
 
       this.assertText('Jackson');
@@ -1512,87 +1438,6 @@ moduleFor(
       this.assertText('Hi!');
     }
 
-    ['@test can access properties off of rest style positionalParams array']() {
-      this.owner.register(
-        'component:foo-bar',
-        setComponentTemplate(
-          precompileTemplate(`{{this.things.length}}`),
-          class extends PositionalComponent {
-            static positionalParams = 'things';
-          }
-        )
-      );
-
-      this.render('{{foo-bar "foo" "bar" "baz"}}');
-
-      this.assertText('3');
-    }
-
-    ['@test ensure aliases are watched properly [GH#17243]']() {
-      let fooInstance, barInstance;
-
-      let FooComponent = class extends GlimmerComponent {
-        source = 'first';
-
-        @alias('source')
-        foo;
-
-        constructor(owner, args) {
-          super(owner, args);
-          fooInstance = this;
-        }
-      };
-
-      this.owner.register(
-        'component:foo',
-        setComponentTemplate(precompileTemplate('{{this.foo}}'), FooComponent)
-      );
-
-      let BarComponent = class extends GlimmerComponent {
-        target = null;
-
-        constructor(owner, args) {
-          super(owner, args);
-          barInstance = this;
-        }
-
-        @computed('target.foo')
-        get bar() {
-          if (this.target) {
-            return this.target.foo.toUpperCase();
-          }
-          return null;
-        }
-      };
-
-      this.owner.register(
-        'component:bar',
-        setComponentTemplate(precompileTemplate('{{this.bar}}'), BarComponent)
-      );
-
-      this.render('[<Foo />][<Bar />]');
-
-      this.assertText('[first][]');
-
-      // addObserver
-      runTask(() => set(barInstance, 'target', fooInstance));
-
-      this.assertText('[first][FIRST]');
-
-      runTask(() => set(fooInstance, 'source', 'second'));
-
-      this.assertText('[second][SECOND]');
-
-      // removeObserver
-      runTask(() => set(barInstance, 'target', null));
-
-      this.assertText('[second][]');
-
-      runTask(() => set(fooInstance, 'source', 'third'));
-
-      this.assertText('[third][]');
-    }
-
     ['@test it can render a basic component in native ES class syntax'](assert) {
       let testContext = this;
       this.owner.register(
@@ -1646,6 +1491,183 @@ moduleFor(
       runTask(() => this.rerender());
 
       this.assertText('foo component');
+    }
+
+    ['@test class is applied before modifiers are installed'](assert) {
+      assert.expect(1);
+
+      this.owner.register(
+        'component:foo-bar',
+        setComponentTemplate(
+          precompileTemplate('<div class={{@class}} {{this.inserted}}></div>'),
+          class extends GlimmerComponent {
+            inserted = defineSimpleModifier((element) => {
+              assert.ok(element.classList.contains('foo-bar'), 'the class is on the element');
+            });
+          }
+        )
+      );
+
+      this.render('{{foo-bar class="foo-bar"}}');
+    }
+
+    ['@test child triggers revalidate during parent destruction (GH#13846)']() {
+      this.owner.register(
+        'component:x-select',
+        setComponentTemplate(
+          precompileTemplate('<select>{{yield this}}</select>'),
+          class extends GlimmerComponent {
+            @tracked value = null;
+
+            options = [];
+
+            updateValue() {
+              let last = this.options[this.options.length - 1];
+
+              this.value = last ? last.args.value : null;
+            }
+
+            registerOption(option) {
+              this.options.push(option);
+            }
+
+            unregisterOption(option) {
+              this.options.splice(this.options.indexOf(option), 1);
+
+              this.updateValue();
+            }
+          }
+        )
+      );
+
+      this.owner.register(
+        'component:x-option',
+        setComponentTemplate(
+          precompileTemplate('<option selected={{this.selected}}>{{yield}}</option>'),
+          class extends GlimmerComponent {
+            constructor(owner, args) {
+              super(owner, args);
+
+              this.args.select.registerOption(this);
+            }
+
+            get selected() {
+              return this.args.value === this.args.select.value;
+            }
+
+            willDestroy() {
+              super.willDestroy();
+
+              this.args.select.unregisterOption(this);
+            }
+          }
+        )
+      );
+
+      this.render(strip`
+      {{#x-select as |select|}}
+        {{#x-option value="1" select=select}}1{{/x-option}}
+        {{#x-option value="2" select=select}}2{{/x-option}}
+      {{/x-select}}
+    `);
+
+      this.teardown();
+
+      this.assert.ok(true, 'no errors during teardown');
+    }
+
+    ['@test setting a tracked property in willDestroy does not assert (GH#14273)'](assert) {
+      assert.expect(2);
+
+      this.owner.register(
+        'component:foo-bar',
+        setComponentTemplate(
+          precompileTemplate(`{{#if this.showFoo}}things{{/if}}`),
+          class extends GlimmerComponent {
+            @tracked showFoo = true;
+
+            willDestroy() {
+              super.willDestroy();
+
+              this.showFoo = false;
+              assert.ok(true, 'willDestroy was fired');
+            }
+          }
+        )
+      );
+
+      this.render(`{{foo-bar}}`);
+
+      this.assertText('things');
+    }
+
+    ['@test static arbitrary number of positional parameters'](assert) {
+      this.owner.register(
+        'component:sample-component',
+        setComponentTemplate(
+          precompileTemplate('{{#each this.positional as |name|}}{{name}}{{/each}}'),
+          class extends PositionalComponent {}
+        )
+      );
+
+      this.render(strip`
+      <div id="args-3">{{sample-component "Foo" 4 "Bar"}}</div>
+      <div id="args-5">{{sample-component "Foo" 4 "Bar" 5 "Baz"}}</div>`);
+
+      assert.equal(this.$('#args-3').text(), 'Foo4Bar');
+      assert.equal(this.$('#args-5').text(), 'Foo4Bar5Baz');
+
+      runTask(() => this.rerender());
+
+      assert.equal(this.$('#args-3').text(), 'Foo4Bar');
+      assert.equal(this.$('#args-5').text(), 'Foo4Bar5Baz');
+    }
+
+    ['@test dynamic arbitrary number of positional parameters']() {
+      this.owner.register(
+        'component:sample-component',
+        setComponentTemplate(
+          precompileTemplate('{{#each this.positional key="@index" as |name|}}{{name}}{{/each}}'),
+          class extends PositionalComponent {}
+        )
+      );
+
+      this.render('{{sample-component this.user1 this.user2}}', { user1: 'Foo', user2: 4 });
+
+      this.assertText('Foo4');
+
+      runTask(() => this.rerender());
+
+      this.assertText('Foo4');
+
+      runTask(() => set(this.context, 'user1', 'Bar'));
+
+      this.assertText('Bar4');
+
+      runTask(() => set(this.context, 'user2', '5'));
+
+      this.assertText('Bar5');
+
+      runTask(() => {
+        set(this.context, 'user1', 'Foo');
+        set(this.context, 'user2', 4);
+      });
+
+      this.assertText('Foo4');
+    }
+
+    ['@test can access properties off of the positional arguments array']() {
+      this.owner.register(
+        'component:foo-bar',
+        setComponentTemplate(
+          precompileTemplate('{{this.positional.length}}'),
+          class extends PositionalComponent {}
+        )
+      );
+
+      this.render('{{foo-bar "foo" "bar" "baz"}}');
+
+      this.assertText('3');
     }
   }
 );

@@ -2,6 +2,7 @@
   @module @ember/object/core
 */
 
+import { InternalMixin } from '@ember/object/mixin-internal';
 import { getFactoryFor, setFactoryFor } from '@ember/-internals/container/lib/container';
 import { type default as Owner, getOwner } from '@ember/-internals/owner';
 import { guidFor } from '@ember/-internals/utils/lib/guid';
@@ -15,9 +16,9 @@ import { defineProperty } from '@ember/-internals/metal/lib/properties';
 import { descriptorForProperty, isClassicDecorator } from '@ember/-internals/metal/lib/decorator';
 import { DEBUG_INJECTION_FUNCTIONS } from '@ember/-internals/metal/lib/injected_property';
 import { finalizeDecoratedClass } from '@ember/-internals/metal/lib/decorator-util';
-import Mixin, { applyMixin } from '@ember/object/mixin';
-import { INTERNAL_MIXIN_CREATE } from '@ember/-internals/utils/lib/internal-mixin-create';
-import ActionHandler from '@ember/-internals/runtime/lib/mixins/action_handler';
+import type Mixin from '@ember/object/mixin';
+import { applyMixin } from '@ember/object/mixin';
+import InternalActionHandler from '@ember/-internals/runtime/lib/mixins/action_handler-internal';
 import makeArray from '@ember/array/make';
 import { assert } from '@ember/debug';
 import { DEBUG } from '@glimmer/env';
@@ -53,7 +54,7 @@ function hasToStringExtension(val: unknown): val is HasToStringExtension {
     typeof (val as HasToStringExtension).toStringExtension === 'function'
   );
 }
-const reopen = Mixin.prototype.reopen;
+const reopen = InternalMixin.prototype.reopen;
 
 const wasApplied = new WeakSet();
 const prototypeMixinMap = new WeakMap();
@@ -80,7 +81,7 @@ function initialize(obj: CoreObject, properties?: unknown) {
     assert(
       'EmberObject.create no longer supports mixing in other ' +
         'definitions, use .extend & .create separately instead.',
-      !(properties instanceof Mixin)
+      !(properties instanceof InternalMixin)
     );
 
     let concatenatedProperties = obj.concatenatedProperties;
@@ -107,7 +108,7 @@ function initialize(obj: CoreObject, properties?: unknown) {
       assert(
         '`actions` must be provided at extend time, not at create time, ' +
           'when Ember.ActionHandler is used (i.e. views, controllers & routes).',
-        !(keyName === 'actions' && ActionHandler.detect(obj))
+        !(keyName === 'actions' && InternalActionHandler.detect(obj))
       );
 
       let possibleDesc = descriptorForProperty(obj, keyName, m);
@@ -359,7 +360,7 @@ class CoreObject {
     in the superclass. However, there are some cases where it is preferable
     to build up a property's value by combining the superclass' property
     value with the subclass' value. An example of this in use within Ember
-    is the `classNames` property of `Component` from `@ember/component`.
+    is the `queryParams` property of `Controller` from `@ember/controller`.
 
     Here is some sample code showing the difference between a concatenated
     property and a normal one:
@@ -409,8 +410,7 @@ class CoreObject {
     Using the `concatenatedProperties` property, we can tell Ember to mix the
     content of the properties.
 
-    In `Component` the `classNames`, `classNameBindings` and
-    `attributeBindings` properties are concatenated.
+    In `Controller` the `queryParams` property is concatenated.
 
     This feature is available for you to use throughout the Ember object model,
     although typical app developers are likely to use it infrequently. Since
@@ -631,16 +631,6 @@ class CoreObject {
     This defines a new subclass of EmberObject: `Person`. It contains one method: `say()`.
 
     You can also create a subclass from any existing class by calling its `extend()` method.
-    For example, you might want to create a subclass of Ember's built-in `Component` class:
-
-    ```javascript
-    import Component from '@ember/component';
-
-    const PersonComponent = Component.extend({
-      tagName: 'li',
-      classNameBindings: ['isAdministrator']
-    });
-    ```
 
     When defining a subclass, you can override methods but still access the
     implementation of your parent class by calling the special `_super()` method:
@@ -709,10 +699,10 @@ class CoreObject {
     @param {Object} [arguments]* Object containing values to use within the new class
     @public
   */
-  static extend<Statics, Instance, M extends Array<unknown>>(
-    this: Statics & EmberClassConstructor<Instance>,
+  static extend<Statics extends EmberClassConstructor<unknown>, M extends Array<unknown>>(
+    this: Statics,
     ...mixins: M
-  ): Readonly<Statics> & EmberClassConstructor<Instance> & MergeArray<M>;
+  ): Statics & MergeArray<M>;
   static extend(...mixins: any[]) {
     let Class = class extends this {};
     reopen.apply(Class.PrototypeMixin, mixins);
@@ -853,7 +843,7 @@ class CoreObject {
       // make sure that it gets properly applied. Reusing the same mixin after
       // the first `proto` call will cause it to get skipped.
       if (prototypeMixinMap.has(this)) {
-        prototypeMixinMap.set(this, Mixin[INTERNAL_MIXIN_CREATE](this.PrototypeMixin));
+        prototypeMixinMap.set(this, InternalMixin.create(this.PrototypeMixin));
       }
     }
   }
@@ -1012,7 +1002,7 @@ class CoreObject {
   static get PrototypeMixin() {
     let prototypeMixin = prototypeMixinMap.get(this);
     if (prototypeMixin === undefined) {
-      prototypeMixin = Mixin[INTERNAL_MIXIN_CREATE]();
+      prototypeMixin = InternalMixin.create();
       prototypeMixin.ownerConstructor = this;
       prototypeMixinMap.set(this, prototypeMixin);
     }
@@ -1066,7 +1056,7 @@ function flattenProps(this: typeof CoreObject, ...props: Array<Record<string, un
     assert(
       'EmberObject.create no longer supports mixing in other ' +
         'definitions, use .extend & .create separately instead.',
-      !(properties instanceof Mixin)
+      !(properties instanceof InternalMixin)
     );
 
     let keyNames = Object.keys(properties);

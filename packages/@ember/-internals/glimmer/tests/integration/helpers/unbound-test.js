@@ -7,11 +7,23 @@ import {
 } from 'internal-test-helpers';
 
 import { set, get, setProperties } from '@ember/object';
-import { A as emberA } from '@ember/array';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
 
 import Component from '@glimmer/component';
+import { Helper } from '@ember/-internals/glimmer';
+
+class CapitalizeName extends Helper {
+  compute([value]) {
+    return value ? get(value, 'firstName').toUpperCase() : '';
+  }
+}
+
+class ConcatNames extends Helper {
+  compute([value]) {
+    return (value ? get(value, 'firstName') : '') + (value ? get(value, 'lastName') : '');
+  }
+}
 
 moduleFor(
   'Helpers test: {{unbound}}',
@@ -44,7 +56,7 @@ moduleFor(
 
     ['@test should be able to use unbound helper in #each helper']() {
       this.render(`<ul>{{#each this.items as |item|}}<li>{{unbound item}}</li>{{/each}}</ul>`, {
-        items: emberA(['a', 'b', 'c', 1, 2, 3]),
+        items: ['a', 'b', 'c', 1, 2, 3],
       });
 
       this.assertText('abc123');
@@ -58,7 +70,7 @@ moduleFor(
       this.render(
         `<ul>{{#each this.items as |item|}}<li>{{unbound item.wham}}</li>{{/each}}</ul>`,
         {
-          items: emberA([{ wham: 'bam' }, { wham: 1 }]),
+          items: [{ wham: 'bam' }, { wham: 1 }],
         }
       );
 
@@ -68,11 +80,11 @@ moduleFor(
 
       this.assertText('bam1');
 
-      runTask(() => this.context.items.setEach('wham', 'HEY'));
+      runTask(() => this.context.items.forEach((item) => set(item, 'wham', 'HEY')));
 
       this.assertText('bam1');
 
-      runTask(() => set(this.context, 'items', emberA([{ wham: 'bam' }, { wham: 1 }])));
+      runTask(() => set(this.context, 'items', [{ wham: 'bam' }, { wham: 1 }]));
 
       this.assertText('bam1');
     }
@@ -112,7 +124,7 @@ moduleFor(
     }
 
     ['@test should property escape unsafe hrefs']() {
-      let unsafeUrls = emberA([
+      let unsafeUrls = [
         {
           name: 'Bob',
           url: 'javascript:bob-is-cool',
@@ -125,7 +137,7 @@ moduleFor(
           name: 'Richard',
           url: 'javascript:richard-is-cool',
         },
-      ]);
+      ];
 
       this.render(
         `<ul>{{#each this.people as |person|}}<li><a href="{{unbound person.url}}">{{person.name}}</a></li>{{/each}}</ul>`,
@@ -154,7 +166,9 @@ moduleFor(
 
       this.assertHTML(escapedHtml);
 
-      runTask(() => this.context.people.setEach('url', 'http://google.com'));
+      runTask(() =>
+        this.context.people.forEach((person) => set(person, 'url', 'http://google.com'))
+      );
 
       this.assertHTML(escapedHtml);
 
@@ -372,41 +386,8 @@ moduleFor(
     }
 
     async ['@test should be able to render an unbound helper invocation for helpers with dependent keys']() {
-      this.registerHelper('capitalizeName', {
-        destroy() {
-          this.removeObserver('value.firstName', this, this.recompute);
-          this._super(...arguments);
-        },
-
-        compute([value]) {
-          if (this.value) {
-            this.removeObserver('value.firstName', this, this.recompute);
-          }
-          this.set('value', value);
-          this.addObserver('value.firstName', this, this.recompute);
-          return value ? get(value, 'firstName').toUpperCase() : '';
-        },
-      });
-
-      this.registerHelper('concatNames', {
-        destroy() {
-          this.teardown();
-          this._super(...arguments);
-        },
-        teardown() {
-          this.removeObserver('value.firstName', this, this.recompute);
-          this.removeObserver('value.lastName', this, this.recompute);
-        },
-        compute([value]) {
-          if (this.value) {
-            this.teardown();
-          }
-          this.set('value', value);
-          this.addObserver('value.firstName', this, this.recompute);
-          this.addObserver('value.lastName', this, this.recompute);
-          return (value ? get(value, 'firstName') : '') + (value ? get(value, 'lastName') : '');
-        },
-      });
+      this.registerCustomHelper('capitalizeName', CapitalizeName);
+      this.registerCustomHelper('concatNames', ConcatNames);
 
       this.render(
         `{{capitalizeName this.person}} {{unbound (capitalizeName this.person)}} {{concatNames this.person}} {{unbound (concatNames this.person)}}`,
@@ -447,7 +428,7 @@ moduleFor(
       this.render(
         `{{#each this.people as |person|}}{{capitalize person.firstName}} {{unbound (capitalize person.firstName)}}{{/each}}`,
         {
-          people: emberA([
+          people: [
             {
               firstName: 'shooby',
               lastName: 'taylor',
@@ -456,7 +437,7 @@ moduleFor(
               firstName: 'cindy',
               lastName: 'taylor',
             },
-          ]),
+          ],
         }
       );
 
@@ -466,66 +447,29 @@ moduleFor(
 
       this.assertText('SHOOBY SHOOBYCINDY CINDY');
 
-      runTask(() => this.context.people.setEach('firstName', 'chad'));
+      runTask(() => this.context.people.forEach((person) => set(person, 'firstName', 'chad')));
 
       this.assertText('CHAD SHOOBYCHAD CINDY');
 
       runTask(() =>
-        set(
-          this.context,
-          'people',
-          emberA([
-            {
-              firstName: 'shooby',
-              lastName: 'taylor',
-            },
-            {
-              firstName: 'cindy',
-              lastName: 'taylor',
-            },
-          ])
-        )
+        set(this.context, 'people', [
+          {
+            firstName: 'shooby',
+            lastName: 'taylor',
+          },
+          {
+            firstName: 'cindy',
+            lastName: 'taylor',
+          },
+        ])
       );
 
       this.assertText('SHOOBY SHOOBYCINDY CINDY');
     }
 
     async ['@test should be able to render an unbound helper invocation with bound hash options']() {
-      this.registerHelper('capitalizeName', {
-        destroy() {
-          this.removeObserver('value.firstName', this, this.recompute);
-          this._super(...arguments);
-        },
-
-        compute([value]) {
-          if (this.value) {
-            this.removeObserver('value.firstName', this, this.recompute);
-          }
-          this.set('value', value);
-          this.addObserver('value.firstName', this, this.recompute);
-          return value ? get(value, 'firstName').toUpperCase() : '';
-        },
-      });
-
-      this.registerHelper('concatNames', {
-        destroy() {
-          this.teardown();
-          this._super(...arguments);
-        },
-        teardown() {
-          this.removeObserver('value.firstName', this, this.recompute);
-          this.removeObserver('value.lastName', this, this.recompute);
-        },
-        compute([value]) {
-          if (this.value) {
-            this.teardown();
-          }
-          this.set('value', value);
-          this.addObserver('value.firstName', this, this.recompute);
-          this.addObserver('value.lastName', this, this.recompute);
-          return (value ? get(value, 'firstName') : '') + (value ? get(value, 'lastName') : '');
-        },
-      });
+      this.registerCustomHelper('capitalizeName', CapitalizeName);
+      this.registerCustomHelper('concatNames', ConcatNames);
 
       this.render(
         `{{capitalizeName this.person}} {{unbound (capitalizeName this.person)}} {{concatNames this.person}} {{unbound (concatNames this.person)}}`,

@@ -8,14 +8,18 @@ import {
 
 import { DEBUG } from '@glimmer/env';
 import { set } from '@ember/object';
+import { helper } from '@ember/component/helper';
 import { getOwner } from '@ember/-internals/owner';
 import Controller from '@ember/controller';
+import { tracked } from '@glimmer/tracking';
 import Engine, { getEngineParent } from '@ember/engine';
 import { precompileTemplate } from '@ember/template-compilation';
 
 import { backtrackingMessageFor } from '../utils/debug-stack';
 import Component from '@glimmer/component';
 import { setComponentTemplate } from '@glimmer/manager';
+import Service, { service } from '@ember/service';
+import { template } from '@ember/template-compiler';
 
 moduleFor(
   '{{mount}} single param assertion',
@@ -82,7 +86,7 @@ moduleFor(
       let controller;
 
       this.engineRegistrations['controller:application'] = class extends Controller {
-        username = 'dgeb';
+        @tracked username = 'dgeb';
 
         init() {
           super.init(...arguments);
@@ -102,11 +106,11 @@ moduleFor(
 
         this.assertInnerHTML('<h2>Chat here, dgeb</h2>');
 
-        runTask(() => set(controller, 'username', 'chancancode'));
+        runTask(() => (controller.username = 'chancancode'));
 
         this.assertInnerHTML('<h2>Chat here, chancancode</h2>');
 
-        runTask(() => set(controller, 'username', 'dgeb'));
+        runTask(() => (controller.username = 'dgeb'));
 
         this.assertInnerHTML('<h2>Chat here, dgeb</h2>');
       });
@@ -153,7 +157,6 @@ moduleFor(
         ComponentWithBacktrackingSet;
 
       let expectedBacktrackingMessage = backtrackingMessageFor('name', 'Person \\(Ben\\)', {
-        includeTopLevel: 'outlet',
         renderTree: [
           '{{outlet}} for application',
           '@Component',
@@ -177,7 +180,7 @@ moduleFor(
       this.add(
         'controller:bound-engine-name',
         class extends Controller {
-          engineName = null;
+          @tracked engineName = null;
 
           init() {
             super.init(...arguments);
@@ -215,27 +218,27 @@ moduleFor(
       return this.visit('/bound-engine-name').then(() => {
         this.assertInnerHTML('<!---->');
 
-        runTask(() => set(controller, 'engineName', 'foo'));
+        runTask(() => (controller.engineName = 'foo'));
 
         this.assertInnerHTML('<h2>Foo Engine</h2>');
 
-        runTask(() => set(controller, 'engineName', undefined));
+        runTask(() => (controller.engineName = undefined));
 
         this.assertInnerHTML('<!---->');
 
-        runTask(() => set(controller, 'engineName', 'foo'));
+        runTask(() => (controller.engineName = 'foo'));
 
         this.assertInnerHTML('<h2>Foo Engine</h2>');
 
-        runTask(() => set(controller, 'engineName', 'bar'));
+        runTask(() => (controller.engineName = 'bar'));
 
         this.assertInnerHTML('<h2>Bar Engine</h2>');
 
-        runTask(() => set(controller, 'engineName', 'foo'));
+        runTask(() => (controller.engineName = 'foo'));
 
         this.assertInnerHTML('<h2>Foo Engine</h2>');
 
-        runTask(() => set(controller, 'engineName', null));
+        runTask(() => (controller.engineName = null));
 
         this.assertInnerHTML('<!---->');
       });
@@ -349,7 +352,7 @@ moduleFor(
       this.add(
         'controller:engine-params-bound',
         class extends Controller {
-          boundParamValue = null;
+          @tracked boundParamValue = null;
           init() {
             super.init(...arguments);
             controller = this;
@@ -364,27 +367,27 @@ moduleFor(
       return this.visit('/engine-params-bound').then(() => {
         this.assertInnerHTML('<h2>Param Engine: </h2>');
 
-        runTask(() => set(controller, 'boundParamValue', 'bar'));
+        runTask(() => (controller.boundParamValue = 'bar'));
 
         this.assertInnerHTML('<h2>Param Engine: bar</h2>');
 
-        runTask(() => set(controller, 'boundParamValue', undefined));
+        runTask(() => (controller.boundParamValue = undefined));
 
         this.assertInnerHTML('<h2>Param Engine: </h2>');
 
-        runTask(() => set(controller, 'boundParamValue', 'bar'));
+        runTask(() => (controller.boundParamValue = 'bar'));
 
         this.assertInnerHTML('<h2>Param Engine: bar</h2>');
 
-        runTask(() => set(controller, 'boundParamValue', 'baz'));
+        runTask(() => (controller.boundParamValue = 'baz'));
 
         this.assertInnerHTML('<h2>Param Engine: baz</h2>');
 
-        runTask(() => set(controller, 'boundParamValue', 'bar'));
+        runTask(() => (controller.boundParamValue = 'bar'));
 
         this.assertInnerHTML('<h2>Param Engine: bar</h2>');
 
-        runTask(() => set(controller, 'boundParamValue', null));
+        runTask(() => (controller.boundParamValue = null));
 
         this.assertInnerHTML('<h2>Param Engine: </h2>');
       });
@@ -431,6 +434,421 @@ moduleFor(
       return this.visit('/engine-params-contextual-component').then(() => {
         this.assertText('foo-component rendered! - rendered app-bar-component from the app');
       });
+    }
+  }
+);
+
+moduleFor(
+  '{{mount}} owner tests',
+  class extends ApplicationTestCase {
+    constructor() {
+      super(...arguments);
+
+      this.owners = {};
+      let owners = this.owners;
+      let stash = (this.stash = {});
+      let capture = (name) =>
+        class extends Component {
+          constructor(owner, args) {
+            super(owner, args);
+            owners[name] = getOwner(this);
+          }
+        };
+
+      this.router.map(function () {
+        this.route('owner-check');
+      });
+
+      this.add(
+        'component:app-check',
+        setComponentTemplate(precompileTemplate('app-check'), capture('appCheck'))
+      );
+
+      this.add(
+        'engine:owner-engine',
+        class extends Engine {
+          router = null;
+          Resolver = ModuleBasedTestResolver;
+
+          init() {
+            super.init(...arguments);
+            this.register(
+              'template:application',
+              precompileTemplate(
+                '<EngineOuter />{{@model.foo}}{{stash-curried (component "engine-check")}}'
+              )
+            );
+            this.register(
+              'component:engine-outer',
+              setComponentTemplate(precompileTemplate('<EngineInner />'), capture('outer'))
+            );
+            this.register(
+              'component:engine-check',
+              setComponentTemplate(precompileTemplate('<EngineProbe />'), capture('engineCheck'))
+            );
+            this.register(
+              'component:engine-probe',
+              setComponentTemplate(precompileTemplate('probe'), capture('engineProbe'))
+            );
+            this.register(
+              'helper:stash-curried',
+              helper(([curried]) => {
+                stash.curried = curried;
+              })
+            );
+            this.register(
+              'component:engine-inner',
+              setComponentTemplate(precompileTemplate('engine-inner'), capture('inner'))
+            );
+          }
+        }
+      );
+    }
+
+    ['@test components rendered inside an engine are created with the engine as their owner']() {
+      this.add(
+        'template:owner-check',
+        precompileTemplate('{{mount "owner-engine" model=(hash foo=(component "app-check"))}}')
+      );
+
+      return this.visit('/owner-check').then(() => {
+        let { outer, inner } = this.owners;
+
+        this.assert.ok(outer !== this.applicationInstance, 'engine owner is not the app');
+        this.assert.ok(getEngineParent(outer) === this.applicationInstance, 'engine parent');
+        this.assert.ok(inner === outer, 'nested components share the engine owner');
+        this.assertText('engine-innerapp-check');
+      });
+    }
+
+    // Apps depend on this: a curried component is created with the owner of the scope that
+    // invokes it, not the owner captured by currying.
+    ['@test a component curried in the application is created with the engine as owner when invoked in an engine']() {
+      this.add(
+        'template:owner-check',
+        precompileTemplate('{{mount "owner-engine" model=(hash foo=(component "app-check"))}}')
+      );
+
+      return this.visit('/owner-check').then(() => {
+        let { appCheck, outer } = this.owners;
+
+        this.assert.ok(appCheck, 'the curried component was created');
+        this.assert.ok(appCheck === outer, 'created with the engine instance as owner');
+        this.assert.ok(appCheck !== this.applicationInstance, 'not with the application');
+      });
+    }
+
+    ['@test a component curried in an engine is created with the host owner when invoked in the host']() {
+      this.add(
+        'controller:owner-check',
+        class extends Controller {
+          @tracked show;
+        }
+      );
+      this.add(
+        'template:owner-check',
+        precompileTemplate('{{mount "owner-engine"}}{{#if this.show}}{{this.stash.curried}}{{/if}}')
+      );
+
+      return this.visit('/owner-check').then(() => {
+        let controller = this.applicationInstance.lookup('controller:owner-check');
+        controller.stash = this.stash;
+        runTask(() => (controller.show = true));
+
+        let { engineCheck, engineProbe, outer } = this.owners;
+        this.assert.ok(engineCheck, 'the curried component was created');
+        this.assert.ok(
+          engineCheck === this.applicationInstance,
+          'created with the host (application) owner'
+        );
+        this.assert.ok(engineProbe === outer, 'its layout runs with the engine instance');
+      });
+    }
+  }
+);
+
+moduleFor(
+  '{{mount}} with a component as the application template',
+  class extends ApplicationTestCase {
+    constructor() {
+      super(...arguments);
+
+      let engineRegistrations = (this.engineRegistrations = {});
+
+      this.add(
+        'engine:chat',
+        class extends Engine {
+          router = null;
+          Resolver = ModuleBasedTestResolver;
+
+          init() {
+            super.init(...arguments);
+
+            Object.keys(engineRegistrations).forEach((fullName) => {
+              this.register(fullName, engineRegistrations[fullName]);
+            });
+          }
+        }
+      );
+    }
+
+    async ['@test it renders a template-only component with the model']() {
+      this.engineRegistrations['template:application'] = template(
+        '<h2>Chat here, {{@model.username}}</h2>'
+      );
+      this.add(
+        'template:index',
+        precompileTemplate('{{mount "chat" model=(hash username="dgeb")}}')
+      );
+
+      await this.visit('/');
+
+      this.assertInnerHTML('<h2>Chat here, dgeb</h2>');
+    }
+
+    async ['@test it renders a component class owned by the engine, with its services and a bound model'](
+      assert
+    ) {
+      let component, controller;
+
+      this.engineRegistrations['service:greeting'] = class extends Service {
+        word = 'Hello';
+      };
+      this.engineRegistrations['template:application'] = class extends Component {
+        @service greeting;
+
+        constructor(owner, args) {
+          super(owner, args);
+          component = this;
+        }
+
+        static {
+          template('<h2>{{this.greeting.word}}, {{@model.username}}</h2>', { component: this });
+        }
+      };
+      this.add(
+        'controller:index',
+        class extends Controller {
+          @tracked username = 'dgeb';
+
+          init() {
+            super.init(...arguments);
+            controller = this;
+          }
+        }
+      );
+      this.add(
+        'template:index',
+        precompileTemplate('{{mount "chat" model=(hash username=this.username)}}')
+      );
+
+      await this.visit('/');
+
+      this.assertInnerHTML('<h2>Hello, dgeb</h2>');
+      assert.strictEqual(
+        getOwner(component),
+        getOwner(component.greeting),
+        'the component has the owner of the engine instance'
+      );
+      assert.strictEqual(
+        getEngineParent(getOwner(component)),
+        this.applicationInstance,
+        'that engine instance is mounted in the application'
+      );
+
+      runTask(() => (controller.username = 'chancancode'));
+
+      this.assertInnerHTML('<h2>Hello, chancancode</h2>');
+    }
+
+    async ['@test it renders a replaced model and keeps @controller.model in step']() {
+      let controller;
+
+      this.engineRegistrations['template:application'] = template(
+        '{{@model.username}}|{{@controller.model.username}}'
+      );
+      this.add(
+        'controller:index',
+        class extends Controller {
+          @tracked chatModel = undefined;
+
+          init() {
+            super.init(...arguments);
+            controller = this;
+          }
+        }
+      );
+      this.add('template:index', precompileTemplate('{{mount "chat" model=this.chatModel}}'));
+
+      await this.visit('/');
+
+      this.assertText('|');
+
+      runTask(() => (controller.chatModel = { username: 'dgeb' }));
+
+      this.assertText('dgeb|dgeb');
+
+      runTask(() => (controller.chatModel = { username: 'chancancode' }));
+
+      this.assertText('chancancode|chancancode');
+    }
+
+    async ['@test two mounts of the same engine render independent components'](assert) {
+      let owners = [];
+
+      this.engineRegistrations['template:application'] = class extends Component {
+        constructor(owner, args) {
+          super(owner, args);
+          owners.push(owner);
+        }
+
+        static {
+          template('[{{@model.username}}]', { component: this });
+        }
+      };
+      this.add(
+        'template:index',
+        precompileTemplate(
+          '{{mount "chat" model=(hash username="dgeb")}}{{mount "chat" model=(hash username="chancancode")}}'
+        )
+      );
+
+      await this.visit('/');
+
+      this.assertText('[dgeb][chancancode]');
+      assert.strictEqual(owners.length, 2, 'two components were created');
+      assert.notStrictEqual(owners[0], owners[1], 'each has its own engine instance');
+    }
+
+    async ['@test it switches between an engine with a component and one with a template factory']() {
+      let controller;
+
+      this.engineRegistrations['template:application'] = template('component {{@model.username}}');
+      this.add(
+        'engine:legacy',
+        class extends Engine {
+          router = null;
+          Resolver = ModuleBasedTestResolver;
+
+          init() {
+            super.init(...arguments);
+            this.register(
+              'template:application',
+              precompileTemplate('template {{@model.username}}')
+            );
+          }
+        }
+      );
+      this.add(
+        'controller:index',
+        class extends Controller {
+          @tracked engineName = 'chat';
+
+          init() {
+            super.init(...arguments);
+            controller = this;
+          }
+        }
+      );
+      this.add(
+        'template:index',
+        precompileTemplate('{{mount this.engineName model=(hash username="dgeb")}}')
+      );
+
+      await this.visit('/');
+
+      this.assertText('component dgeb');
+
+      runTask(() => (controller.engineName = 'legacy'));
+
+      this.assertText('template dgeb');
+
+      runTask(() => (controller.engineName = 'chat'));
+
+      this.assertText('component dgeb');
+    }
+
+    async ['@test it asserts when the engine has no application template'](assert) {
+      if (!DEBUG) {
+        assert.ok(true, 'nothing to do in prod builds, assertion is stripped');
+        return;
+      }
+
+      this.add('template:index', precompileTemplate('{{mount "chat"}}'));
+
+      await assert.rejectsAssertion(
+        this.visit('/'),
+        /The `chat` engine has no `template:application` to render./
+      );
+    }
+
+    async ['@test it asserts when the application template is neither a component nor a template factory'](
+      assert
+    ) {
+      if (!DEBUG) {
+        assert.ok(true, 'nothing to do in prod builds, assertion is stripped');
+        return;
+      }
+
+      this.engineRegistrations['template:application'] = { notATemplate: true };
+      this.add('template:index', precompileTemplate('{{mount "chat"}}'));
+
+      await assert.rejectsAssertion(
+        this.visit('/'),
+        /Expected `template:application` in the `chat` engine to resolve into a component or a `TemplateFactory`, got: `\[object Object\]`./
+      );
+    }
+
+    async ["@test it passes the engine's application controller as @controller"]() {
+      this.engineRegistrations['controller:application'] = class extends Controller {
+        name = 'the engine controller';
+      };
+      this.engineRegistrations['template:application'] = template('{{@controller.name}}');
+      this.add('template:index', precompileTemplate('{{mount "chat"}}'));
+
+      await this.visit('/');
+
+      this.assertText('the engine controller');
+    }
+
+    async ['@test it destroys the component when the engine is unmounted'](assert) {
+      let destroyed = false;
+      let controller;
+
+      this.engineRegistrations['template:application'] = class extends Component {
+        willDestroy() {
+          super.willDestroy(...arguments);
+          destroyed = true;
+        }
+
+        static {
+          template('chat', { component: this });
+        }
+      };
+      this.add(
+        'controller:index',
+        class extends Controller {
+          @tracked showChat = true;
+
+          init() {
+            super.init(...arguments);
+            controller = this;
+          }
+        }
+      );
+      this.add(
+        'template:index',
+        precompileTemplate('{{#if this.showChat}}{{mount "chat"}}{{/if}}')
+      );
+
+      await this.visit('/');
+
+      this.assertText('chat');
+
+      runTask(() => (controller.showChat = false));
+
+      this.assertText('');
+      assert.true(destroyed, 'the component was destroyed');
     }
   }
 );

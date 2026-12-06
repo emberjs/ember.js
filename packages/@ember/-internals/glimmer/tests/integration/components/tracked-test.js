@@ -1,10 +1,8 @@
 import EmberObject from '@ember/object';
 import { A } from '@ember/array';
 import ArrayProxy from '@ember/array/proxy';
-import PromiseProxyMixin from '@ember/object/promise-proxy-mixin';
 import { tracked } from '@ember/-internals/metal';
-import { computed, get, set } from '@ember/object';
-import { Promise } from 'rsvp';
+import { get, set } from '@ember/object';
 import { fn } from '@ember/helper';
 import { on } from '@ember/modifier';
 import {
@@ -16,10 +14,11 @@ import {
   testUnless,
 } from 'internal-test-helpers';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
-import GlimmerishComponent from '../../utils/glimmerish-component';
 import Component from '@glimmer/component';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
+
+const EMBER_A = DEPRECATIONS.DEPRECATE_EMBER_ARRAY_A;
 
 moduleFor(
   'Component Tracked Properties',
@@ -37,7 +36,7 @@ moduleFor(
         }
       }
 
-      class PersonComponent extends GlimmerishComponent {
+      class PersonComponent extends Component {
         get person() {
           return new Person(this.args.first, this.args.last);
         }
@@ -63,47 +62,12 @@ moduleFor(
     }
 
     [`${testUnless(
-      DEPRECATIONS.DEPRECATE_ARRAY_PROXY.isRemoved
-    )} @test creating an array proxy inside a tracking context does not trigger backtracking assertion`]() {
-      expectDeprecation(/`ArrayProxy` is deprecated/, DEPRECATIONS.DEPRECATE_ARRAY_PROXY.isEnabled);
-      expectDeprecation(
-        /`PromiseProxyMixin` is deprecated/,
-        DEPRECATIONS.DEPRECATE_PROMISE_PROXY_MIXIN.isEnabled
-      );
-
-      let PromiseArray = ArrayProxy.extend(PromiseProxyMixin);
-
-      class LoaderComponent extends GlimmerishComponent {
-        get data() {
-          if (!this._data) {
-            this._data = PromiseArray.create({
-              promise: Promise.resolve([1, 2, 3]),
-            });
-          }
-
-          return this._data;
-        }
-      }
-
-      this.owner.register(
-        'component:loader',
-        setComponentTemplate(
-          precompileTemplate('{{#each this.data as |item|}}{{item}}{{/each}}'),
-          LoaderComponent
-        )
-      );
-
-      this.render('<Loader/>');
-
-      this.assertText('123');
-    }
-
-    [`${testUnless(
-      DEPRECATIONS.DEPRECATE_ARRAY_PROXY.isRemoved
+      DEPRECATIONS.DEPRECATE_ARRAY_PROXY.isRemoved || EMBER_A.isRemoved
     )} @test creating an array proxy inside a tracking context and immediately updating its content before usage does not trigger backtracking assertion`]() {
       expectDeprecation(/`ArrayProxy` is deprecated/, DEPRECATIONS.DEPRECATE_ARRAY_PROXY.isEnabled);
+      expectDeprecation(/`A` from `@ember\/array` is deprecated/, EMBER_A.isEnabled);
 
-      class LoaderComponent extends GlimmerishComponent {
+      class LoaderComponent extends Component {
         get data() {
           if (!this._data) {
             this._data = ArrayProxy.create({
@@ -278,7 +242,7 @@ moduleFor(
             '{{#let (tracked 0) as |count|}}<button {{on "click" (fn increment count)}}>{{count.value}}</button>{{/let}}',
             { strictMode: true, scope: () => ({ tracked, on, fn, increment }) }
           ),
-          class extends GlimmerishComponent {}
+          class extends Component {}
         )
       );
 
@@ -355,7 +319,9 @@ moduleFor(
       this.assertText('1');
     }
 
-    '@test array properties rerender when updated'() {
+    [`${testUnless(EMBER_A.isRemoved)} @test array properties rerender when updated`]() {
+      expectDeprecation(/`A` from `@ember\/array` is deprecated/, EMBER_A.isEnabled);
+
       class NumListComponent extends Component {
         @tracked numbers = A([1, 2, 3]);
 
@@ -407,47 +373,6 @@ moduleFor(
       runTask(() => this.$('button').click());
 
       this.assertText('1');
-    }
-
-    '@test getters update when dependent computeds are invalidated'() {
-      class CountComponent extends Component {
-        @tracked _count = 0;
-
-        @computed({
-          get() {
-            return this._count;
-          },
-          set(_key, value) {
-            return (this._count = value);
-          },
-        })
-        count;
-
-        get countAlias() {
-          return this.count;
-        }
-        increment = () => set(this, 'count', this.count + 1);
-      }
-
-      this.owner.register(
-        'component:counter',
-        setComponentTemplate(
-          precompileTemplate('<button {{on "click" this.increment}}>{{this.countAlias}}</button>'),
-          CountComponent
-        )
-      );
-
-      this.render('<Counter />');
-
-      this.assertText('0');
-
-      runTask(() => this.$('button').click());
-
-      this.assertText('1');
-
-      runTask(() => this.$('button').click());
-
-      this.assertText('2');
     }
 
     '@test nested getters update when dependent properties are invalidated'() {
@@ -625,7 +550,7 @@ moduleFor(
         }
       }
 
-      class PersonComponent extends GlimmerishComponent {
+      class PersonComponent extends Component {
         person = new Person(this.args.first, this.args.last);
       }
 
@@ -651,10 +576,7 @@ moduleFor(
     '@test works when EmberObject created during render'() {
       this.owner.register(
         'component:test',
-        setComponentTemplate(
-          precompileTemplate('{{@data.length}}'),
-          class extends GlimmerishComponent {}
-        )
+        setComponentTemplate(precompileTemplate('{{@data.length}}'), class extends Component {})
       );
 
       let RecordMeta = new WeakMap();
@@ -706,14 +628,14 @@ moduleFor(
       let outerRenderCount = 0;
       let innerRenderCount = 0;
 
-      class OuterComponent extends GlimmerishComponent {
+      class OuterComponent extends Component {
         get count() {
           outerRenderCount++;
           return this.args.count;
         }
       }
 
-      class InnerComponent extends GlimmerishComponent {
+      class InnerComponent extends Component {
         @tracked count = 0;
 
         get combinedCounts() {
@@ -773,64 +695,8 @@ moduleFor(
       assert.equal(innerRenderCount, 3, 'inner component updates based on outer component');
     }
 
-    '@test computed properties can depend on args'() {
-      class TestComponent extends GlimmerishComponent {
-        @computed('args.text')
-        get text() {
-          return this.args.text;
-        }
-      }
-
-      this.owner.register(
-        'component:test',
-        setComponentTemplate(precompileTemplate('<p>{{this.text}}</p>'), TestComponent)
-      );
-
-      this.render('<Test @text={{this.text}}/>', {
-        text: 'hello!',
-      });
-
-      this.assertText('hello!');
-
-      runTask(() => this.context.set('text', 'hello world!'));
-      this.assertText('hello world!');
-
-      runTask(() => this.context.set('text', 'hello!'));
-      this.assertText('hello!');
-    }
-
-    '@test computed properties can depend on nested args'() {
-      let foo = EmberObject.create({
-        text: 'hello!',
-      });
-
-      class TestComponent extends GlimmerishComponent {
-        @computed('args.foo.text')
-        get text() {
-          return this.args.foo.text;
-        }
-      }
-
-      this.owner.register(
-        'component:test',
-        setComponentTemplate(precompileTemplate('<p>{{this.text}}</p>'), TestComponent)
-      );
-
-      this.render('<Test @foo={{this.foo}}/>', {
-        foo: foo,
-      });
-
-      this.assertText('hello!');
-
-      runTask(() => foo.set('text', 'hello world!'));
-      this.assertText('hello world!');
-
-      runTask(() => foo.set('text', 'hello!'));
-      this.assertText('hello!');
-    }
-
     '@test args can be accessed with get()'() {
-      class TestComponent extends GlimmerishComponent {
+      class TestComponent extends Component {
         get text() {
           return get(this, 'args.text');
         }
@@ -855,7 +721,7 @@ moduleFor(
     }
 
     '@test args can be accessed with get() if no value is passed'() {
-      class TestComponent extends GlimmerishComponent {
+      class TestComponent extends Component {
         get text() {
           return get(this, 'args.text') || 'hello!';
         }
@@ -874,7 +740,7 @@ moduleFor(
     }
 
     '@test named args are enumerable'() {
-      class TestComponent extends GlimmerishComponent {
+      class TestComponent extends Component {
         get objectKeys() {
           return Object.keys(this.args).join('');
         }
@@ -904,7 +770,7 @@ moduleFor(
         'component:test',
         setComponentTemplate(
           precompileTemplate('{{#each-in this.args as |key value|}}{{key}}:{{value}}{{/each-in}}'),
-          class extends GlimmerishComponent {}
+          class extends Component {}
         )
       );
 

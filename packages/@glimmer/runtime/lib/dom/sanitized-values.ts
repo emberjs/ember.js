@@ -62,6 +62,22 @@ interface NodeUrlModule {
 
 type WeirdUrl = { parse: (typeof URL)['parse'] } | typeof URL | undefined | null;
 
+// The URL parser removes leading C0 control characters and spaces, and removes
+// ASCII tab, LF and CR anywhere. A scheme is then an ASCII letter, followed by
+// letters, digits, `+`, `-` or `.`, followed by `:`. Tab, LF and CR are allowed
+// inside the scheme here because the parser would remove them.
+// https://url.spec.whatwg.org/#concept-basic-url-parser
+// eslint-disable-next-line no-control-regex
+const URL_SCHEME = /^[\u0000-\u0020]*[a-zA-Z][a-zA-Z0-9+.\t\n\r-]*:/u;
+
+/**
+ * Whether the URL parser would find a scheme in `url`. Without one, `new URL(url)`
+ * with no base URL throws.
+ */
+export function hasURLScheme(url: string): boolean {
+  return URL_SCHEME.test(url);
+}
+
 function findProtocolForURL() {
   const weirdURL = URL as WeirdUrl;
 
@@ -97,6 +113,12 @@ function findProtocolForURL() {
     };
   } else if (typeof weirdURL === 'function') {
     return (_url: string) => {
+      // `new URL()` throws for every value without a scheme, and throwing is
+      // much slower than this check. The result is the same as the `catch`.
+      if (!hasURLScheme(_url)) {
+        return ':';
+      }
+
       try {
         let url = new weirdURL(_url);
 
@@ -115,7 +137,7 @@ function findProtocolForURL() {
 }
 
 let _protocolForUrlImplementation: typeof protocolForUrl | undefined;
-function protocolForUrl(url: string): string {
+export function protocolForUrl(url: string): string {
   if (!_protocolForUrlImplementation) {
     _protocolForUrlImplementation = findProtocolForURL();
   }

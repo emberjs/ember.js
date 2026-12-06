@@ -1,4 +1,5 @@
 import type { SimpleElement } from '@glimmer/interfaces';
+import { htmlSafe } from '@ember/template';
 import { NS_SVG } from '@glimmer/constants';
 import { castToBrowser, checkNode, unwrap } from '@glimmer/debug-util';
 import { strip } from '@glimmer/util';
@@ -409,10 +410,12 @@ export class InitialRenderSuite extends RenderTest {
       { selected: true }
     );
 
+    // Rehydration keeps the attribute the server wrote, and sets the property, as a client render
+    // does: the attribute is not the selection.
     this.assertHTML(strip`
       <select>
         <option>1</option>
-        <option ${this.name === 'rehydration' ? ' selected=true' : ''}>2</option>
+        <option ${this.name === 'rehydration' ? ' selected' : ''}>2</option>
         <option>3</option>
       </select>
     `);
@@ -425,7 +428,7 @@ export class InitialRenderSuite extends RenderTest {
     this.assertHTML(strip`
       <select>
         <option>1</option>
-        <option ${this.name === 'rehydration' ? ' selected=true' : ''}>2</option>
+        <option ${this.name === 'rehydration' ? ' selected' : ''}>2</option>
         <option>3</option>
       </select>
     `);
@@ -441,7 +444,7 @@ export class InitialRenderSuite extends RenderTest {
     this.assertHTML(strip`
       <select>
         <option>1</option>
-        <option ${this.name === 'rehydration' ? ' selected=true' : ''}>2</option>
+        <option ${this.name === 'rehydration' ? ' selected' : ''}>2</option>
         <option>3</option>
       </select>
     `);
@@ -456,7 +459,7 @@ export class InitialRenderSuite extends RenderTest {
     this.assertHTML(strip`
       <select>
         <option>1</option>
-        <option ${this.name === 'rehydration' ? ' selected=true' : ''}>2</option>
+        <option ${this.name === 'rehydration' ? ' selected' : ''}>2</option>
         <option>3</option>
       </select>
     `);
@@ -507,8 +510,8 @@ export class InitialRenderSuite extends RenderTest {
     this.assertHTML(strip`
       <select multiple="">
         <option>0</option>
-        <option ${this.name === 'rehydration' ? ' selected=true' : ''}>1</option>
-        <option ${this.name === 'rehydration' ? ' selected=true' : ''}>2</option>
+        <option ${this.name === 'rehydration' ? ' selected' : ''}>1</option>
+        <option ${this.name === 'rehydration' ? ' selected="is-true"' : ''}>2</option>
         <option>3</option>
         <option>4</option>
         <option>5</option>
@@ -880,11 +883,7 @@ export class InitialRenderSuite extends RenderTest {
 
   @test
   'Safe HTML curlies'() {
-    const title = {
-      toHTML() {
-        return '<span>hello</span> <em>world</em>';
-      },
-    };
+    const title = htmlSafe('<span>hello</span> <em>world</em>');
     this.render('<div>{{this.title}}</div>', { title });
     this.assertHTML('<div><span>hello</span> <em>world</em></div>');
     this.assertStableRerender();

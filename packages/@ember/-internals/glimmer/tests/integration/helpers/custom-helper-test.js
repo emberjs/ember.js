@@ -12,6 +12,13 @@ import Component from '@glimmer/component';
 import { set } from '@ember/object';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
+import { registerDestructor } from '@ember/destroyable';
+
+class JoinWords extends Helper {
+  compute(params) {
+    return params.join(' ');
+  }
+}
 
 moduleFor(
   'Helpers test: custom helpers',
@@ -52,17 +59,23 @@ moduleFor(
     }
 
     ['@test it can resolve custom class-based helpers with or without dashes']() {
-      this.registerHelper('hello', {
-        compute() {
-          return 'hello';
-        },
-      });
+      this.registerCustomHelper(
+        'hello',
+        class extends Helper {
+          compute() {
+            return 'hello';
+          }
+        }
+      );
 
-      this.registerHelper('hello-world', {
-        compute() {
-          return 'hello world';
-        },
-      });
+      this.registerCustomHelper(
+        'hello-world',
+        class extends Helper {
+          compute() {
+            return 'hello world';
+          }
+        }
+      );
 
       this.render('{{hello}} | {{hello-world}}');
 
@@ -73,34 +86,24 @@ moduleFor(
       this.assertText('hello | hello world');
     }
 
-    ['@test throws if `this._super` is not called from `init`']() {
-      this.registerHelper('hello-world', {
-        init() {},
-      });
-
-      expectAssertion(() => {
-        this.render('{{hello-world}}');
-      }, /You must call `super.init\(...arguments\);` or `this._super\(...arguments\)` when overriding `init` on a framework object. Please update .*/);
-    }
-
     ['@test class-based helper can recompute a new value'](assert) {
-      let destroyCount = 0;
       let computeCount = 0;
       let helper;
 
-      this.registerHelper('hello-world', {
-        init() {
-          this._super(...arguments);
-          helper = this;
-        },
-        compute() {
-          return ++computeCount;
-        },
-        destroy() {
-          destroyCount++;
-          this._super();
-        },
-      });
+      this.registerCustomHelper(
+        'hello-world',
+        class extends Helper {
+          constructor(owner) {
+            super(owner);
+            helper = this;
+            registerDestructor(this, () => assert.step('destructor'));
+          }
+
+          compute() {
+            return ++computeCount;
+          }
+        }
+      );
 
       this.render('{{hello-world}}');
 
@@ -114,69 +117,69 @@ moduleFor(
 
       this.assertText('2');
 
-      assert.strictEqual(destroyCount, 0, 'destroy is not called on recomputation');
+      assert.verifySteps([], 'the helper is not destroyed on recomputation');
+
+      runDestroy(this.root);
+
+      assert.verifySteps(['destructor']);
     }
 
     ['@test class-based helper lifecycle'](assert) {
-      let hooks = [];
       let helper;
 
-      this.registerHelper('hello-world', {
-        init() {
-          this._super(...arguments);
-          hooks.push('init');
-          helper = this;
-        },
-        compute() {
-          hooks.push('compute');
-        },
-        willDestroy() {
-          hooks.push('willDestroy');
-          this._super();
-        },
-        destroy() {
-          hooks.push('destroy');
-          this._super();
-        },
-      });
+      this.registerCustomHelper(
+        'hello-world',
+        class extends Helper {
+          constructor(owner) {
+            super(owner);
+            assert.step('constructor');
+            helper = this;
+            registerDestructor(this, () => assert.step('destructor'));
+          }
+
+          compute() {
+            assert.step('compute');
+          }
+        }
+      );
 
       this.render('{{#if this.show}}{{hello-world}}{{/if}}', {
         show: true,
       });
 
-      assert.deepEqual(hooks, ['init', 'compute']);
+      assert.verifySteps(['constructor', 'compute']);
 
       runTask(() => this.rerender());
 
-      assert.deepEqual(hooks, ['init', 'compute']);
+      assert.verifySteps([]);
 
       runTask(() => helper.recompute());
 
-      assert.deepEqual(hooks, ['init', 'compute', 'compute']);
+      assert.verifySteps(['compute']);
 
       runTask(() => set(this.context, 'show', false));
 
-      assert.deepEqual(hooks, ['init', 'compute', 'compute', 'destroy', 'willDestroy']);
+      assert.verifySteps(['destructor']);
     }
 
     ['@test class-based helper with static arguments can recompute a new value'](assert) {
-      let destroyCount = 0;
       let computeCount = 0;
       let helper;
 
-      this.registerHelper('hello-world', {
-        init() {
-          this._super(...arguments);
-          helper = this;
-        },
-        compute() {
-          return ++computeCount;
-        },
-        destroy() {
-          destroyCount++;
-          this._super();
-        },
-      });
+      this.registerCustomHelper(
+        'hello-world',
+        class extends Helper {
+          constructor(owner) {
+            super(owner);
+            helper = this;
+            registerDestructor(this, () => assert.step('destructor'));
+          }
+
+          compute() {
+            return ++computeCount;
+          }
+        }
+      );
 
       this.render('{{hello-world "whut"}}');
 
@@ -190,30 +193,34 @@ moduleFor(
 
       this.assertText('2');
 
-      assert.strictEqual(destroyCount, 0, 'destroy is not called on recomputation');
+      assert.verifySteps([], 'the helper is not destroyed on recomputation');
+
+      runDestroy(this.root);
+
+      assert.verifySteps(['destructor']);
     }
 
     // https://github.com/emberjs/ember.js/issues/14774
     ['@test class-based helper with static arguments can recompute a new value without a runloop'](
       assert
     ) {
-      let destroyCount = 0;
       let computeCount = 0;
       let helper;
 
-      this.registerHelper('hello-world', {
-        init() {
-          this._super(...arguments);
-          helper = this;
-        },
-        compute() {
-          return ++computeCount;
-        },
-        destroy() {
-          destroyCount++;
-          this._super();
-        },
-      });
+      this.registerCustomHelper(
+        'hello-world',
+        class extends Helper {
+          constructor(owner) {
+            super(owner);
+            helper = this;
+            registerDestructor(this, () => assert.step('destructor'));
+          }
+
+          compute() {
+            return ++computeCount;
+          }
+        }
+      );
 
       this.render('{{hello-world "whut"}}');
 
@@ -227,7 +234,11 @@ moduleFor(
 
       this.assertText('2');
 
-      assert.strictEqual(destroyCount, 0, 'destroy is not called on recomputation');
+      assert.verifySteps([], 'the helper is not destroyed on recomputation');
+
+      runDestroy(this.root);
+
+      assert.verifySteps(['destructor']);
     }
 
     ['@test helper params can be returned']() {
@@ -293,16 +304,20 @@ moduleFor(
       let createCount = 0;
       let computeCount = 0;
 
-      this.registerHelper('hello-world', {
-        init() {
-          this._super(...arguments);
-          createCount++;
-        },
-        compute([value]) {
-          computeCount++;
-          return `${value}-value`;
-        },
-      });
+      this.registerCustomHelper(
+        'hello-world',
+        class extends Helper {
+          constructor(owner) {
+            super(owner);
+            createCount++;
+          }
+
+          compute([value]) {
+            computeCount++;
+            return `${value}-value`;
+          }
+        }
+      );
 
       this.render('{{hello-world this.model.name}}', {
         model: { name: 'bob' },
@@ -364,11 +379,14 @@ moduleFor(
     }
 
     ['@test class-based helper receives params, hash']() {
-      this.registerHelper('hello-world', {
-        compute(_params, _hash) {
-          return `params: ${JSON.stringify(_params)}, hash: ${JSON.stringify(_hash)}`;
-        },
-      });
+      this.registerCustomHelper(
+        'hello-world',
+        class extends Helper {
+          compute(_params, _hash) {
+            return `params: ${JSON.stringify(_params)}, hash: ${JSON.stringify(_hash)}`;
+          }
+        }
+      );
 
       this.render('{{hello-world this.model.name "rich" first=this.model.age last="sam"}}', {
         model: {
@@ -397,11 +415,14 @@ moduleFor(
     }
 
     ['@test class-based helper usable in subexpressions']() {
-      this.registerHelper('join-words', {
-        compute(params) {
-          return params.join(' ');
-        },
-      });
+      this.registerCustomHelper(
+        'join-words',
+        class extends Helper {
+          compute(params) {
+            return params.join(' ');
+          }
+        }
+      );
 
       this.render(
         `{{join-words "Who"
@@ -473,9 +494,12 @@ moduleFor(
         return;
       }
 
-      this.registerHelper('some-helper', {
-        compute() {},
-      });
+      this.registerCustomHelper(
+        'some-helper',
+        class extends Helper {
+          compute() {}
+        }
+      );
 
       assert.throws(() => {
         this.render(`{{#some-helper}}{{/some-helper}}`);
@@ -501,9 +525,12 @@ moduleFor(
         return;
       }
 
-      this.registerHelper('some-helper', {
-        compute() {},
-      });
+      this.registerCustomHelper(
+        'some-helper',
+        class extends Helper {
+          compute() {}
+        }
+      );
 
       assert.throws(() => {
         this.render(`<div {{some-helper}}></div>`);
@@ -511,44 +538,46 @@ moduleFor(
     }
 
     ['@test class-based helper is torn down'](assert) {
-      let destroyCalled = 0;
+      this.registerCustomHelper(
+        'some-helper',
+        class extends Helper {
+          constructor(owner) {
+            super(owner);
+            registerDestructor(this, () => assert.step('destructor'));
+          }
 
-      this.registerHelper('some-helper', {
-        destroy() {
-          destroyCalled++;
-          this._super(...arguments);
-        },
-        compute() {
-          return 'must define a compute';
-        },
-      });
+          compute() {
+            return 'must define a compute';
+          }
+        }
+      );
 
       this.render(`{{some-helper}}`);
 
-      runDestroy(this.component);
+      runDestroy(this.root);
 
-      assert.strictEqual(destroyCalled, 1, 'destroy called once');
+      assert.verifySteps(['destructor']);
     }
 
     ['@test class-based helper used in subexpression can recompute']() {
       let helper;
       let phrase = 'overcomes by';
 
-      this.registerHelper('dynamic-segment', {
-        init() {
-          this._super(...arguments);
-          helper = this;
-        },
-        compute() {
-          return phrase;
-        },
-      });
+      this.registerCustomHelper(
+        'dynamic-segment',
+        class extends Helper {
+          constructor(owner) {
+            super(owner);
+            helper = this;
+          }
 
-      this.registerHelper('join-words', {
-        compute(params) {
-          return params.join(' ');
-        },
-      });
+          compute() {
+            return phrase;
+          }
+        }
+      );
+
+      this.registerCustomHelper('join-words', JoinWords);
 
       this.render(
         `{{join-words "Who"
@@ -581,21 +610,21 @@ moduleFor(
       let helper;
       let phrase = 'overcomes by';
 
-      this.registerHelper('dynamic-segment', {
-        init() {
-          this._super(...arguments);
-          helper = this;
-        },
-        compute() {
-          return phrase;
-        },
-      });
+      this.registerCustomHelper(
+        'dynamic-segment',
+        class extends Helper {
+          constructor(owner) {
+            super(owner);
+            helper = this;
+          }
 
-      this.registerHelper('join-words', {
-        compute(params) {
-          return params.join(' ');
-        },
-      });
+          compute() {
+            return phrase;
+          }
+        }
+      );
+
+      this.registerCustomHelper('join-words', JoinWords);
 
       this.owner.register(
         'component:some-component',
@@ -633,27 +662,23 @@ moduleFor(
     }
 
     ['@test class-based helper used in subexpression is destroyed'](assert) {
-      let destroyCount = 0;
+      this.registerCustomHelper(
+        'dynamic-segment',
+        class extends Helper {
+          phrase = 'overcomes by';
 
-      this.registerHelper('dynamic-segment', {
-        phrase: 'overcomes by',
-        init() {
-          this._super(...arguments);
-        },
-        compute() {
-          return this.phrase;
-        },
-        destroy() {
-          destroyCount++;
-          this._super(...arguments);
-        },
-      });
+          constructor(owner) {
+            super(owner);
+            registerDestructor(this, () => assert.step('destructor'));
+          }
 
-      this.registerHelper('join-words', {
-        compute(params) {
-          return params.join(' ');
-        },
-      });
+          compute() {
+            return this.phrase;
+          }
+        }
+      );
+
+      this.registerCustomHelper('join-words', JoinWords);
 
       this.render(
         `{{join-words "Who"
@@ -663,9 +688,9 @@ moduleFor(
                    (join-words "his" (join-words "foe"))}}`
       );
 
-      runDestroy(this.component);
+      runDestroy(this.root);
 
-      assert.equal(destroyCount, 1, 'destroy is called after a view is destroyed');
+      assert.verifySteps(['destructor'], 'the helper is destroyed after a view is destroyed');
     }
 
     ['@test simple helper can be invoked manually via `owner.factoryFor(...).create().compute()'](
@@ -685,12 +710,15 @@ moduleFor(
     ['@test class-based helper can be invoked manually via `owner.factoryFor(...).create().compute()'](
       assert
     ) {
-      this.registerHelper('some-helper', {
-        compute() {
-          assert.ok(true, 'some-helper helper invoked');
-          return 'lolol';
-        },
-      });
+      this.registerCustomHelper(
+        'some-helper',
+        class extends Helper {
+          compute() {
+            assert.ok(true, 'some-helper helper invoked');
+            return 'lolol';
+          }
+        }
+      );
 
       let instance = this.owner.factoryFor('helper:some-helper').create();
 
@@ -859,9 +887,12 @@ if (DEBUG) {
 
         let compute = this.buildCompute();
 
-        this.registerHelper('test-helper', {
-          compute,
-        });
+        this.registerCustomHelper(
+          'test-helper',
+          class extends Helper {
+            compute = compute;
+          }
+        );
       }
     }
   );

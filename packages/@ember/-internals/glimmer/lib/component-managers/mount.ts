@@ -1,6 +1,7 @@
 import type { InternalOwner } from '@ember/-internals/owner';
 import { generateControllerFactory } from '@ember/routing/lib/generate_controller';
 import { assert } from '@ember/debug';
+import { DEBUG } from '@glimmer/env';
 import type EngineInstance from '@ember/engine/instance';
 import { associateDestroyableChild } from '@glimmer/destroyable';
 import type {
@@ -10,6 +11,7 @@ import type {
   Destroyable,
   Environment,
   InternalComponentCapabilities,
+  Template,
   TemplateFactory,
   VMArguments,
   WithCreateInstance,
@@ -18,7 +20,9 @@ import type {
   WithSubOwner,
 } from '@glimmer/interfaces';
 import type { Nullable } from '@ember/-internals/utility-types';
+import { hasInternalComponentManager } from '@glimmer/manager/lib/internal/api';
 import { capabilityFlagsFrom } from '@glimmer/manager/lib/util/capabilities';
+import { precompileTemplate } from '@ember/template-compilation';
 import type { Reference } from '@glimmer/reference/lib/reference';
 import { createConstRef, valueForRef } from '@glimmer/reference/lib/reference';
 import { unwrapTemplate } from './unwrap-template';
@@ -29,7 +33,18 @@ interface EngineState {
   controller: any;
   self: Reference;
   modelRef?: Reference;
+  template: Template;
 }
+
+// When the engine's `template:application` is a component, the layout invokes
+// it the way an outlet invokes a route's component.
+const ComponentApplicationTemplate = precompileTemplate(
+  `<this.Component @model={{@model}} @controller={{this.controller}} />`,
+  {
+    moduleName: 'packages/@ember/-internals/glimmer/lib/component-managers/mount.hbs',
+    strictMode: true,
+  }
+);
 
 interface EngineDefinitionState {
   name: string;
@@ -59,8 +74,7 @@ class MountManager
     WithSubOwner<EngineState>
 {
   getDynamicLayout(state: EngineState) {
-    let templateFactory = state.engine.lookup('template:application') as TemplateFactory;
-    return unwrapTemplate(templateFactory(state.engine)).asLayout();
+    return unwrapTemplate(state.template).asLayout();
   }
 
   getCapabilities(): InternalComponentCapabilities {
@@ -79,7 +93,6 @@ class MountManager
   ) {
     // TODO
     // mount is a runtime helper, this shouldn't use dynamic layout
-    // we should resolve the engine app template in the helper
     // it also should use the owner that looked up the mount helper.
 
     assert('Expected owner to be an EngineInstance', 'buildChildEngineInstance' in owner);
@@ -90,8 +103,6 @@ class MountManager
     let applicationFactory = engine.factoryFor(`controller:application`);
     let controllerFactory = applicationFactory || generateControllerFactory(engine, 'application');
     let controller: any;
-    let self: Reference;
-    let bucket: EngineState;
     let modelRef;
 
     if (args.named.has('model')) {
@@ -100,20 +111,50 @@ class MountManager
 
     if (modelRef === undefined) {
       controller = controllerFactory.create();
-      self = createConstRef(controller, 'this');
-      bucket = { engine, controller, self, modelRef };
     } else {
       let model = valueForRef(modelRef);
       controller = controllerFactory.create({ model });
+    }
+
+    let templateFactoryOrComponent = engine.lookup('template:application') as
+      | TemplateFactory
+      | object
+      | undefined;
+    let template: Template;
+    let self: Reference;
+
+    if (templateFactoryOrComponent && hasInternalComponentManager(templateFactoryOrComponent)) {
+      template = ComponentApplicationTemplate(engine);
+      self = createConstRef({ Component: templateFactoryOrComponent, controller }, 'this');
+    } else {
+      assert(
+        `The \`${name}\` engine has no \`template:application\` to render.`,
+        templateFactoryOrComponent !== undefined
+      );
+
+      if (DEBUG && typeof templateFactoryOrComponent !== 'function') {
+        let label: string;
+        try {
+          label = `\`${String(templateFactoryOrComponent)}\``;
+        } catch {
+          label = 'an unknown object';
+        }
+        assert(
+          `Expected \`template:application\` in the \`${name}\` engine to resolve into ` +
+            `a component or a \`TemplateFactory\`, got: ${label}. ` +
+            `Most likely an improperly defined class or an invalid module export.`
+        );
+      }
+
+      template = (templateFactoryOrComponent as TemplateFactory)(engine);
       self = createConstRef(controller, 'this');
-      bucket = { engine, controller, self, modelRef };
     }
 
     if (env.debugRenderTree) {
       associateDestroyableChild(engine, controller);
     }
 
-    return bucket;
+    return { engine, controller, self, modelRef, template };
   }
 
   getDebugName({ name }: EngineDefinitionState) {

@@ -1,4 +1,10 @@
-import { ApplicationTestCase, ModuleBasedTestResolver, moduleFor } from 'internal-test-helpers';
+import {
+  ApplicationTestCase,
+  ModuleBasedTestResolver,
+  moduleFor,
+  expectClassicComponentDeprecation,
+  testUnless,
+} from 'internal-test-helpers';
 
 import { ENV } from '@ember/-internals/environment';
 import {
@@ -9,18 +15,19 @@ import {
 import Component from '@glimmer/component';
 import type { InternalOwner } from '@ember/-internals/owner';
 import Route from '@ember/routing/route';
-import Controller from '@ember/controller';
 import { assert, captureRenderTree } from '@ember/debug';
 import Engine from '@ember/engine';
 import type { EngineInstanceOptions } from '@ember/engine/instance';
 import type EngineInstance from '@ember/engine/instance';
 import type { CapturedRenderNode } from '@glimmer/interfaces';
 import { componentCapabilities, setComponentTemplate } from '@glimmer/manager';
-import { templateOnlyComponent } from '@glimmer/runtime';
+import templateOnlyComponent from '@ember/component/template-only';
 import type { SimpleElement, SimpleNode } from '@simple-dom/interface';
 import { precompileTemplate } from '@ember/template-compilation';
 import { runTask } from 'internal-test-helpers/lib/run';
 import templateOnly from '@ember/component/template-only';
+import { DEPRECATIONS } from '@ember/-internals/deprecations';
+import { trackedObject } from '@ember/reactive/collections';
 
 interface CapturedBounds {
   parentElement: SimpleElement;
@@ -49,6 +56,21 @@ if (ENV._DEBUG_RENDER_TREE) {
   moduleFor(
     'Application test: debug render tree',
     class extends ApplicationTestCase {
+      applicationModel: unknown;
+
+      /* The application template reads the state that a test changes from `@model`. */
+      useApplicationModel(model: object): void {
+        this.applicationModel = model;
+        this.add(
+          'route:application',
+          class extends Route {
+            model() {
+              return model;
+            }
+          }
+        );
+      }
+
       async '@test routes'() {
         this.add(
           'template:index',
@@ -199,10 +221,18 @@ if (ENV._DEBUG_RENDER_TREE) {
       }
 
       async '@test {{mount}}'() {
+        let state = trackedObject({
+          engineName: undefined as string | null | undefined,
+          engineModel: undefined as unknown,
+          showMore: false,
+        });
+
+        this.useApplicationModel(state);
+
         this.add(
           'template:application',
           precompileTemplate(
-            '<div id="static">{{mount "foo"}}</div><div id="dynamic">{{mount this.engineName}}</div>{{#if this.showMore}}<div id="static-with-model">{{mount "foo" model=this.engineModel}}</div><div id="dynamic-with-model">{{mount this.engineName model=this.engineModel}}</div>{{/if}}',
+            '<div id="static">{{mount "foo"}}</div><div id="dynamic">{{mount @model.engineName}}</div>{{#if @model.showMore}}<div id="static-with-model">{{mount "foo" model=@model.engineModel}}</div><div id="dynamic-with-model">{{mount @model.engineName model=@model.engineModel}}</div>{{/if}}',
             { moduleName: 'my-app/templates/application.hbs' }
           )
         );
@@ -301,7 +331,7 @@ if (ENV._DEBUG_RENDER_TREE) {
         ]);
 
         runTask(() => {
-          this.controllerFor('application')!.set('engineName', 'bar');
+          state.engineName = 'bar';
         });
 
         this.assertRenderTree([
@@ -346,7 +376,7 @@ if (ENV._DEBUG_RENDER_TREE) {
         ]);
 
         runTask(() => {
-          this.controllerFor('application')!.set('engineName', undefined);
+          state.engineName = undefined;
         });
 
         this.assertRenderTree([
@@ -378,10 +408,8 @@ if (ENV._DEBUG_RENDER_TREE) {
         };
 
         runTask(() => {
-          this.controllerFor('application')!.setProperties({
-            showMore: true,
-            engineModel: model,
-          });
+          state.showMore = true;
+          state.engineModel = model;
         });
 
         this.assertRenderTree([
@@ -435,7 +463,7 @@ if (ENV._DEBUG_RENDER_TREE) {
         ]);
 
         runTask(() => {
-          this.controllerFor('application')!.set('engineName', 'bar');
+          state.engineName = 'bar';
         });
 
         this.assertRenderTree([
@@ -536,10 +564,8 @@ if (ENV._DEBUG_RENDER_TREE) {
         ]);
 
         runTask(() => {
-          this.controllerFor('application')!.setProperties({
-            showMore: false,
-            engineName: undefined,
-          });
+          state.showMore = false;
+          state.engineName = undefined;
         });
 
         this.assertRenderTree([
@@ -565,7 +591,94 @@ if (ENV._DEBUG_RENDER_TREE) {
         ]);
       }
 
+      async '@test {{mount}} with a component as the application template'() {
+        let state = trackedObject({ engineModel: undefined as unknown });
+
+        this.useApplicationModel(state);
+
+        this.add(
+          'template:application',
+          precompileTemplate('<div id="mounted">{{mount "baz" model=@model.engineModel}}</div>', {
+            moduleName: 'my-app/templates/application.hbs',
+          })
+        );
+
+        this.add(
+          'engine:baz',
+          class extends Engine {
+            Resolver = ModuleBasedTestResolver;
+
+            init(properties: object | undefined) {
+              super.init(properties);
+              this.register(
+                'template:application',
+                setComponentTemplate(
+                  precompileTemplate('{{@model}}', {
+                    moduleName: 'baz/templates/application.hbs',
+                  }),
+                  templateOnly()
+                )
+              );
+            }
+
+            buildInstance(options?: EngineInstanceOptions): EngineInstance {
+              let instance: EngineInstance & {
+                isBazEngineInstance?: boolean;
+              } = super.buildInstance(options);
+              instance['isBazEngineInstance'] = true;
+              return instance;
+            }
+          }
+        );
+
+        let model = 'some model';
+
+        await this.visit('/');
+
+        runTask(() => {
+          state.engineModel = model;
+        });
+
+        let isGeneratedController = (instance: object) =>
+          instance.toString() === '(generated application controller)';
+
+        this.assertRenderTree([
+          {
+            type: 'engine',
+            name: 'baz',
+            args: { positional: [], named: { model } },
+            instance: (instance: Record<string, boolean>) =>
+              instance['isBazEngineInstance'] === true,
+            bounds: this.elementBounds(this.$('#mounted')[0]!),
+            children: [
+              {
+                type: 'route-template',
+                name: 'application',
+                args: { positional: [], named: { model } },
+                instance: isGeneratedController,
+                bounds: this.elementBounds(this.$('#mounted')[0]!),
+                children: [
+                  {
+                    type: 'component',
+                    // Named after its invocation, as a route's component is `@Component`.
+                    name: 'this.Component',
+                    args: ({ named }: { named: Record<string, unknown> }) =>
+                      named['model'] === model &&
+                      isGeneratedController(named['controller'] as object),
+                    instance: null,
+                    bounds: this.nodeBounds(this.$('#mounted')[0]!.lastChild),
+                    children: [],
+                  },
+                ],
+              },
+            ],
+          },
+        ]);
+      }
+
       async '@test routable engine'() {
+        let state = trackedObject({ message: undefined as string | undefined });
+
         this.add(
           'template:index',
           precompileTemplate('Index', { moduleName: 'my-app/templates/index.hbs' })
@@ -584,9 +697,17 @@ if (ENV._DEBUG_RENDER_TREE) {
               this.register(
                 'template:application',
                 precompileTemplate(
-                  '{{outlet}}{{#if this.message}}<Hello @message={{this.message}} />{{/if}}',
+                  '{{outlet}}{{#if @model.message}}<Hello @message={{@model.message}} />{{/if}}',
                   { moduleName: 'foo/templates/application.hbs' }
                 )
+              );
+              this.register(
+                'route:application',
+                class extends Route {
+                  model() {
+                    return state;
+                  }
+                }
               );
               this.register(
                 'template:index',
@@ -648,7 +769,7 @@ if (ENV._DEBUG_RENDER_TREE) {
                   positional: [],
                   named: {
                     controller: instance!.lookup('controller:application'),
-                    model: undefined,
+                    model: state,
                   },
                 },
                 instance: instance!.lookup('controller:application'),
@@ -659,7 +780,7 @@ if (ENV._DEBUG_RENDER_TREE) {
                     name: 'index',
                     args: {
                       positional: [],
-                      named: { controller: instance!.lookup('controller:index'), model: undefined },
+                      named: { controller: instance!.lookup('controller:index'), model: state },
                     },
                     instance: instance!.lookup('controller:index'),
                     bounds: this.nodeBounds(this.element!.firstChild),
@@ -672,9 +793,7 @@ if (ENV._DEBUG_RENDER_TREE) {
         ]);
 
         runTask(() => {
-          let controller = instance!.lookup('controller:application');
-          assert('Expected an instance of controller', controller instanceof Controller);
-          controller.set('message', 'World');
+          state.message = 'World';
         });
 
         this.assertRenderTree([
@@ -692,7 +811,7 @@ if (ENV._DEBUG_RENDER_TREE) {
                   positional: [],
                   named: {
                     controller: instance!.lookup('controller:application'),
-                    model: undefined,
+                    model: state,
                   },
                 },
                 instance: instance!.lookup('controller:application'),
@@ -703,7 +822,7 @@ if (ENV._DEBUG_RENDER_TREE) {
                     name: 'index',
                     args: {
                       positional: [],
-                      named: { controller: instance!.lookup('controller:index'), model: undefined },
+                      named: { controller: instance!.lookup('controller:index'), model: state },
                     },
                     instance: instance!.lookup('controller:index'),
                     bounds: this.nodeBounds(this.element!.firstChild),
@@ -724,9 +843,7 @@ if (ENV._DEBUG_RENDER_TREE) {
         ]);
 
         runTask(() => {
-          let controller = instance!.lookup('controller:application');
-          assert('Expected an instance of controller', controller instanceof Controller);
-          controller.set('message', undefined);
+          state.message = undefined;
         });
 
         this.assertRenderTree([
@@ -744,7 +861,7 @@ if (ENV._DEBUG_RENDER_TREE) {
                   positional: [],
                   named: {
                     controller: instance!.lookup('controller:application'),
-                    model: undefined,
+                    model: state,
                   },
                 },
                 instance: instance!.lookup('controller:application'),
@@ -755,7 +872,7 @@ if (ENV._DEBUG_RENDER_TREE) {
                     name: 'index',
                     args: {
                       positional: [],
-                      named: { controller: instance!.lookup('controller:index'), model: undefined },
+                      named: { controller: instance!.lookup('controller:index'), model: state },
                     },
                     instance: instance!.lookup('controller:index'),
                     bounds: this.nodeBounds(this.element!.firstChild),
@@ -785,10 +902,14 @@ if (ENV._DEBUG_RENDER_TREE) {
       }
 
       async [`@test template-only components`]() {
+        let state = trackedObject({ showSecond: false });
+
+        this.useApplicationModel(state);
+
         this.add(
           'template:application',
           precompileTemplate(
-            '<HelloWorld @name="first" />{{#if this.showSecond}}<HelloWorld @name="second" />{{/if}}',
+            '<HelloWorld @name="first" />{{#if @model.showSecond}}<HelloWorld @name="second" />{{/if}}',
             { moduleName: 'my-app/templates/application.hbs' }
           )
         );
@@ -812,7 +933,7 @@ if (ENV._DEBUG_RENDER_TREE) {
         ]);
 
         runTask(() => {
-          this.controllerFor('application')!.set('showSecond', true);
+          state.showSecond = true;
         });
 
         this.assertRenderTree([
@@ -835,7 +956,7 @@ if (ENV._DEBUG_RENDER_TREE) {
         ]);
 
         runTask(() => {
-          this.controllerFor('application')!.set('showSecond', false);
+          state.showSecond = false;
         });
 
         this.assertRenderTree([
@@ -851,10 +972,14 @@ if (ENV._DEBUG_RENDER_TREE) {
       }
 
       async '@feature(EMBER_GLIMMER_SET_COMPONENT_TEMPLATE) templateOnlyComponent()'() {
+        let state = trackedObject({ showSecond: false });
+
+        this.useApplicationModel(state);
+
         this.add(
           'template:application',
           precompileTemplate(
-            '<HelloWorld @name="first" />{{#if this.showSecond}}<HelloWorld @name="second" />{{/if}}',
+            '<HelloWorld @name="first" />{{#if @model.showSecond}}<HelloWorld @name="second" />{{/if}}',
             { moduleName: 'my-app/templates/application.hbs' }
           )
         );
@@ -878,7 +1003,7 @@ if (ENV._DEBUG_RENDER_TREE) {
         ]);
 
         runTask(() => {
-          this.controllerFor('application')!.set('showSecond', true);
+          state.showSecond = true;
         });
 
         this.assertRenderTree([
@@ -901,7 +1026,7 @@ if (ENV._DEBUG_RENDER_TREE) {
         ]);
 
         runTask(() => {
-          this.controllerFor('application')!.set('showSecond', false);
+          state.showSecond = false;
         });
 
         this.assertRenderTree([
@@ -917,10 +1042,14 @@ if (ENV._DEBUG_RENDER_TREE) {
       }
 
       async '@feature(EMBER_GLIMMER_SET_COMPONENT_TEMPLATE) templateOnlyComponent() + setComponentTemplate()'() {
+        let state = trackedObject({ showSecond: false });
+
+        this.useApplicationModel(state);
+
         this.add(
           'template:application',
           precompileTemplate(
-            '<HelloWorld @name="first" />{{#if this.showSecond}}<HelloWorld @name="second" />{{/if}}',
+            '<HelloWorld @name="first" />{{#if @model.showSecond}}<HelloWorld @name="second" />{{/if}}',
             { moduleName: 'my-app/templates/application.hbs' }
           )
         );
@@ -947,7 +1076,7 @@ if (ENV._DEBUG_RENDER_TREE) {
         ]);
 
         runTask(() => {
-          this.controllerFor('application')!.set('showSecond', true);
+          state.showSecond = true;
         });
 
         this.assertRenderTree([
@@ -970,7 +1099,7 @@ if (ENV._DEBUG_RENDER_TREE) {
         ]);
 
         runTask(() => {
-          this.controllerFor('application')!.set('showSecond', false);
+          state.showSecond = false;
         });
 
         this.assertRenderTree([
@@ -985,11 +1114,91 @@ if (ENV._DEBUG_RENDER_TREE) {
         ]);
       }
 
-      async '@test classic components'() {
+      async '@test Glimmer components'() {
+        let state = trackedObject({ showSecond: false });
+
+        this.useApplicationModel(state);
+
         this.add(
           'template:application',
           precompileTemplate(
-            '<HelloWorld @name="first" />{{#if this.showSecond}}<HelloWorld @name="second" />{{/if}}',
+            '<HelloWorld @name="first" />{{#if @model.showSecond}}<HelloWorld @name="second" />{{/if}}',
+            { moduleName: 'my-app/templates/application.hbs' }
+          )
+        );
+
+        this.add(
+          'component:hello-world',
+          setComponentTemplate(precompileTemplate('Hello World'), class extends Component {})
+        );
+
+        await this.visit('/');
+
+        this.assertRenderTree([
+          {
+            type: 'component',
+            name: 'hello-world',
+            args: { positional: [], named: { name: 'first' } },
+            instance: (instance: Component<{ Args: { name: string } }>) =>
+              instance.args.name === 'first',
+            bounds: this.nodeBounds(this.element!.firstChild),
+            children: [],
+          },
+        ]);
+
+        runTask(() => {
+          state.showSecond = true;
+        });
+
+        this.assertRenderTree([
+          {
+            type: 'component',
+            name: 'hello-world',
+            args: { positional: [], named: { name: 'first' } },
+            instance: (instance: Component<{ Args: { name: string } }>) =>
+              instance.args.name === 'first',
+            bounds: this.nodeBounds(this.element!.firstChild),
+            children: [],
+          },
+          {
+            type: 'component',
+            name: 'hello-world',
+            args: { positional: [], named: { name: 'second' } },
+            instance: (instance: Component<{ Args: { name: string } }>) =>
+              instance.args.name === 'second',
+            bounds: this.nodeBounds(this.element!.lastChild),
+            children: [],
+          },
+        ]);
+
+        runTask(() => {
+          state.showSecond = false;
+        });
+
+        this.assertRenderTree([
+          {
+            type: 'component',
+            name: 'hello-world',
+            args: { positional: [], named: { name: 'first' } },
+            instance: (instance: Component<{ Args: { name: string } }>) =>
+              instance.args.name === 'first',
+            bounds: this.nodeBounds(this.element!.firstChild),
+            children: [],
+          },
+        ]);
+      }
+
+      async [`${testUnless(DEPRECATIONS.DEPRECATE_EMBER_COMPONENT.isRemoved)} @test classic components`]() {
+        let state = trackedObject({ showSecond: false });
+
+        this.useApplicationModel(state);
+
+        expectClassicComponentDeprecation();
+
+        this.add(
+          'template:application',
+          precompileTemplate(
+            '<HelloWorld @name="first" />{{#if @model.showSecond}}<HelloWorld @name="second" />{{/if}}',
             { moduleName: 'my-app/templates/application.hbs' }
           )
         );
@@ -1013,7 +1222,7 @@ if (ENV._DEBUG_RENDER_TREE) {
         ]);
 
         runTask(() => {
-          this.controllerFor('application')!.set('showSecond', true);
+          state.showSecond = true;
         });
 
         this.assertRenderTree([
@@ -1036,7 +1245,7 @@ if (ENV._DEBUG_RENDER_TREE) {
         ]);
 
         runTask(() => {
-          this.controllerFor('application')!.set('showSecond', false);
+          state.showSecond = false;
         });
 
         this.assertRenderTree([
@@ -1052,10 +1261,14 @@ if (ENV._DEBUG_RENDER_TREE) {
       }
 
       async '@test custom components'() {
+        let state = trackedObject({ showSecond: false });
+
+        this.useApplicationModel(state);
+
         this.add(
           'template:application',
           precompileTemplate(
-            '<HelloWorld @name="first" />{{#if this.showSecond}}<HelloWorld @name="second" />{{/if}}',
+            '<HelloWorld @name="first" />{{#if @model.showSecond}}<HelloWorld @name="second" />{{/if}}',
             { moduleName: 'my-app/templates/application.hbs' }
           )
         );
@@ -1094,7 +1307,7 @@ if (ENV._DEBUG_RENDER_TREE) {
         ]);
 
         runTask(() => {
-          this.controllerFor('application')!.set('showSecond', true);
+          state.showSecond = true;
         });
 
         this.assertRenderTree([
@@ -1117,7 +1330,7 @@ if (ENV._DEBUG_RENDER_TREE) {
         ]);
 
         runTask(() => {
-          this.controllerFor('application')!.set('showSecond', false);
+          state.showSecond = false;
         });
 
         this.assertRenderTree([
@@ -1228,17 +1441,19 @@ if (ENV._DEBUG_RENDER_TREE) {
       }
 
       async '@test <Input> components'() {
+        let state = trackedObject({ showSecond: false });
+
+        this.useApplicationModel(state);
+
         this.add(
           'template:application',
           precompileTemplate(
-            '<Input @type="text" @value="first" />{{#if this.showSecond}}<Input @type="checkbox" @checked={{false}} />{{/if}}',
+            '<Input @type="text" @value="first" />{{#if @model.showSecond}}<Input @type="checkbox" @checked={{false}} />{{/if}}',
             { moduleName: 'my-app/templates/application.hbs' }
           )
         );
 
         await this.visit('/');
-
-        let target = this.controllerFor('application')!;
 
         let inputToString = /<Input:ember[0-9]+>/;
 
@@ -1296,7 +1511,7 @@ if (ENV._DEBUG_RENDER_TREE) {
           },
         ]);
 
-        runTask(() => target.set('showSecond', true));
+        runTask(() => (state.showSecond = true));
 
         const secondModifiers: ExpectedRenderNode['children'] = [
           {
@@ -1360,7 +1575,7 @@ if (ENV._DEBUG_RENDER_TREE) {
           },
         ]);
 
-        runTask(() => target.set('showSecond', false));
+        runTask(() => (state.showSecond = false));
 
         this.assertRenderTree([
           {
@@ -1375,10 +1590,14 @@ if (ENV._DEBUG_RENDER_TREE) {
       }
 
       async '@test <Textarea> components'() {
+        let state = trackedObject({ showSecond: false });
+
+        this.useApplicationModel(state);
+
         this.add(
           'template:application',
           precompileTemplate(
-            '<Textarea @value="first" />{{#if this.showSecond}}<Textarea @value="second" />{{/if}}',
+            '<Textarea @value="first" />{{#if @model.showSecond}}<Textarea @value="second" />{{/if}}',
             { moduleName: 'my-app/templates/application.hbs' }
           )
         );
@@ -1446,7 +1665,7 @@ if (ENV._DEBUG_RENDER_TREE) {
         this.assertRenderTree([textareaNode('first', this.element!.firstChild, firstModifiers)]);
 
         runTask(() => {
-          this.controllerFor('application')!.set('showSecond', true);
+          state.showSecond = true;
         });
 
         const secondModifiers: ExpectedRenderNode['children'] = [
@@ -1498,13 +1717,17 @@ if (ENV._DEBUG_RENDER_TREE) {
         ]);
 
         runTask(() => {
-          this.controllerFor('application')!.set('showSecond', false);
+          state.showSecond = false;
         });
 
         this.assertRenderTree([textareaNode('first', this.element!.firstChild, firstModifiers)]);
       }
 
       async '@test <LinkTo> components'() {
+        let state = trackedObject({ showSecond: false });
+
+        this.useApplicationModel(state);
+
         this.router.map(function (this: any) {
           this.route('foo');
           this.route('bar');
@@ -1513,7 +1736,7 @@ if (ENV._DEBUG_RENDER_TREE) {
         this.add(
           'template:application',
           precompileTemplate(
-            '<LinkTo @route="foo">Foo</LinkTo>{{#if this.showSecond}}<LinkTo @route="bar">Bar</LinkTo>{{/if}}',
+            '<LinkTo @route="foo">Foo</LinkTo>{{#if @model.showSecond}}<LinkTo @route="bar">Bar</LinkTo>{{/if}}',
             { moduleName: 'my-app/templates/application.hbs' }
           )
         );
@@ -1544,7 +1767,7 @@ if (ENV._DEBUG_RENDER_TREE) {
         ]);
 
         runTask(() => {
-          this.controllerFor('application')!.set('showSecond', true);
+          state.showSecond = true;
         });
 
         const secondModifiers: ExpectedRenderNode['children'] = [
@@ -1580,7 +1803,7 @@ if (ENV._DEBUG_RENDER_TREE) {
         ]);
 
         runTask(() => {
-          this.controllerFor('application')!.set('showSecond', false);
+          state.showSecond = false;
         });
 
         this.assertRenderTree([
@@ -1652,12 +1875,13 @@ if (ENV._DEBUG_RENDER_TREE) {
       assertRenderTree(expected: ExpectedRenderNode[]): void {
         let actual = captureRenderTree(this.owner);
         let controller = this.controllerFor('application');
+        let model = this.applicationModel;
         // The root outlet contributes no node.
         let wrapped: ExpectedRenderNode[] = [
           this.outlet({
             type: 'route-template',
             name: 'application',
-            args: { positional: [], named: { controller, model: undefined } },
+            args: { positional: [], named: { controller, model } },
             instance: controller,
             bounds: this.elementBounds(this.element!),
             children: expected,

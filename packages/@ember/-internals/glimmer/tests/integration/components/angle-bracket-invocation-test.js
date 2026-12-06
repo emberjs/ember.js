@@ -6,10 +6,11 @@ import { set, setProperties } from '@ember/object';
 
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
-import PositionalComponent from '../../utils/positional-component';
 import { template } from '@ember/template-compiler/runtime';
 import templateOnly from '@ember/component/template-only';
 import { precompileTemplate } from '@ember/template-compilation';
+
+import { PositionalComponent } from '../../utils/positional-component';
 
 class CustomModifierManager {
   constructor(owner) {
@@ -169,6 +170,71 @@ moduleFor(
       this.assertText('Hola');
     }
 
+    '@test it can have a custom id attribute and it is bound'() {
+      this.owner.register(
+        'component:foo-bar',
+        setComponentTemplate(
+          precompileTemplate('<div ...attributes>hello</div>'),
+          class extends Component {}
+        )
+      );
+
+      this.render('<FooBar id={{this.customId}} />', {
+        customId: 'bizz',
+      });
+
+      this.assertElement(this.firstChild, {
+        tagName: 'div',
+        attrs: { id: 'bizz' },
+        content: 'hello',
+      });
+
+      this.assertStableRerender();
+
+      runTask(() => set(this.context, 'customId', 'bar'));
+
+      this.assertElement(this.firstChild, {
+        tagName: 'div',
+        attrs: { id: 'bar' },
+        content: 'hello',
+      });
+
+      runTask(() => set(this.context, 'customId', 'bizz'));
+
+      this.assertElement(this.firstChild, {
+        tagName: 'div',
+        attrs: { id: 'bizz' },
+        content: 'hello',
+      });
+    }
+
+    '@test it reflects named arguments on `this.args`'() {
+      this.owner.register(
+        'component:foo-bar',
+        setComponentTemplate(precompileTemplate('{{this.args.foo}}'), class extends Component {})
+      );
+
+      this.render('<FooBar @foo={{this.model.bar}} />', {
+        model: {
+          bar: 'Hola',
+        },
+      });
+
+      this.assertText('Hola');
+
+      runTask(() => this.rerender());
+
+      this.assertText('Hola');
+
+      runTask(() => this.context.set('model.bar', 'Hello'));
+
+      this.assertText('Hello');
+
+      runTask(() => this.context.set('model', { bar: 'Hola' }));
+
+      this.assertText('Hola');
+    }
+
     '@test it can render a basic component with a block'() {
       this.owner.register(
         'component:foo-bar',
@@ -244,24 +310,6 @@ moduleFor(
       });
 
       this.assertText('Joel Kang, hello');
-    }
-
-    '@test positional parameters are not allowed'() {
-      let TestComponent = class extends PositionalComponent {
-        static positionalParams = ['first', 'second'];
-      };
-
-      this.owner.register(
-        'component:sample-component',
-        setComponentTemplate(precompileTemplate('{{this.first}}{{this.second}}'), TestComponent)
-      );
-
-      // this is somewhat silly as the browser "corrects" for these as
-      // attribute names, but regardless the thing we care about here is that
-      // they are **not** used as positional params
-      this.render('<SampleComponent one two />');
-
-      this.assertText('');
     }
 
     '@test can invoke curried components with capitalized block param names'() {
@@ -898,6 +946,20 @@ moduleFor(
         attrs: {},
         content: 'Outside the let',
       });
+    }
+
+    '@test positional parameters are not allowed'() {
+      this.owner.register(
+        'component:sample-component',
+        setComponentTemplate(
+          precompileTemplate('{{this.positional.length}}'),
+          class extends PositionalComponent {}
+        )
+      );
+
+      this.render('<SampleComponent one two />');
+
+      this.assertText('0');
     }
   }
 );

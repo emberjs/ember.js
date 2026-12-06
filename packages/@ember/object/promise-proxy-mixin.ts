@@ -1,14 +1,14 @@
 import { get } from '@ember/-internals/metal/lib/property_get';
 import setProperties from '@ember/-internals/metal/lib/set_properties';
 import computed from '@ember/-internals/metal/lib/computed';
-import Mixin from '@ember/object/mixin';
-import { INTERNAL_MIXIN_CREATE } from '@ember/-internals/utils/lib/internal-mixin-create';
+import { InternalMixin } from '@ember/object/mixin-internal';
 import { DEPRECATIONS, deprecateUntil } from '@ember/-internals/deprecations';
 import type { AnyFn, MethodNamesOf } from '@ember/-internals/utility-types';
 import type CoreObject from '@ember/object/core';
 
 /**
   @module @ember/object/promise-proxy-mixin
+  @deprecated
 */
 
 function tap<T>(proxy: PromiseProxyMixin<T>, promise: Promise<T>) {
@@ -212,7 +212,7 @@ interface PromiseProxyMixin<T> {
   */
   finally: this['promise']['finally'];
 }
-const PromiseProxyMixin = Mixin[INTERNAL_MIXIN_CREATE]({
+const PromiseProxyMixin = InternalMixin.create({
   init() {
     this._super(...arguments);
 
@@ -264,4 +264,9 @@ function promiseAlias<T, N extends MethodNamesOf<Promise<T>>>(name: N) {
   };
 }
 
-export default PromiseProxyMixin;
+const ExportedPromiseProxyMixin = (
+  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? undefined : PromiseProxyMixin
+) as typeof PromiseProxyMixin;
+type ExportedPromiseProxyMixin<T> = PromiseProxyMixin<T>;
+
+export default ExportedPromiseProxyMixin;

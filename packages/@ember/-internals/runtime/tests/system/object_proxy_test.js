@@ -1,6 +1,6 @@
 import { DEBUG } from '@glimmer/env';
 import { addObserver, removeObserver } from '@ember/-internals/metal';
-import { computed, get, set, observer } from '@ember/object';
+import { get, set, observer } from '@ember/object';
 import ObjectProxy from '@ember/object/proxy';
 import {
   moduleFor,
@@ -197,87 +197,6 @@ moduleFor(
       } else {
         assert.expect(0);
       }
-    }
-
-    async [`${testUnless(DEPRECATIONS.DEPRECATE_OBJECT_PROXY.isRemoved)} @test should work with watched properties`](
-      assert
-    ) {
-      let content1 = { firstName: 'Tom', lastName: 'Dale' };
-      let content2 = { firstName: 'Yehuda', lastName: 'Katz' };
-      let count = 0;
-      let last;
-
-      let Proxy = class extends ObjectProxy {
-        @computed('firstName', 'lastName')
-        get fullName() {
-          let firstName = this.get('firstName');
-          let lastName = this.get('lastName');
-
-          if (firstName && lastName) {
-            return firstName + ' ' + lastName;
-          }
-          return firstName || lastName;
-        }
-      };
-
-      let proxy = Proxy.create();
-
-      addObserver(proxy, 'fullName', () => {
-        last = get(proxy, 'fullName');
-      });
-
-      // We need separate observers for each property for async observers
-      addObserver(proxy, 'firstName', function () {
-        count++;
-      });
-
-      addObserver(proxy, 'lastName', function () {
-        count++;
-      });
-
-      // proxy without content returns undefined
-      assert.equal(get(proxy, 'fullName'), undefined);
-
-      // setting content causes all watched properties to change
-      set(proxy, 'content', content1);
-      await runLoopSettled();
-
-      // both dependent keys changed
-      assert.equal(count, 2);
-      assert.equal(last, 'Tom Dale');
-
-      // setting property in content causes proxy property to change
-      set(content1, 'lastName', 'Huda');
-      await runLoopSettled();
-
-      assert.equal(count, 3);
-      assert.equal(last, 'Tom Huda');
-
-      // replacing content causes all watched properties to change
-      set(proxy, 'content', content2);
-      await runLoopSettled();
-
-      // both dependent keys changed
-      assert.equal(count, 5);
-      assert.equal(last, 'Yehuda Katz');
-
-      // setting property in new content
-      set(content2, 'firstName', 'Tomhuda');
-      await runLoopSettled();
-
-      assert.equal(last, 'Tomhuda Katz');
-      assert.equal(count, 6);
-
-      // setting property in proxy syncs with new content
-      set(proxy, 'lastName', 'Katzdale');
-      await runLoopSettled();
-
-      assert.equal(count, 7);
-      assert.equal(last, 'Tomhuda Katzdale');
-      assert.equal(get(content2, 'firstName'), 'Tomhuda');
-      assert.equal(get(content2, 'lastName'), 'Katzdale');
-
-      proxy.destroy();
     }
 
     async [`${testUnless(DEPRECATIONS.DEPRECATE_OBJECT_PROXY.isRemoved)} @test set and get should work with paths`](

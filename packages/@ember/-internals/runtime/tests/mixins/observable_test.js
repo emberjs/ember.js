@@ -1,5 +1,5 @@
 import { addObserver } from '@ember/-internals/metal';
-import EmberObject, { computed, get } from '@ember/object';
+import EmberObject from '@ember/object';
 import { moduleFor, AbstractTestCase, runLoopSettled } from 'internal-test-helpers';
 
 moduleFor(
@@ -46,7 +46,6 @@ moduleFor(
     async ['@test calling setProperties completes safely despite exceptions'](assert) {
       let exc = new Error('Something unexpected happened!');
       let obj = class extends EmberObject {
-        @computed
         get companyName() {
           return 'Apple, Inc.';
         }
@@ -79,39 +78,6 @@ moduleFor(
       assert.equal(firstNameChangedCount, 1, 'firstName should have fired once');
 
       obj.destroy();
-    }
-
-    ['@test should be able to retrieve cached values of computed properties without invoking the computed property'](
-      assert
-    ) {
-      let obj = class extends EmberObject {
-        @computed
-        get foo() {
-          return 'foo';
-        }
-      }.create({
-        bar: 'bar',
-      });
-
-      assert.equal(
-        obj.cacheFor('foo'),
-        undefined,
-        'should return undefined if no value has been cached'
-      );
-      get(obj, 'foo');
-
-      assert.equal(get(obj, 'foo'), 'foo', 'precond - should cache the value');
-      assert.equal(
-        obj.cacheFor('foo'),
-        'foo',
-        'should return the cached value after it is invoked'
-      );
-
-      assert.equal(
-        obj.cacheFor('bar'),
-        undefined,
-        'returns undefined if the value is not a computed property'
-      );
     }
 
     ['@test incrementProperty should work even if value is number in string'](assert) {

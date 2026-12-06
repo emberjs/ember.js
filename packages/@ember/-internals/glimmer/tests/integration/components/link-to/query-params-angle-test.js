@@ -1,4 +1,5 @@
 import Controller from '@ember/controller';
+import { tracked } from '@glimmer/tracking';
 import * as RSVP from 'rsvp';
 import Route from '@ember/routing/route';
 import { precompileTemplate } from '@ember/template-compilation';
@@ -79,7 +80,7 @@ moduleFor(
         class extends Controller {
           queryParams = ['foo'];
           foo = '123';
-          maybeQuery = undefined;
+          @tracked maybeQuery = undefined;
         }
       );
 
@@ -98,7 +99,7 @@ moduleFor(
 
       let indexController = this.controllerFor('index');
 
-      runTask(() => indexController.set('maybeQuery', null));
+      runTask(() => (indexController.maybeQuery = null));
 
       this.assertComponentElement(this.firstChild, {
         tagName: 'a',
@@ -106,7 +107,7 @@ moduleFor(
         content: 'Index',
       });
 
-      runTask(() => indexController.set('maybeQuery', { foo: '456' }));
+      runTask(() => (indexController.maybeQuery = { foo: '456' }));
 
       this.assertComponentElement(this.firstChild, {
         tagName: 'a',
@@ -132,10 +133,10 @@ moduleFor(
         'controller:index',
         class extends Controller {
           queryParams = ['foo', 'bar', 'abool'];
-          foo = indexProperties.foo;
-          bar = indexProperties.bar;
-          boundThing = 'OMG';
-          abool = true;
+          @tracked foo = indexProperties.foo;
+          @tracked bar = indexProperties.bar;
+          @tracked boundThing = 'OMG';
+          @tracked abool = true;
         }
       );
 
@@ -412,7 +413,7 @@ moduleFor(
 
       assert.equal(theLink.attr('href'), '/?foo=OMG');
 
-      runTask(() => indexController.set('boundThing', 'ASL'));
+      runTask(() => (indexController.boundThing = 'ASL'));
 
       assert.equal(theLink.attr('href'), '/?foo=ASL');
     }
@@ -436,7 +437,7 @@ moduleFor(
 
       assert.equal(theLink.attr('href'), '/?abool=OMG');
 
-      runTask(() => indexController.set('boundThing', false));
+      runTask(() => (indexController.boundThing = false));
 
       assert.equal(theLink.attr('href'), '/?abool=false');
 
@@ -468,12 +469,12 @@ moduleFor(
 
       assert.equal(theLink.attr('href'), '/?foo=lol');
 
-      runTask(() => indexController.set('bar', 'BORF'));
+      runTask(() => (indexController.bar = 'BORF'));
       await runLoopSettled();
 
       assert.equal(theLink.attr('href'), '/?bar=BORF&foo=lol');
 
-      runTask(() => indexController.set('foo', 'YEAH'));
+      runTask(() => (indexController.foo = 'YEAH'));
       await runLoopSettled();
 
       assert.equal(theLink.attr('href'), '/?bar=BORF&foo=lol');
@@ -790,7 +791,7 @@ moduleFor(
         'controller:parent',
         class extends Controller {
           queryParams = ['page'];
-          page = 1;
+          @tracked page = 1;
         }
       );
 
@@ -815,7 +816,7 @@ moduleFor(
 
       assert.equal(parentController.get('page'), 2);
 
-      runTask(() => parentController.set('page', 3));
+      runTask(() => (parentController.page = 3));
       await runLoopSettled();
 
       assert.equal(router.get('location.path'), '/parent?page=3');

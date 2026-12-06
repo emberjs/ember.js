@@ -67,14 +67,14 @@ export default defineConfig(({ mode }) => {
         },
       ],
     },
-    optimizeDeps: { noDiscovery: true, include: ['expect-type'] },
+    optimizeDeps: { noDiscovery: true, include: ['expect-type', 'qunit'] },
     publicDir: 'tests/public',
     build,
 
     // the stock esbuild support for typescript is horribly broken. For example,
     // it will simply remove your decorators.
     esbuild: false,
-    envPrefix: ['VM_', 'VITE_'],
+    envPrefix: ['VM_', 'VITE_', 'EMBER_', 'UNSTABLE_EMBER_'],
   };
 });
 

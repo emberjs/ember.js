@@ -3,7 +3,7 @@
  */
 import { getOwner } from '@ember/-internals/owner';
 import { assert } from '@ember/debug';
-import { readOnly } from '@ember/object/computed';
+import { dependentKeyCompat } from '@ember/object/compat';
 import Service from '@ember/service';
 import { consumeTag } from '@glimmer/validator/lib/tracking';
 import { tagFor } from '@glimmer/validator/lib/meta';
@@ -183,12 +183,6 @@ class RouterService extends Service {
     return (this[ROUTER] = _router);
   }
 
-  willDestroy() {
-    super.willDestroy();
-
-    this[ROUTER] = undefined;
-  }
-
   /**
      Transition the application into another route. The route may
      be either a single route or route path:
@@ -298,7 +292,7 @@ class RouterService extends Service {
 
     ```gjs {data-filename="app/templates/application.gjs"}
     import CopyLink from '../components/copy-link';
-      
+
     <template>
       <CopyLink @author={{hash id="tomster" name="Tomster"}} />
     </template>
@@ -488,19 +482,23 @@ class RouterService extends Service {
      In the following example `recognize` is used to verify if a path belongs to our
      application before transitioning to it.
 
-     ```js
-     import Component from '@ember/component';
+     ```gjs {data-filename="app/components/go-to-path.gjs"}
+     import Component from '@glimmer/component';
      import { service } from '@ember/service';
 
      export default class extends Component {
        @service router;
        path = '/';
 
-       click() {
+       goToPath = () => {
          if (this.router.recognize(this.path)) {
            this.router.transitionTo(this.path);
          }
-       }
+       };
+
+       <template>
+         <button type="button" {{on "click" this.goToPath}}>Go</button>
+       </template>
      }
      ```
 
@@ -726,8 +724,10 @@ class RouterService extends Service {
     @type {String | null}
     @public
   */
-  @readOnly('_router.currentRouteName')
-  readonly currentRouteName!: this['_router']['currentRouteName'];
+  @dependentKeyCompat
+  get currentRouteName(): this['_router']['currentRouteName'] {
+    return this._router.currentRouteName;
+  }
 
   /**
    Current URL for the application.
@@ -755,8 +755,10 @@ class RouterService extends Service {
     @type String
     @public
   */
-  @readOnly('_router.currentURL')
-  readonly currentURL!: this['_router']['currentURL'];
+  @dependentKeyCompat
+  get currentURL(): this['_router']['currentURL'] {
+    return this._router.currentURL;
+  }
 
   /**
     The `location` property returns what implementation of the `location` API
@@ -794,8 +796,10 @@ class RouterService extends Service {
     @see {Location}
     @public
   */
-  @readOnly('_router.location')
-  readonly location!: this['_router']['location'];
+  @dependentKeyCompat
+  get location(): this['_router']['location'] {
+    return this._router.location;
+  }
 
   /**
     The `rootURL` property represents the URL of the root of
@@ -824,8 +828,10 @@ class RouterService extends Service {
     @default '/'
     @public
   */
-  @readOnly('_router.rootURL')
-  readonly rootURL!: this['_router']['rootURL'];
+  @dependentKeyCompat
+  get rootURL(): this['_router']['rootURL'] {
+    return this._router.rootURL;
+  }
 
   /**
     The `currentRoute` property contains metadata about the current leaf route.
@@ -856,8 +862,10 @@ class RouterService extends Service {
     @type RouteInfo
     @public
   */
-  @readOnly('_router.currentRoute')
-  readonly currentRoute!: this['_router']['currentRoute'];
+  @dependentKeyCompat
+  get currentRoute(): this['_router']['currentRoute'] {
+    return this._router.currentRoute;
+  }
 }
 
 export { RouterService as default, type RouteInfo, type RouteInfoWithAttributes };

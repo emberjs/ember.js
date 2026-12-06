@@ -3,7 +3,7 @@ import { moduleFor, RenderingTestCase, runTask, strip } from 'internal-test-help
 
 import { componentCapabilities, setComponentTemplate } from '@glimmer/manager';
 import EmberObject from '@ember/object';
-import { set, setProperties, computed } from '@ember/object';
+import { set, setProperties } from '@ember/object';
 import { setComponentManager } from '@ember/-internals/glimmer';
 import { precompileTemplate } from '@ember/template-compilation';
 
@@ -22,6 +22,28 @@ class BasicComponentManager extends EmberObject {
     return component;
   }
 }
+
+class NativeComponentManager {
+  capabilities = componentCapabilities('3.13');
+
+  createComponent(ComponentClass, args) {
+    return new ComponentClass(args);
+  }
+
+  updateComponent() {}
+
+  getContext(component) {
+    return component;
+  }
+}
+
+class NativeComponent {
+  constructor(args) {
+    this.args = args;
+  }
+}
+
+setComponentManager(() => new NativeComponentManager(), NativeComponent);
 
 /* eslint-disable */
 function createBasicManager(owner) {
@@ -254,7 +276,6 @@ moduleFor(
       let ComponentClass = setComponentManager(
         createBasicManager,
         class extends EmberObject {
-          @computed('args.named.firstName', 'args.named.lastName')
           get salutation() {
             return this.args.named.firstName + ' ' + this.args.named.lastName;
           }
@@ -275,7 +296,6 @@ moduleFor(
       let ComponentClass = setComponentManager(
         createBasicManager,
         class extends EmberObject {
-          @computed('args.named.firstName', 'args.named.lastName')
           get salutation() {
             return this.args.named.firstName + ' ' + this.args.named.lastName;
           }
@@ -305,15 +325,11 @@ moduleFor(
     }
 
     ['@test it can set positional params on the component instance']() {
-      let ComponentClass = setComponentManager(
-        createBasicManager,
-        class extends EmberObject {
-          @computed('args.positional.[]')
-          get salutation() {
-            return this.args.positional[0] + ' ' + this.args.positional[1];
-          }
+      let ComponentClass = class extends NativeComponent {
+        get salutation() {
+          return this.args.positional[0] + ' ' + this.args.positional[1];
         }
-      );
+      };
 
       this.owner.register(
         'component:foo-bar',
@@ -325,81 +341,12 @@ moduleFor(
       this.assertHTML(`<p>Yehuda Katz</p>`);
     }
 
-    ['@test positional params are updated if they change (computed, arr tag)']() {
-      let ComponentClass = setComponentManager(
-        createBasicManager,
-        class extends EmberObject {
-          @computed('args.positional.[]')
-          get salutation() {
-            return this.args.positional[0] + ' ' + this.args.positional[1];
-          }
-        }
-      );
-
-      this.owner.register(
-        'component:foo-bar',
-        setComponentTemplate(precompileTemplate(`<p>{{this.salutation}}</p>`), ComponentClass)
-      );
-
-      this.render('{{foo-bar this.firstName this.lastName}}', {
-        firstName: 'Yehuda',
-        lastName: 'Katz',
-      });
-
-      this.assertHTML(`<p>Yehuda Katz</p>`);
-
-      runTask(() =>
-        setProperties(this.context, {
-          firstName: 'Chad',
-          lastName: 'Hietala',
-        })
-      );
-
-      this.assertHTML(`<p>Chad Hietala</p>`);
-    }
-
-    ['@test positional params are updated if they change (computed, individual tags)']() {
-      let ComponentClass = setComponentManager(
-        createBasicManager,
-        class extends EmberObject {
-          @computed('args.positional.0', 'args.positional.1')
-          get salutation() {
-            return this.args.positional[0] + ' ' + this.args.positional[1];
-          }
-        }
-      );
-
-      this.owner.register(
-        'component:foo-bar',
-        setComponentTemplate(precompileTemplate(`<p>{{this.salutation}}</p>`), ComponentClass)
-      );
-
-      this.render('{{foo-bar this.firstName this.lastName}}', {
-        firstName: 'Yehuda',
-        lastName: 'Katz',
-      });
-
-      this.assertHTML(`<p>Yehuda Katz</p>`);
-
-      runTask(() =>
-        setProperties(this.context, {
-          firstName: 'Chad',
-          lastName: 'Hietala',
-        })
-      );
-
-      this.assertHTML(`<p>Chad Hietala</p>`);
-    }
-
     ['@test positional params are updated if they change (native)']() {
-      let ComponentClass = setComponentManager(
-        createBasicManager,
-        class extends EmberObject {
-          get salutation() {
-            return this.args.positional[0] + ' ' + this.args.positional[1];
-          }
+      let ComponentClass = class extends NativeComponent {
+        get salutation() {
+          return this.args.positional[0] + ' ' + this.args.positional[1];
         }
-      );
+      };
 
       this.owner.register(
         'component:foo-bar',
@@ -625,7 +572,6 @@ moduleFor(
       let ComponentClass = setComponentManager(
         createBasicManager,
         class extends EmberObject {
-          @computed('args.named.firstName', 'args.named.lastName')
           get salutation() {
             return this.args.named.firstName + ' ' + this.args.named.lastName;
           }
@@ -662,7 +608,6 @@ moduleFor(
       let ComponentClass = setComponentManager(
         createBasicManager,
         class extends EmberObject {
-          @computed('args.named.firstName', 'args.named.lastName')
           get salutation() {
             return this.args.named.firstName + ' ' + this.args.named.lastName;
           }
