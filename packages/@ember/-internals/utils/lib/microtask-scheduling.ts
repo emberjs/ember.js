@@ -23,6 +23,10 @@ export function _setScheduledErrorHandler(handler: (error: unknown) => void): vo
   scheduledErrorHandler = handler;
 }
 
+export function _reportScheduledError(error: unknown): void {
+  scheduledErrorHandler(error);
+}
+
 /**
  * `once(target, method)` replacement: coalesces repeat requests for the
  * same (target, method) until the scheduled microtask runs.
@@ -45,7 +49,7 @@ export function scheduleMethodOnce(target: object, method: PropertyKey): void {
     try {
       (target as Record<PropertyKey, () => void>)[method]!();
     } catch (error) {
-      scheduledErrorHandler(error);
+      _reportScheduledError(error);
     }
   });
 }
@@ -66,7 +70,7 @@ export function scheduleCancelableMicrotask(fn: () => void): CancelableMicrotask
     try {
       fn();
     } catch (error) {
-      scheduledErrorHandler(error);
+      _reportScheduledError(error);
     }
   });
 

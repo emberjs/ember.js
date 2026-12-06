@@ -798,8 +798,9 @@ let renderSettledDeferred: RenderSettledDeferred | null = null;
 let unclaimedRenderError: { error: unknown } | null = null;
 
 /**
- * Reports an error of render work that has no caller to throw to:
- * a scheduled tick, or the outlet render of a transition.
+ * Reports an error of scheduled work that has no caller to throw to:
+ * a scheduler tick, the outlet render of a transition,
+ * or a job of an `@ember/runloop` queue.
  *
  * The run loop threw such an error out of the `run` call
  * that scheduled the work.

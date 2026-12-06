@@ -1,6 +1,6 @@
 /**
   SPIKE (backburner removal): the run loop is gone. What remains here is
-  a dependency-free compatibility surface so the module specifier keeps
+  a compatibility surface without backburner so the module specifier keeps
   resolving: `run`/`join`/`bind` are plain calls, queues collapse to
   microtasks, and timers are native timers. Rendering is driven by
   `@ember/scheduler`; nothing in the framework schedules through this
@@ -11,6 +11,7 @@
 */
 
 import type { AnyFn } from '@ember/-internals/utility-types';
+import { _reportScheduledError } from '@ember/-internals/utils/lib/microtask-scheduling';
 
 // Partial types from https://medium.com/codex/currying-in-typescript-ca5226c85b85
 
@@ -77,6 +78,22 @@ function resolveInvocation(args: unknown[]): TargetAndMethod {
 
 function invoke({ target, method, args }: TargetAndMethod): unknown {
   return method.apply(target, args);
+}
+
+/**
+ * Runs queued work on a microtask.
+ *
+ * The run loop threw an error of queued work
+ * out of the `run` call that flushed the queue.
+ * A microtask has no such caller,
+ * so the error goes to the renderer's handler.
+ */
+function invokeQueued(invocation: TargetAndMethod): void {
+  try {
+    invoke(invocation);
+  } catch (error) {
+    _reportScheduledError(error);
+  }
 }
 
 /**
@@ -199,7 +216,7 @@ function scheduleInvocation(invocation: TargetAndMethod): Microtask {
 
   queueMicrotask(() => {
     if (!token.cancelled) {
-      invoke(invocation);
+      invokeQueued(invocation);
     }
   });
 
@@ -292,7 +309,7 @@ function scheduleOnceInvocation(invocation: TargetAndMethod): Timer {
     keys.delete(invocation.method);
 
     if (!token.cancelled) {
-      invoke(invocation);
+      invokeQueued(invocation);
     }
   });
 

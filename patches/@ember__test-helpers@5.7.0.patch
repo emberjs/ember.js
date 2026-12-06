@@ -10,13 +10,13 @@ index 45733a399fc957c2b01109ce9fb37172dfd7d721..fe920ad2ae5d17cf1baeb8c70ce49710
  import { getPendingWaiterState } from '@ember/test-waiters';
  
 diff --git a/dist/setup-context-BwSdAogx.js b/dist/setup-context-BwSdAogx.js
-index 0b7c05a49911e10c2d2ef1a39e87a6c751b08fed..84fb156b2f2e0c3e2f8318aa0029ce54e838ebdd 100644
+index 0b7c05a49911e10c2d2ef1a39e87a6c751b08fed..20376d8a80cbe67113b1d4f70c0d73865d1d3c98 100644
 --- a/dist/setup-context-BwSdAogx.js
 +++ b/dist/setup-context-BwSdAogx.js
 @@ -1,4 +1,23 @@
 -import { _backburner, run } from '@ember/runloop';
 +import { run } from '@ember/runloop';
-+import { _onRenderSettledChange } from '@ember/renderer';
++import { _onRenderSettledChange, renderSettled } from '@ember/renderer';
 +
 +/*
 +  Ember without backburner reports render settledness as edges.
@@ -38,3 +38,19 @@ index 0b7c05a49911e10c2d2ef1a39e87a6c751b08fed..84fb156b2f2e0c3e2f8318aa0029ce54
  import EmberObject, { set, setProperties, get, getProperties } from '@ember/object';
  import Application, { setOwner } from '@ember/application';
  import ApplicationInstance from '@ember/application/instance';
+@@ -814,9 +833,13 @@ function isSettled() {
+   @returns {Promise<void>} resolves when settled
+ */
+ function settled() {
+-  return waitUntil(isSettled, {
++  /*
++    Ember without backburner gives render errors of scheduled work
++    to renderSettled(), so wait for it first.
++  */
++  return renderSettled().then(() => waitUntil(isSettled, {
+     timeout: Infinity
+-  }).then(() => {});
++  })).then(() => {});
+ }
+ 
+ const cachedOnerror = new Map();
