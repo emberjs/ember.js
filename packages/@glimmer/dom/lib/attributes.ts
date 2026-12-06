@@ -1,4 +1,5 @@
 import { registerDestructor } from '@glimmer/destroyable';
+import { normalizeProperty } from '@glimmer/runtime/lib/dom/props';
 import { createCache, getValue, isConst } from '@glimmer/validator/lib/tracking';
 
 import type { Block, Ctx, Thunk } from './core';
@@ -118,9 +119,61 @@ function classPart(b: Block, element: Element, value: unknown): void {
   });
 }
 
+/**
+ * A dynamic value for a name that the element has as a property,
+ * like `onclick`, is set as that property, as the VM does.
+ *
+ * The first render sets nothing for `null` and `undefined`.
+ * A later change to `null` or `undefined` also removes the attribute.
+ */
+function propertySetter(element: Element, name: string): Setter {
+  let target = element as unknown as Record<string, unknown>;
+  let first = true;
+  let last: unknown;
+
+  return (value) => {
+    if (first) {
+      first = false;
+
+      if (value !== null && value !== undefined) {
+        target[name] = last = value;
+      }
+
+      return;
+    }
+
+    if (last === value) return;
+
+    target[name] = last = value;
+
+    if (value === null || value === undefined) {
+      element.removeAttribute(name);
+    }
+  };
+}
+
+function dynamicSetterFor(element: Element, name: string): Setter {
+  if (
+    element.namespaceURI !== XHTML ||
+    PROPERTIES.has(name) ||
+    (SANITIZED_TAGS.has(element.tagName) && SANITIZED_ATTRS.has(name))
+  ) {
+    return setterFor(element, name);
+  }
+
+  let { type, normalized } = normalizeProperty(
+    element as unknown as Parameters<typeof normalizeProperty>[0],
+    name
+  );
+
+  return type === 'prop' ? propertySetter(element, normalized) : setterFor(element, name);
+}
+
 export function attr(b: Block, element: Element, name: string, value: unknown): void {
   if (name === 'class') {
     classPart(b, element, value);
+  } else if (typeof value === 'function') {
+    bind(b, value, dynamicSetterFor(element, name));
   } else {
     bind(b, value, setterFor(element, name));
   }
