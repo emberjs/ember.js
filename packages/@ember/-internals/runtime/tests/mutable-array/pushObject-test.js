@@ -1,6 +1,7 @@
 import { get } from '@ember/object';
 import { AbstractTestCase, runLoopSettled } from 'internal-test-helpers';
 import { runArrayTests, newFixture } from '../helpers/array';
+import { destroy } from '@ember/destroyable';
 
 class PushObjectTests extends AbstractTestCase {
   '@test returns pushed object'() {
@@ -40,7 +41,7 @@ class PushObjectTests extends AbstractTestCase {
       'should have notified lastObject once'
     );
 
-    obj.destroy();
+    destroy(obj);
   }
 
   async '@test [A,B,C].pushObject(X) => [A,B,C,X] + notify'() {
@@ -75,7 +76,7 @@ class PushObjectTests extends AbstractTestCase {
       'should NOT have notified firstObject'
     );
 
-    obj.destroy();
+    destroy(obj);
   }
 
   async '@test [A,B,C,C].pushObject(A) => [A,B,C,C] + notify'() {
@@ -106,8 +107,8 @@ class PushObjectTests extends AbstractTestCase {
     );
     this.assert.equal(observer.validate('lastObject'), true, 'should have notified lastObject');
 
-    obj.destroy();
+    destroy(obj);
   }
 }
 
-runArrayTests('pushObject', PushObjectTests, 'MutableArray', 'NativeArray', 'ArrayProxy');
+runArrayTests('pushObject', PushObjectTests, 'MutableArray', 'NativeArray');

@@ -1,6 +1,7 @@
 import { get } from '@ember/object';
 import { AbstractTestCase, runLoopSettled } from 'internal-test-helpers';
 import { runArrayTests, newFixture } from '../helpers/array';
+import { destroy } from '@ember/destroyable';
 
 class PopObjectTests extends AbstractTestCase {
   async '@test [].popObject() => [] + returns undefined + NO notify'() {
@@ -30,7 +31,7 @@ class PopObjectTests extends AbstractTestCase {
       'should NOT have notified lastObject'
     );
 
-    obj.destroy();
+    destroy(obj);
   }
 
   async '@test [X].popObject() => [] + notify'() {
@@ -64,7 +65,7 @@ class PopObjectTests extends AbstractTestCase {
       'should have notified lastObject once'
     );
 
-    obj.destroy();
+    destroy(obj);
   }
 
   async '@test [A,B,C].popObject() => [A,B] + notify'() {
@@ -99,8 +100,8 @@ class PopObjectTests extends AbstractTestCase {
       'should NOT have notified firstObject'
     );
 
-    obj.destroy();
+    destroy(obj);
   }
 }
 
-runArrayTests('popObject', PopObjectTests, 'MutableArray', 'NativeArray', 'ArrayProxy');
+runArrayTests('popObject', PopObjectTests, 'MutableArray', 'NativeArray');

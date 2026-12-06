@@ -24,7 +24,7 @@ import {
   TruthyGenerator,
   FalsyGenerator,
   ArrayTestCases,
-} from '../../../../../../../../@ember/-internals/glimmer/tests/utils/shared-conditional-tests';
+} from '../../utils/shared-conditional-tests';
 
 if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   class ArrayDelegate {

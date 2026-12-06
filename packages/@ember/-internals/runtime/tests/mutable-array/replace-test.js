@@ -1,5 +1,6 @@
 import { AbstractTestCase, runLoopSettled } from 'internal-test-helpers';
 import { runArrayTests, newFixture } from '../helpers/array';
+import { destroy } from '@ember/destroyable';
 
 class ReplaceTests extends AbstractTestCase {
   async "@test [].replace(0,0,'X') => ['X'] + notify"() {
@@ -30,7 +31,7 @@ class ReplaceTests extends AbstractTestCase {
       'should have notified lastObject once'
     );
 
-    obj.destroy();
+    destroy(obj);
   }
 
   async '@test [].replace(0,0,"X") => ["X"] + avoid calling objectAt and notifying fistObject/lastObject when not in cache'() {
@@ -64,7 +65,7 @@ class ReplaceTests extends AbstractTestCase {
       'should NOT have notified lastObject since not cached'
     );
 
-    obj.destroy();
+    destroy(obj);
   }
 
   async '@test [A,B,C,D].replace(1,2,X) => [A,X,D] + notify'() {
@@ -99,7 +100,7 @@ class ReplaceTests extends AbstractTestCase {
       'should NOT have notified lastObject once'
     );
 
-    obj.destroy();
+    destroy(obj);
   }
 
   async '@test [A,B,C,D].replace(1,2,[X,Y]) => [A,X,Y,D] + notify'() {
@@ -134,7 +135,7 @@ class ReplaceTests extends AbstractTestCase {
       'should NOT have notified lastObject once'
     );
 
-    obj.destroy();
+    destroy(obj);
   }
 
   async '@test [A,B].replace(1,0,[X,Y]) => [A,X,Y,B] + notify'() {
@@ -169,7 +170,7 @@ class ReplaceTests extends AbstractTestCase {
       'should NOT have notified lastObject once'
     );
 
-    obj.destroy();
+    destroy(obj);
   }
 
   async '@test [A,B,C,D].replace(2,2) => [A,B] + notify'() {
@@ -203,7 +204,7 @@ class ReplaceTests extends AbstractTestCase {
       'should NOT have notified firstObject once'
     );
 
-    obj.destroy();
+    destroy(obj);
   }
 
   async '@test [A,B,C,D].replace(-1,1) => [A,B,C] + notify'() {
@@ -237,7 +238,7 @@ class ReplaceTests extends AbstractTestCase {
       'should NOT have notified firstObject once'
     );
 
-    obj.destroy();
+    destroy(obj);
   }
 
   async '@test Adding object should notify array observer (internal)'() {
@@ -254,8 +255,8 @@ class ReplaceTests extends AbstractTestCase {
     this.assert.deepEqual(observer._before, [obj, 2, 2, 1], 'before');
     this.assert.deepEqual(observer._after, [obj, 2, 2, 1], 'after');
 
-    obj.destroy();
+    destroy(obj);
   }
 }
 
-runArrayTests('replace', ReplaceTests, 'MutableArray', 'NativeArray', 'ArrayProxy');
+runArrayTests('replace', ReplaceTests, 'MutableArray', 'NativeArray');

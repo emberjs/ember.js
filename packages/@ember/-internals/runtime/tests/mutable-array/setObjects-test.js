@@ -1,6 +1,7 @@
 import { AbstractTestCase, runLoopSettled } from 'internal-test-helpers';
 import { runArrayTests, newFixture } from '../helpers/array';
 import { get } from '@ember/object';
+import { destroy } from '@ember/destroyable';
 
 class SetObjectsTests extends AbstractTestCase {
   async '@test [A,B,C].setObjects([]) = > [] + notify'() {
@@ -33,7 +34,7 @@ class SetObjectsTests extends AbstractTestCase {
       'should have notified lastObject once'
     );
 
-    obj.destroy();
+    destroy(obj);
   }
 
   async '@test [A,B,C].setObjects([D, E, F, G]) = > [D, E, F, G] + notify'() {
@@ -66,8 +67,8 @@ class SetObjectsTests extends AbstractTestCase {
       'should have notified lastObject once'
     );
 
-    obj.destroy();
+    destroy(obj);
   }
 }
 
-runArrayTests('setObjects', SetObjectsTests, 'MutableArray', 'NativeArray', 'ArrayProxy');
+runArrayTests('setObjects', SetObjectsTests, 'MutableArray', 'NativeArray');
