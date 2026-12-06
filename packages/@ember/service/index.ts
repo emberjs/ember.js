@@ -84,6 +84,13 @@ export function inject(
   that looks up the `auth` service in the container, making it easily accessible
   in the `model` hook.
 
+  Use the same service name throughout an application and its addons when they
+  need to share an instance. A package-qualified name such as
+  `@service('my-addon@auth')` resolves the service directly from that package.
+  It is a distinct lookup key from `@service('auth')`, which can resolve the
+  application's re-export, so mixing the two forms can create separate service
+  instances.
+
   @method service
   @static
   @since 4.1.0
