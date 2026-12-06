@@ -34,14 +34,6 @@ moduleFor(
       return this.applicationInstance.lookup(`controller:${name}`);
     }
 
-    get currentPath() {
-      let currentPath;
-      expectDeprecation(() => {
-        currentPath = this.getController('application').get('currentPath');
-      }, 'Accessing `currentPath` on `controller:application` is deprecated, use the `currentPath` property on `service:router` instead.');
-      return currentPath;
-    }
-
     ['@test Slow promise from a child route of application enters nested loading state'](assert) {
       let turtleDeferred = RSVP.defer();
 
@@ -717,9 +709,6 @@ moduleFor(
       this.add(
         'route:application',
         class extends Route {
-          init() {
-            super.init(...arguments);
-          }
           model() {
             if (reject) {
               return RSVP.reject({ msg: 'BAD NEWS BEARS' });

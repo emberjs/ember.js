@@ -2,7 +2,6 @@
 import Route from '@ember/routing/route';
 import Controller from '@ember/controller';
 import { tracked } from '@glimmer/tracking';
-import EmberObject from '@ember/object';
 import {
   moduleFor,
   ApplicationTestCase,
@@ -42,14 +41,6 @@ moduleFor(
     teardown() {
       super.teardown();
       console.error = originalConsoleError;
-    }
-
-    get currentPath() {
-      let currentPath;
-      expectDeprecation(() => {
-        currentPath = this.applicationInstance.lookup('controller:application').get('currentPath');
-      }, 'Accessing `currentPath` on `controller:application` is deprecated, use the `currentPath` property on `service:router` instead.');
-      return currentPath;
     }
 
     async ['@test warn on URLs not included in the route set'](assert) {
@@ -234,7 +225,7 @@ moduleFor(
         'route:page',
         class extends Route {
           model(params) {
-            return EmberObject.create({ name: params.name });
+            return { name: params.name };
           }
         }
       );
@@ -270,7 +261,7 @@ moduleFor(
       assert.equal(insertionCount, 1, 'view should have inserted only once');
       let router = this.applicationInstance.lookup('router:main');
 
-      await run(() => router.transitionTo('page', EmberObject.create({ name: 'third' })));
+      await run(() => router.transitionTo('page', { name: 'third' }));
 
       assert.equal(getTextOf(rootElement.querySelector('p')), 'third');
       assert.equal(insertionCount, 1, 'view should still have inserted only once');
