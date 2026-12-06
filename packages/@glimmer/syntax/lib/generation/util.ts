@@ -57,6 +57,26 @@ export function escapeText(text: string): string {
   return text;
 }
 
+/**
+ * A Handlebars ID token: any run of characters that are not syntax.
+ *
+ * Literal keywords and numbers lex as literals, not IDs.
+ */
+const ID_SEGMENT = /^[^\s!"#%-,./;->@[-^`{-~]+$/u;
+const LITERAL_SEGMENT = /^(?:true|false|null|undefined|-?\d+)$/u;
+
+/**
+ * Wraps a path segment in `[...]` when it is not a plain ID,
+ * for example `[bar baz]`, `[bar.baz]`, or `[0]`.
+ */
+export function printPathSegment(segment: string): string {
+  if (ID_SEGMENT.test(segment) && !LITERAL_SEGMENT.test(segment)) {
+    return segment;
+  }
+
+  return `[${segment.replace(/[\\\]]/gu, '\\$&')}]`;
+}
+
 export function sortByLoc(a: ASTv1.Node, b: ASTv1.Node): -1 | 0 | 1 {
   // If either is invisible, don't try to order them
   if (a.loc.isInvisible || b.loc.isInvisible) {
