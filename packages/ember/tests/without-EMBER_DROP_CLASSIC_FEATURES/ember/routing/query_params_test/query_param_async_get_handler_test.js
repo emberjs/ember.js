@@ -2,6 +2,7 @@ import Controller from '@ember/controller';
 import { RSVP } from '@ember/-internals/runtime';
 import Route from '@ember/routing/route';
 import { QueryParamTestCase, moduleFor } from 'internal-test-helpers';
+import Router from '@ember/routing/router';
 import { precompileTemplate } from '@ember/template-compilation';
 
 if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
@@ -9,10 +10,10 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
     'without EMBER_DROP_CLASSIC_FEATURES: Query Params - async get handler',
     class extends QueryParamTestCase {
-      get routerOptions() {
+      get routerClass() {
         let fetchedHandlers = (this.fetchedHandlers = []);
 
-        return {
+        return Router.extend({
           location: 'test',
 
           init() {
@@ -55,7 +56,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
               return managed.manager.qp(managed.bucket);
             }
           },
-        };
+        });
       }
 
       async ['@test can render a link to an asynchronously loaded route without fetching the route'](

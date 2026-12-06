@@ -2,6 +2,7 @@ import Controller from '@ember/controller';
 import { tracked } from '@ember/-internals/metal';
 import { RSVP } from '@ember/-internals/runtime';
 import Route from '@ember/routing/route';
+import Router from '@ember/routing/router';
 
 import { QueryParamTestCase, moduleFor } from 'internal-test-helpers';
 import { precompileTemplate } from '@ember/template-compilation';
@@ -10,20 +11,16 @@ import { precompileTemplate } from '@ember/template-compilation';
 moduleFor(
   'Query Params - async get handler',
   class extends QueryParamTestCase {
-    get routerOptions() {
+    get routerClass() {
       let fetchedHandlers = (this.fetchedHandlers = []);
 
-      return {
-        location: 'test',
-
-        init() {
-          this._super(...arguments);
-          this._seenHandlers = Object.create(null);
-          this._handlerPromises = Object.create(null);
-        },
+      return class extends Router {
+        location = 'test';
+        _seenHandlers = Object.create(null);
+        _handlerPromises = Object.create(null);
 
         setupRouter() {
-          let isNewSetup = this._super(...arguments);
+          let isNewSetup = super.setupRouter(...arguments);
           if (isNewSetup) {
             let { _handlerPromises: handlerPromises, _seenHandlers: seenHandlers } = this;
             let getRoute = this._routerMicrolib.getRoute;
@@ -48,14 +45,14 @@ moduleFor(
             };
           }
           return isNewSetup;
-        },
+        }
 
         _getQPMeta(routeInfo) {
           let managed = this._seenHandlers[routeInfo.name];
           if (managed) {
             return managed.manager.qp(managed.bucket);
           }
-        },
+        }
       };
     }
 
