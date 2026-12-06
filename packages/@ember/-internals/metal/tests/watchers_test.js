@@ -1,4 +1,5 @@
-import { notifyPropertyChange, set } from '@ember/object';
+import { notifyPropertyChange } from '@ember/-internals/metal/lib/property_events';
+import { set } from '@ember/-internals/metal/lib/property_set';
 import { watchProperty } from '@ember/-internals/metal/lib/watchers';
 import { destroy } from '@glimmer/destroyable';
 import { tracked } from '@glimmer/tracking';
