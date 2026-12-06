@@ -2,13 +2,42 @@ import { classify, dasherize } from '@ember/-internals/string';
 import EmberObject from '@ember/object';
 import CoreObject from '@ember/object/core';
 import type Owner from '@ember/owner';
-import { getOwner } from '@ember/-internals/owner';
+import { getOwner, setOwner } from '@ember/-internals/owner';
 import type { Resolver } from '@ember/-internals/owner';
-import Namespace from '@ember/application/namespace';
+import { NAMESPACES } from '@ember/-internals/metal/lib/namespace_search';
+import { assert } from '.';
 
 /**
 @module @ember/debug/container-debug-adapter
 */
+
+/**
+  The base class of `ContainerDebugAdapter` when the
+  `EMBER_DROP_CLASSIC_FEATURES` build flag is set. It extends no other class.
+
+  The owner passes itself to the constructor. The container destroys the
+  adapter with `@ember/destroyable`.
+*/
+class PlainContainerDebugAdapterBase {
+  /** The container creates instances only through `create`. */
+  static create<T extends PlainContainerDebugAdapterBase>(
+    this: new (owner: Owner) => T,
+    props: object
+  ): T {
+    let owner = getOwner(props);
+    assert('A ContainerDebugAdapter must be created by its owner', owner);
+
+    return new this(owner);
+  }
+
+  constructor(owner: Owner) {
+    setOwner(this, owner);
+  }
+}
+
+const ContainerDebugAdapterBase = (
+  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? PlainContainerDebugAdapterBase : EmberObject
+) as typeof EmberObject;
 
 /**
   The `ContainerDebugAdapter` helps the container and resolver interface
@@ -44,7 +73,7 @@ import Namespace from '@ember/application/namespace';
   @since 1.5.0
   @public
 */
-export default class ContainerDebugAdapter extends EmberObject {
+export default class ContainerDebugAdapter extends ContainerDebugAdapterBase {
   constructor(owner: Owner) {
     super(owner);
 
@@ -87,7 +116,7 @@ export default class ContainerDebugAdapter extends EmberObject {
     @public
   */
   catalogEntriesByType(type: string): string[] {
-    let namespaces = Namespace.NAMESPACES;
+    let namespaces = NAMESPACES;
     let types: string[] = [];
     let typeSuffixRegex = new RegExp(`${classify(type)}$`);
 
@@ -98,7 +127,11 @@ export default class ContainerDebugAdapter extends EmberObject {
         }
         if (typeSuffixRegex.test(key)) {
           let klass = (namespace as any)[key];
-          if (CoreObject.detect(klass)) {
+          let isClass = import.meta.env?.EMBER_DROP_CLASSIC_FEATURES
+            ? typeof klass === 'function'
+            : CoreObject.detect(klass);
+
+          if (isClass) {
             types.push(dasherize(key.replace(typeSuffixRegex, '')));
           }
         }

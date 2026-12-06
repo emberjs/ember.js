@@ -1,14 +1,15 @@
 import type Owner from '@ember/owner';
-import { getOwner } from '@ember/-internals/owner';
+import { getOwner, setOwner } from '@ember/-internals/owner';
 import { _backburner, next } from '@ember/runloop';
 import { get } from '@ember/-internals/metal/lib/property_get';
 import { dasherize } from '@ember/-internals/string';
 import { DEPRECATIONS, deprecateUntil } from '@ember/-internals/deprecations';
-import Namespace from '@ember/application/namespace';
+import { NAMESPACES } from '@ember/-internals/metal/lib/namespace_search';
 import EmberObject from '@ember/object';
 import type { Cache } from '@glimmer/validator/lib/tracking';
 import { consumeTag, createCache, getValue, untrack } from '@glimmer/validator/lib/tracking';
 import { tagFor } from '@glimmer/validator/lib/meta';
+import { registerDestructor } from '@glimmer/destroyable';
 import type ContainerDebugAdapter from '@ember/debug/container-debug-adapter';
 import { assert } from '.';
 
@@ -228,6 +229,52 @@ function makeReleaseMethods(): Array<() => void> {
 }
 
 /**
+  The base class of `DataAdapter` when the `EMBER_DROP_CLASSIC_FEATURES` build
+  flag is set. It extends no other class.
+
+  The owner passes itself to the constructor. The container destroys the
+  adapter with `@ember/destroyable`, so teardown in subclasses goes in a
+  destructor that `registerDestructor` adds.
+*/
+class PlainDataAdapterBase {
+  /** The container creates instances only through `create`. */
+  static create<T extends PlainDataAdapterBase>(this: new (owner: Owner) => T, props: object): T {
+    let owner = getOwner(props);
+    assert('A DataAdapter must be created by its owner', owner);
+
+    return new this(owner);
+  }
+
+  constructor(owner: Owner) {
+    setOwner(this, owner);
+  }
+}
+
+/** The plain `DataAdapter` has no `willDestroy`. */
+class ClassicDataAdapterBase extends EmberObject {
+  willDestroy() {
+    super.willDestroy();
+
+    releaseAll(this as unknown as DataAdapter<unknown>);
+  }
+}
+
+const DataAdapterBase = (
+  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? PlainDataAdapterBase : ClassicDataAdapterBase
+) as typeof ClassicDataAdapterBase;
+
+function releaseAll(adapter: DataAdapter<unknown>) {
+  adapter.typeWatchers.forEach((watcher) => watcher.release());
+  adapter.recordsWatchers.forEach((watcher) => watcher.release());
+
+  adapter.releaseMethods.forEach((fn) => fn());
+
+  if (adapter.flushWatchers) {
+    _backburner.off('end', adapter.flushWatchers);
+  }
+}
+
+/**
   The `DataAdapter` helps a data persistence library
   interface with tools that debug Ember such
   as the [Ember Inspector](https://github.com/emberjs/ember-inspector)
@@ -267,7 +314,7 @@ function makeReleaseMethods(): Array<() => void> {
   @extends EmberObject
   @public
 */
-export default class DataAdapter<T> extends EmberObject {
+export default class DataAdapter<T> extends DataAdapterBase {
   releaseMethods: Array<() => void> = makeReleaseMethods();
   recordsWatchers: Map<unknown, { release: () => void; revalidate: () => void }> = new Map();
   typeWatchers: Map<unknown, { release: () => void; revalidate: () => void }> = new Map();
@@ -281,6 +328,10 @@ export default class DataAdapter<T> extends EmberObject {
     this.containerDebugAdapter = getOwner(this)!.lookup(
       'container-debug-adapter:main'
     ) as ContainerDebugAdapter;
+
+    if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+      registerDestructor(this, releaseAll);
+    }
   }
 
   /**
@@ -495,24 +546,6 @@ export default class DataAdapter<T> extends EmberObject {
   }
 
   /**
-    Clear all observers before destruction
-    @private
-    @method willDestroy
-  */
-  willDestroy() {
-    this._super(...arguments);
-
-    this.typeWatchers.forEach((watcher) => watcher.release());
-    this.recordsWatchers.forEach((watcher) => watcher.release());
-
-    this.releaseMethods.forEach((fn) => fn());
-
-    if (this.flushWatchers) {
-      _backburner.off('end', this.flushWatchers);
-    }
-  }
-
-  /**
     Detect whether a class is a model.
 
     Test that against the model class
@@ -594,7 +627,7 @@ export default class DataAdapter<T> extends EmberObject {
 
     return {
       name,
-      count: get(records, 'length'),
+      count: import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? records.length : get(records, 'length'),
       columns: this.columnsForType(klass),
       object: klass,
     };
@@ -634,7 +667,7 @@ export default class DataAdapter<T> extends EmberObject {
     @return {Array} Array of model type strings.
   */
   _getObjectsOnNamespaces() {
-    let namespaces = Namespace.NAMESPACES;
+    let namespaces = NAMESPACES;
     let types: string[] = [];
 
     namespaces.forEach((namespace) => {
