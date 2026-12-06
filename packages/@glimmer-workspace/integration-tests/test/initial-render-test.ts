@@ -1,7 +1,6 @@
 import type { Dict, Nullable, SimpleElement } from '@glimmer/interfaces';
 import { htmlSafe } from '@ember/template';
 import type { ComponentBlueprint, Content } from '@glimmer-workspace/integration-tests';
-import { DEPRECATIONS } from '@ember/-internals/deprecations';
 import { castToBrowser, expect } from '@glimmer/debug-util';
 import {
   assertElementShape,
@@ -28,7 +27,6 @@ import {
   trackedContext,
   withRoot,
 } from '@glimmer-workspace/integration-tests';
-import { expectClassicComponentDeprecation } from 'internal-test-helpers';
 
 class RenderTests extends InitialRenderSuite {
   static override suiteName = 'initial render (client)';
@@ -1020,44 +1018,8 @@ class Rehydration extends AbstractRehydrationTests {
     this.assertStableRerender();
   }
 
-  // The curly forms below go through the delegate's real owner: a real classic `Component`
-  // (`@ember/component`) or a Glimmer component, resolved by name by Ember's resolver.
-
-  @test({ skip: DEPRECATIONS.DEPRECATE_EMBER_COMPONENT.isRemoved })
-  'curly invocation of a classic Component: multiple invocations'() {
-    expectClassicComponentDeprecation();
-
-    this.delegate.registerClassicComponent('foo-bar', 'Hello {{yield}}');
-    let template = '{{#foo-bar}}World{{/foo-bar}}';
-    this.renderServerSide(template, {});
-
-    // a classic component injects a wrapper element
-    let wrapper = assertingElement(firstElementChild(this.element));
-    this.assert.strictEqual(wrapper.getAttribute('class'), 'ember-view');
-    this.assert.strictEqual(toTextContent(wrapper), 'Hello World');
-
-    this.renderClientSide(template, {});
-    this.assertRehydrationStats({ nodesRemoved: 0 });
-    this.assert.strictEqual(toTextContent(this.element), 'Hello World');
-    this.assertStableRerender();
-  }
-
-  @test({ skip: DEPRECATIONS.DEPRECATE_EMBER_COMPONENT.isRemoved })
-  'curly invocation of a classic Component: mismatched multiple invocations'() {
-    expectClassicComponentDeprecation();
-
-    this.delegate.registerClassicComponent('foo-bar', 'Hello {{yield}}');
-    this.renderServerSide('{{#foo-bar}}World{{/foo-bar}}', {});
-
-    let wrapper = assertingElement(firstElementChild(this.element));
-    this.assert.strictEqual(wrapper.getAttribute('class'), 'ember-view');
-    this.assert.strictEqual(toTextContent(this.element), 'Hello World');
-
-    this.renderClientSide('{{#foo-bar}}Chad{{/foo-bar}}', {});
-    this.assertRehydrationStats({ nodesRemoved: 0 });
-    this.assert.strictEqual(toTextContent(this.element), 'Hello Chad');
-    this.assertStableRerender();
-  }
+  // The curly forms below go through the delegate's real owner: a Glimmer component, resolved
+  // by name by Ember's resolver.
 
   @test
   'curly invocation of a Glimmer component: multiple invocations'() {

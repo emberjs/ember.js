@@ -5,7 +5,18 @@
 
 export { setComponentTemplate, getComponentTemplate } from '@glimmer/manager/lib/public/template';
 
-export { default } from '@ember/-internals/glimmer/lib/component';
+import Component from '@ember/-internals/glimmer/lib/component';
+
+/**
+  With `EMBER_DROP_CLASSIC_FEATURES`, apps use `@glimmer/component`
+  or template-only components. The classic class stays internal.
+*/
+const ExportedComponent = (
+  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? undefined : Component
+) as typeof Component;
+type ExportedComponent<S = unknown> = Component<S>;
+
+export default ExportedComponent;
 export { default as Input } from '@ember/-internals/glimmer/lib/components/input';
 export { default as Textarea } from '@ember/-internals/glimmer/lib/components/textarea';
 export { componentCapabilities as capabilities } from '@glimmer/manager/lib/public/component';
