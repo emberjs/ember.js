@@ -1,4 +1,4 @@
-import { moduleFor, RenderingTestCase, runTask } from 'internal-test-helpers';
+import { moduleFor, RenderingTestCase } from 'internal-test-helpers';
 
 import Component from '@glimmer/component';
 import { precompileTemplate } from '@ember/template-compilation';
@@ -24,7 +24,7 @@ moduleFor(
 
       this.render(`{{x-bar}}`);
 
-      runTask(() => this.$('#is-done').trigger('click'));
+      this.$('#is-done').trigger('click');
       assert.ok(receivedEvent, 'change event was triggered');
       assert.strictEqual(receivedEvent.target, this.$('#is-done')[0]);
     }
@@ -46,7 +46,7 @@ moduleFor(
 
       this.render(`{{x-bar}}`);
 
-      runTask(() => this.$('#is-done').trigger('click'));
+      this.$('#is-done').trigger('click');
       assert.ok(receivedEvent, 'change event was triggered');
       assert.strictEqual(receivedEvent.target, this.$('#is-done')[0]);
     }

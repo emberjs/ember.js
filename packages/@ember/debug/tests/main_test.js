@@ -1,5 +1,4 @@
 import { ENV } from '@ember/-internals/environment';
-import EmberObject from '@ember/object';
 import { HANDLERS } from '../lib/handlers';
 import {
   registerHandler,
@@ -244,10 +243,10 @@ moduleForDevelopment(
 
     ['@test assert does not throw if second argument is an object'](assert) {
       assert.expect(1);
-      let Igor = class extends EmberObject {};
+      class Igor {}
 
       emberAssert('is truthy', Igor);
-      emberAssert('is truthy', Igor.create());
+      emberAssert('is truthy', new Igor());
 
       assert.ok(true, 'assertions were not thrown');
     }

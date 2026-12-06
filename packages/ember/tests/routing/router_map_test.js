@@ -1,5 +1,4 @@
 import { moduleFor, ApplicationTestCase } from 'internal-test-helpers';
-import { run } from '@ember/runloop';
 import Router from '@ember/routing/router';
 import { precompileTemplate } from '@ember/template-compilation';
 
@@ -16,7 +15,7 @@ moduleFor(
       assert.ok(Router.detect(ret));
     }
 
-    ['@test Router.map can be called multiple times'](assert) {
+    async ['@test Router.map can be called multiple times'](assert) {
       assert.expect(2);
 
       this.add('template:hello', precompileTemplate('Hello!'));
@@ -30,18 +29,11 @@ moduleFor(
         this.route('goodbye');
       });
 
-      return run(() => {
-        return this.visit('/hello')
-          .then(() => {
-            this.assertText('Hello!');
-          })
-          .then(() => {
-            return this.visit('/goodbye');
-          })
-          .then(() => {
-            this.assertText('Goodbye!');
-          });
-      });
+      await this.visit('/hello');
+      this.assertText('Hello!');
+
+      await this.visit('/goodbye');
+      this.assertText('Goodbye!');
     }
   }
 );

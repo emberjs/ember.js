@@ -1,5 +1,7 @@
 import EmberRouter from '@ember/routing/router';
-import { buildOwner, moduleFor, runDestroy, AbstractTestCase } from 'internal-test-helpers';
+import { buildOwner, moduleFor, AbstractTestCase } from 'internal-test-helpers';
+import { destroy } from '@ember/destroyable';
+import { settled } from '@ember/test-helpers';
 
 moduleFor(
   'Ember Router DSL',
@@ -14,13 +16,14 @@ moduleFor(
       this.routerInstance = new this.Router(this.owner);
     }
 
-    teardown() {
+    async teardown() {
       this.Router = null;
       this.routerInstance = null;
-      runDestroy(this.owner);
+      destroy(this.owner);
+      await settled();
     }
 
-    ['@test should fail when using a reserved route name'](assert) {
+    async ['@test should fail when using a reserved route name'](assert) {
       let owners = [];
       let reservedNames = ['basic', 'application'];
 
@@ -43,7 +46,8 @@ moduleFor(
         );
       });
 
-      owners.forEach((o) => runDestroy(o));
+      owners.forEach((o) => destroy(o));
+      await settled();
     }
 
     ['@test [GH#16642] better error when using a colon in a route name']() {
@@ -192,8 +196,9 @@ moduleFor(
       this.routerInstance = new this.Router(this.owner);
     }
 
-    teardown() {
-      runDestroy(this.owner);
+    async teardown() {
+      destroy(this.owner);
+      await settled();
       this.Router = null;
       this.routerInstance = null;
     }
