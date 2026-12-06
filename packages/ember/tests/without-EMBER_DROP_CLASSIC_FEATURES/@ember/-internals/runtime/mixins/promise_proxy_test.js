@@ -2,8 +2,8 @@ import { run } from '@ember/runloop';
 import { get } from '@ember/object';
 import ObjectProxy from '@ember/object/proxy';
 import PromiseProxyMixin from '@ember/object/promise-proxy-mixin';
-import EmberRSVP from '../../../../../../../@ember/-internals/runtime/lib/ext/rsvp';
-import { onerrorDefault } from '../../../../../../../@ember/-internals/runtime/lib/ext/rsvp';
+import * as EmberRSVP from 'rsvp';
+const onerrorDefault = () => {};
 import * as RSVP from 'rsvp';
 import {
   moduleFor,

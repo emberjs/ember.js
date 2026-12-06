@@ -13,12 +13,18 @@ overrides:
   testem: ^3.20.1
 
 patchedDependencies:
+  '@ember/test-helpers@5.7.0':
+    hash: 5bfebba3e84d351aa3856d8f7f1b89dba27b969d4a38e58bd6d0160ad09bbad1
+    path: patches/@ember__test-helpers@5.7.0.patch
   '@tracerbench/core@8.0.1':
     hash: 5e48bdb11a088927d3415cc5430bb6c37d5ce66ed2dab1327914b55e4fd5cd13
     path: patches/@tracerbench__core@8.0.1.patch
   agadoo:
     hash: c1058fc9952e79cd32c4681e029134a3dce79fd43dcd50a3dde1cda5d7e0e802
     path: patches/agadoo.patch
+  ember-qunit@9.1.0:
+    hash: 6e4610138b65c1ff0d0ba5fe7360b8eb9106c18493b0e13c45b7995a32e351dc
+    path: patches/ember-qunit@9.1.0.patch
 
 importers:
 
@@ -33,9 +39,6 @@ importers:
       '@simple-dom/interface':
         specifier: ^1.4.0
         version: 1.4.0
-      backburner.js:
-        specifier: ^2.8.0
-        version: 2.8.0
       broccoli-file-creator:
         specifier: ^2.1.1
         version: 2.1.1
@@ -96,7 +99,7 @@ importers:
         version: 7.29.7
       '@ember/test-helpers':
         specifier: ^5.7.0
-        version: 5.7.0(@babel/core@7.29.7)
+        version: 5.7.0(patch_hash=5bfebba3e84d351aa3856d8f7f1b89dba27b969d4a38e58bd6d0160ad09bbad1)(@babel/core@7.29.7)
       '@embroider/macros':
         specifier: ^1.20.2
         version: 1.20.3(@babel/core@7.29.7)
@@ -183,7 +186,7 @@ importers:
         version: 0.16.1(@babel/eslint-parser@7.29.7(@babel/core@7.29.7)(eslint@9.39.4))(@typescript-eslint/parser@8.60.0(eslint@9.39.4)(typescript@5.9.3))(typescript@5.9.3)
       ember-qunit:
         specifier: ^9.1.0
-        version: 9.1.0(@ember/test-helpers@5.7.0(@babel/core@7.29.7))(qunit@2.26.0)
+        version: 9.1.0(patch_hash=6e4610138b65c1ff0d0ba5fe7360b8eb9106c18493b0e13c45b7995a32e351dc)(@ember/test-helpers@5.7.0(patch_hash=5bfebba3e84d351aa3856d8f7f1b89dba27b969d4a38e58bd6d0160ad09bbad1)(@babel/core@7.29.7))(qunit@2.26.0)
       eslint:
         specifier: ^9.21.0
         version: 9.39.4
@@ -343,6 +346,9 @@ importers:
       '@ember/runloop':
         specifier: workspace:*
         version: link:../runloop
+      '@ember/scheduler':
+        specifier: workspace:*
+        version: link:../scheduler
       '@ember/service':
         specifier: workspace:*
         version: link:../service
@@ -1096,12 +1102,18 @@ importers:
       '@glimmer/validator':
         specifier: workspace:*
         version: link:../../@glimmer/validator
-      backburner.js:
-        specifier: ^2.7.0
-        version: 2.8.0
       expect-type:
         specifier: ^0.15.0
         version: 0.15.0
+      internal-test-helpers:
+        specifier: workspace:*
+        version: link:../../internal-test-helpers
+
+  packages/@ember/scheduler:
+    dependencies:
+      '@ember/debug':
+        specifier: workspace:*
+        version: link:../debug
       internal-test-helpers:
         specifier: workspace:*
         version: link:../../internal-test-helpers
@@ -1639,9 +1651,9 @@ importers:
       '@ember/owner':
         specifier: workspace:*
         version: link:../../@ember/owner
-      '@ember/runloop':
+      '@glimmer/global-context':
         specifier: workspace:*
-        version: link:../../@ember/runloop
+        version: link:../global-context
       '@glimmer/interfaces':
         specifier: workspace:*
         version: link:../interfaces
@@ -2882,7 +2894,7 @@ importers:
         version: 3.0.0(@types/node@22.19.19)
       '@ember/test-helpers':
         specifier: ^5.7.0
-        version: 5.7.0(@babel/core@7.29.7)
+        version: 5.7.0(patch_hash=5bfebba3e84d351aa3856d8f7f1b89dba27b969d4a38e58bd6d0160ad09bbad1)(@babel/core@7.29.7)
       '@embroider/macros':
         specifier: ^1.20.4
         version: 1.20.5(@babel/core@7.29.7)
@@ -2945,7 +2957,7 @@ importers:
         version: 9.0.3
       ember-qunit:
         specifier: ^9.1.0
-        version: 9.1.0(@ember/test-helpers@5.7.0(@babel/core@7.29.7))(qunit@2.26.0)
+        version: 9.1.0(patch_hash=6e4610138b65c1ff0d0ba5fe7360b8eb9106c18493b0e13c45b7995a32e351dc)(@ember/test-helpers@5.7.0(patch_hash=5bfebba3e84d351aa3856d8f7f1b89dba27b969d4a38e58bd6d0160ad09bbad1)(@babel/core@7.29.7))(qunit@2.26.0)
       ember-resolver:
         specifier: ^13.2.0
         version: 13.2.0
@@ -3176,7 +3188,7 @@ importers:
         version: 4.0.1
       '@ember/test-helpers':
         specifier: ^5.7.0
-        version: 5.7.0(@babel/core@7.29.7)
+        version: 5.7.0(patch_hash=5bfebba3e84d351aa3856d8f7f1b89dba27b969d4a38e58bd6d0160ad09bbad1)(@babel/core@7.29.7)
       '@ember/test-waiters':
         specifier: ^4.1.2
         version: 4.1.2
@@ -3239,7 +3251,7 @@ importers:
         version: 9.0.3
       ember-qunit:
         specifier: ^9.1.0
-        version: 9.1.0(@ember/test-helpers@5.7.0(@babel/core@7.29.7))(qunit@2.26.0)
+        version: 9.1.0(patch_hash=6e4610138b65c1ff0d0ba5fe7360b8eb9106c18493b0e13c45b7995a32e351dc)(@ember/test-helpers@5.7.0(patch_hash=5bfebba3e84d351aa3856d8f7f1b89dba27b969d4a38e58bd6d0160ad09bbad1)(@babel/core@7.29.7))(qunit@2.26.0)
       ember-resolver:
         specifier: ^13.2.0
         version: 13.2.0
@@ -14453,7 +14465,7 @@ snapshots:
 
   '@ember/string@4.0.1': {}
 
-  '@ember/test-helpers@5.7.0(@babel/core@7.29.7)':
+  '@ember/test-helpers@5.7.0(patch_hash=5bfebba3e84d351aa3856d8f7f1b89dba27b969d4a38e58bd6d0160ad09bbad1)(@babel/core@7.29.7)':
     dependencies:
       '@ember/test-waiters': 4.1.2
       '@embroider/addon-shim': 1.10.2
@@ -19599,9 +19611,9 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  ember-qunit@9.1.0(@ember/test-helpers@5.7.0(@babel/core@7.29.7))(qunit@2.26.0):
+  ember-qunit@9.1.0(patch_hash=6e4610138b65c1ff0d0ba5fe7360b8eb9106c18493b0e13c45b7995a32e351dc)(@ember/test-helpers@5.7.0(patch_hash=5bfebba3e84d351aa3856d8f7f1b89dba27b969d4a38e58bd6d0160ad09bbad1)(@babel/core@7.29.7))(qunit@2.26.0):
     dependencies:
-      '@ember/test-helpers': 5.7.0(@babel/core@7.29.7)
+      '@ember/test-helpers': 5.7.0(patch_hash=5bfebba3e84d351aa3856d8f7f1b89dba27b969d4a38e58bd6d0160ad09bbad1)(@babel/core@7.29.7)
       '@embroider/addon-shim': 1.10.2
       qunit: 2.26.0
       qunit-theme-ember: 1.0.0

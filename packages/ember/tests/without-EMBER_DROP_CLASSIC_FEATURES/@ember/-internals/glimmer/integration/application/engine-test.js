@@ -6,7 +6,7 @@ import {
 } from 'internal-test-helpers';
 import Component from '@glimmer/component';
 import Route from '@ember/routing/route';
-import { RSVP } from '@ember/-internals/runtime';
+import * as RSVP from 'rsvp';
 import Controller from '@ember/controller';
 import Engine from '@ember/engine';
 import { next } from '@ember/runloop';
