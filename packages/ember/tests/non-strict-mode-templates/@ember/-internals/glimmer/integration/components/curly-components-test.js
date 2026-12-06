@@ -10,8 +10,7 @@ import {
 
 import { tracked } from '@ember/-internals/metal';
 import Service, { service } from '@ember/service';
-import EmberObject, { set } from '@ember/object';
-import { trackedArray } from '@ember/reactive/collections';
+import { trackedArray, trackedObject } from '@ember/reactive/collections';
 
 import { htmlSafe } from '../../../../../../../../@ember/-internals/glimmer/tests/utils/helpers';
 import { PositionalComponent } from '../../../../../../../../@ember/-internals/glimmer/tests/utils/positional-component';
@@ -47,9 +46,9 @@ moduleFor(
       );
 
       this.render('{{foo-bar foo=this.model.bar}}', {
-        model: {
+        model: trackedObject({
           bar: 'Hola',
-        },
+        }),
       });
 
       this.assertText('Hola');
@@ -58,11 +57,11 @@ moduleFor(
 
       this.assertText('Hola');
 
-      runTask(() => this.context.set('model.bar', 'Hello'));
+      runTask(() => (this.context.model.bar = 'Hello'));
 
       this.assertText('Hello');
 
-      runTask(() => this.context.set('model', { bar: 'Hola' }));
+      runTask(() => (this.context.model = { bar: 'Hola' }));
 
       this.assertText('Hola');
     }
@@ -107,11 +106,11 @@ moduleFor(
 
       this.assertHTML('hello');
 
-      runTask(() => set(instance, 'message', 'goodbye'));
+      runTask(() => (instance.message = 'goodbye'));
 
       this.assertHTML('goodbye');
 
-      runTask(() => set(instance, 'message', 'hello'));
+      runTask(() => (instance.message = 'hello'));
 
       this.assertHTML('hello');
     }
@@ -130,11 +129,11 @@ moduleFor(
 
       this.assertHTML('hello');
 
-      runTask(() => set(this.context, 'message', 'goodbye'));
+      runTask(() => (this.context.message = 'goodbye'));
 
       this.assertHTML('goodbye');
 
-      runTask(() => set(this.context, 'message', 'hello'));
+      runTask(() => (this.context.message = 'hello'));
 
       this.assertHTML('hello');
     }
@@ -162,11 +161,11 @@ moduleFor(
 
       this.assertStableRerender();
 
-      runTask(() => set(instance, 'name', 'derp-qux'));
+      runTask(() => (instance.name = 'derp-qux'));
 
       this.assertHTML('derp-qux');
 
-      runTask(() => set(instance, 'name', 'foo-bar'));
+      runTask(() => (instance.name = 'foo-bar'));
 
       this.assertHTML('foo-bar');
     }
@@ -207,25 +206,26 @@ moduleFor(
 
       this.assertHTML('Joel Kang, hello');
 
-      runTask(() =>
-        set(this.context, 'person', {
-          firstName: 'Dora',
-          lastName: 'the Explorer',
-        })
+      runTask(
+        () =>
+          (this.context.person = {
+            firstName: 'Dora',
+            lastName: 'the Explorer',
+          })
       );
 
       this.assertHTML('Dora the Explorer, hello');
 
-      runTask(() => set(instance, 'greeting', 'hola'));
+      runTask(() => (instance.greeting = 'hola'));
 
       this.assertHTML('Dora the Explorer, hola');
 
       runTask(() => {
-        set(instance, 'greeting', 'hello');
-        set(this.context, 'person', {
+        instance.greeting = 'hello';
+        this.context.person = {
           firstName: 'Joel',
           lastName: 'Kang',
-        });
+        };
       });
 
       this.assertHTML('Joel Kang, hello');
@@ -266,11 +266,11 @@ moduleFor(
       // in place.  Note that we do not see the infinite loop is in testing mode,
       // because a deprecation warning about re-renders is issued, which Ember
       // treats as an exception.
-      runTask(() => set(instance, 'danger', 1));
+      runTask(() => (instance.danger = 1));
 
       this.assertText('1');
 
-      runTask(() => set(instance, 'danger', 0));
+      runTask(() => (instance.danger = 0));
 
       this.assertText('0');
     }
@@ -338,7 +338,7 @@ moduleFor(
         8: 0,
       });
 
-      runTask(() => set(this.context, 'cond5', false));
+      runTask(() => (this.context.cond5 = false));
 
       this.assertText('1 2 3 4 8 ');
 
@@ -354,9 +354,9 @@ moduleFor(
       });
 
       runTask(() => {
-        set(this.context, 'cond3', false);
-        set(this.context, 'cond5', true);
-        set(this.context, 'cond4', false);
+        this.context.cond3 = false;
+        this.context.cond5 = true;
+        this.context.cond4 = false;
       });
 
       assert.deepEqual(destroyed, {
@@ -371,8 +371,8 @@ moduleFor(
       });
 
       runTask(() => {
-        set(this.context, 'cond2', false);
-        set(this.context, 'cond1', false);
+        this.context.cond2 = false;
+        this.context.cond1 = false;
       });
 
       assert.deepEqual(destroyed, {
@@ -411,11 +411,11 @@ moduleFor(
 
       this.assertText('you need to be more <b>bold</b>');
 
-      runTask(() => set(component, 'output', 'you are so <i>super</i>'));
+      runTask(() => (component.output = 'you are so <i>super</i>'));
 
       this.assertText('you are so <i>super</i>');
 
-      runTask(() => set(component, 'output', 'you need to be more <b>bold</b>'));
+      runTask(() => (component.output = 'you need to be more <b>bold</b>'));
     }
 
     ['@test should not escape HTML in triple mustaches']() {
@@ -444,11 +444,11 @@ moduleFor(
 
       equalTokens(this.element, expectedHtmlBold);
 
-      runTask(() => set(component, 'output', expectedHtmlItalic));
+      runTask(() => (component.output = expectedHtmlItalic));
 
       equalTokens(this.element, expectedHtmlItalic);
 
-      runTask(() => set(component, 'output', expectedHtmlBold));
+      runTask(() => (component.output = expectedHtmlBold));
 
       equalTokens(this.element, expectedHtmlBold);
     }
@@ -479,11 +479,11 @@ moduleFor(
 
       equalTokens(this.element, expectedHtmlBold);
 
-      runTask(() => set(component, 'output', htmlSafe(expectedHtmlItalic)));
+      runTask(() => (component.output = htmlSafe(expectedHtmlItalic)));
 
       equalTokens(this.element, expectedHtmlItalic);
 
-      runTask(() => set(component, 'output', htmlSafe(expectedHtmlBold)));
+      runTask(() => (component.output = htmlSafe(expectedHtmlBold)));
 
       equalTokens(this.element, expectedHtmlBold);
     }
@@ -521,11 +521,11 @@ moduleFor(
 
       this.assertHTML('true');
 
-      runTask(() => set(component, 'isStream', false));
+      runTask(() => (component.isStream = false));
 
       this.assertHTML('false');
 
-      runTask(() => set(component, 'isStream', true));
+      runTask(() => (component.isStream = true));
 
       this.assertHTML('true');
     }
@@ -561,11 +561,11 @@ moduleFor(
 
       this.assertStableRerender();
 
-      runTask(() => this.context.set('somecomponent', 'not not notsomecomponent'));
+      runTask(() => (this.context.somecomponent = 'not not notsomecomponent'));
 
       this.assertText('somecomponent');
 
-      runTask(() => this.context.set('somecomponent', 'notsomecomponent'));
+      runTask(() => (this.context.somecomponent = 'notsomecomponent'));
 
       this.assertText('somecomponent');
     }
@@ -601,11 +601,11 @@ moduleFor(
 
       this.assertText('In layout - someProp: something here');
 
-      runTask(() => this.context.set('prop', 'other thing there'));
+      runTask(() => (this.context.prop = 'other thing there'));
 
       this.assertText('In layout - someProp: other thing there');
 
-      runTask(() => this.context.set('prop', 'something here'));
+      runTask(() => (this.context.prop = 'something here'));
 
       this.assertText('In layout - someProp: something here');
     }
@@ -647,11 +647,11 @@ moduleFor(
 
       this.assertText('In layout - someProp: something here - In template');
 
-      runTask(() => this.context.set('prop', 'something else'));
+      runTask(() => (this.context.prop = 'something else'));
 
       this.assertText('In layout - someProp: something else - In template');
 
-      runTask(() => this.context.set('prop', 'something here'));
+      runTask(() => (this.context.prop = 'something here'));
 
       this.assertText('In layout - someProp: something here - In template');
     }
@@ -794,11 +794,11 @@ moduleFor(
 
       this.assertText('Yes:Hello42');
 
-      runTask(() => this.context.set('activated', false));
+      runTask(() => (this.context.activated = false));
 
       this.assertText('No:Goodbye');
 
-      runTask(() => this.context.set('activated', true));
+      runTask(() => (this.context.activated = true));
 
       this.assertText('Yes:Hello42');
     }
@@ -836,11 +836,11 @@ moduleFor(
 
       this.assertText('Yes:Hello42');
 
-      runTask(() => this.context.set('activated', false));
+      runTask(() => (this.context.activated = false));
 
       this.assertText('No:Goodbye');
 
-      runTask(() => this.context.set('activated', true));
+      runTask(() => (this.context.activated = true));
 
       this.assertText('Yes:Hello42');
     }
@@ -1158,42 +1158,6 @@ moduleFor(
       }, expectedBacktrackingMessage);
     }
 
-    ["@test when a shared dependency is changed during children's rendering"]() {
-      this.owner.register(
-        'component:x-outer',
-        setComponentTemplate(
-          precompileTemplate(
-            '<div id="outer-value">{{this.wrapper.content}}</div> {{x-inner value=this.value wrapper=this.wrapper}}'
-          ),
-          class extends GlimmerComponent {
-            value = 1;
-            wrapper = EmberObject.create({ content: null });
-          }
-        )
-      );
-
-      this.owner.register(
-        'component:x-inner',
-        setComponentTemplate(
-          precompileTemplate('<div id="inner-value">{{@wrapper.content}}</div>'),
-          class extends GlimmerComponent {
-            constructor(owner, args) {
-              super(owner, args);
-              this.args.wrapper.set('content', this.args.value);
-            }
-          }
-        )
-      );
-
-      let expectedBacktrackingMessage = backtrackingMessageFor('content', '<.+?>', {
-        renderTree: ['x-outer', 'this.wrapper.content'],
-      });
-
-      expectAssertion(() => {
-        this.render('{{x-outer}}');
-      }, expectedBacktrackingMessage);
-    }
-
     ["@test when a shared dependency is changed during children's rendering (tracked)"]() {
       class Wrapper {
         @tracked content = null;
@@ -1262,15 +1226,15 @@ moduleFor(
 
       this.assertText('In layout. [Child: Tom.][Child: Dick.][Child: Harry.]');
 
-      runTask(() => this.context.get('items').push('Sergio'));
+      runTask(() => this.context.items.push('Sergio'));
 
       this.assertText('In layout. [Child: Tom.][Child: Dick.][Child: Harry.][Child: Sergio.]');
 
-      runTask(() => this.context.get('items').shift());
+      runTask(() => this.context.items.shift());
 
       this.assertText('In layout. [Child: Dick.][Child: Harry.][Child: Sergio.]');
 
-      runTask(() => this.context.set('items', ['Tom', 'Dick', 'Harry']));
+      runTask(() => (this.context.items = ['Tom', 'Dick', 'Harry']));
 
       this.assertText('In layout. [Child: Tom.][Child: Dick.][Child: Harry.]');
     }
@@ -1284,7 +1248,7 @@ moduleFor(
             super(owner);
             serviceInstance = this;
           }
-          last = 'Jackson';
+          @tracked last = 'Jackson';
         }
       );
 
@@ -1308,13 +1272,13 @@ moduleFor(
       this.assertText('Jackson');
 
       runTask(() => {
-        set(serviceInstance, 'last', 'McGuffey');
+        serviceInstance.last = 'McGuffey';
       });
 
       this.assertText('McGuffey');
 
       runTask(() => {
-        set(serviceInstance, 'last', 'Jackson');
+        serviceInstance.last = 'Jackson';
       });
 
       this.assertText('Jackson');
@@ -1349,11 +1313,11 @@ moduleFor(
 
       this.assertStableRerender();
 
-      runTask(() => set(this.context, 'editMode', true));
+      runTask(() => (this.context.editMode = true));
 
       this.assertText('|foo|Remove foo|bar|Remove bar|qux|Remove qux|baz|Remove baz');
 
-      runTask(() => set(this.context, 'editMode', false));
+      runTask(() => (this.context.editMode = false));
 
       this.assertText('|foo||bar||qux||baz|');
     }
@@ -1390,9 +1354,9 @@ moduleFor(
             }
 
             foo = {
-              bar: {
+              bar: trackedObject({
                 baz: 'huzzah!',
-              },
+              }),
             };
           }
         )
@@ -1404,11 +1368,11 @@ moduleFor(
 
       this.assertStableRerender();
 
-      runTask(() => set(instance, 'foo.bar.baz', 'yippie!'));
+      runTask(() => (instance.foo.bar.baz = 'yippie!'));
 
       this.assertText('yippie!');
 
-      runTask(() => set(instance, 'foo.bar.baz', 'huzzah!'));
+      runTask(() => (instance.foo.bar.baz = 'huzzah!'));
 
       this.assertText('huzzah!');
     }
@@ -1640,17 +1604,17 @@ moduleFor(
 
       this.assertText('Foo4');
 
-      runTask(() => set(this.context, 'user1', 'Bar'));
+      runTask(() => (this.context.user1 = 'Bar'));
 
       this.assertText('Bar4');
 
-      runTask(() => set(this.context, 'user2', '5'));
+      runTask(() => (this.context.user2 = '5'));
 
       this.assertText('Bar5');
 
       runTask(() => {
-        set(this.context, 'user1', 'Foo');
-        set(this.context, 'user2', 4);
+        this.context.user1 = 'Foo';
+        this.context.user2 = 4;
       });
 
       this.assertText('Foo4');
