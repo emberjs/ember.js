@@ -215,12 +215,16 @@ class ApplicationInstance extends EngineInstance {
   /**
     @private
   */
-  setupEventDispatcher() {
+  setupEventDispatcher(): EventDispatcher {
     let dispatcher = this.lookup('event_dispatcher:main');
     assert('expected EventDispatcher', dispatcher instanceof EventDispatcher);
 
-    let applicationCustomEvents = get(this.application, 'customEvents');
-    let instanceCustomEvents = get(this, 'customEvents');
+    let applicationCustomEvents = import.meta.env?.EMBER_DROP_CLASSIC_FEATURES
+      ? this.application.customEvents
+      : get(this.application, 'customEvents');
+    let instanceCustomEvents = import.meta.env?.EMBER_DROP_CLASSIC_FEATURES
+      ? this.customEvents
+      : get(this, 'customEvents');
 
     let customEvents = Object.assign({}, applicationCustomEvents, instanceCustomEvents);
     assert(
