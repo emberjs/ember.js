@@ -643,7 +643,11 @@ class Generator {
       if (node.path.type === 'PathExpression' && this.builtin(node.path, body.scope) === null) {
         return this.expr(node.path, body);
       }
-      if (node.path.type !== 'PathExpression' && node.path.type !== 'SubExpression') {
+      /**
+       * `{{(this.start)}}` renders what the subexpression returns,
+       * as the VM does. It does not call that value as a helper.
+       */
+      if (node.path.type !== 'PathExpression') {
         return this.expr(node.path, body);
       }
     }
