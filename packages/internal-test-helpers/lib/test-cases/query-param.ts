@@ -30,7 +30,7 @@ export default abstract class QueryParamTestCase extends ApplicationTestCase {
             testCase.expectedPushURL = null;
           }
 
-          this.set('path', path);
+          this.path = path;
         }
 
         replaceURL(path: string) {
@@ -47,7 +47,7 @@ export default abstract class QueryParamTestCase extends ApplicationTestCase {
             testCase.expectedReplaceURL = null;
           }
 
-          this.set('path', path);
+          this.path = path;
         }
       }
     );
