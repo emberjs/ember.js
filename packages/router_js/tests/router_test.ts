@@ -13,7 +13,7 @@ import type RouteInfo from '../lib/route-info';
 import type { SerializerFunc } from '../lib/router';
 import { logAbort, PARAMS_SYMBOL, QUERY_PARAMS_SYMBOL, STATE_SYMBOL } from '../lib/transition';
 import type { TransitionError } from '../lib/transition-state';
-import { Promise, reject } from 'rsvp';
+import { defer, Promise, reject } from 'rsvp';
 import {
   assertAbort,
   associateManagement,
@@ -3212,6 +3212,55 @@ scenarios.forEach(function (scenario) {
           'projects handler retains correct context'
         );
       });
+    }
+  );
+
+  QUnit.test(
+    'generate during a transition takes the routes it is entering from it',
+    async function (assert) {
+      map(assert, function (match) {
+        match('/projects/:project_id').to('project', function (match) {
+          match('/list').to('list');
+          match('/item/:item_id').to('item', function (match) {
+            match('/').to('itemIndex');
+            match('/files').to('files');
+          });
+        });
+      });
+
+      let generated: string[] = [];
+      routes = {
+        files: createHandler('files', {
+          model() {
+            generated.push(router.generate('itemIndex'), router.generate('list'));
+          },
+        }),
+      };
+
+      await router.transitionTo('/projects/1/list');
+      await router.transitionTo('/projects/2/item/5/files');
+      assert.deepEqual(generated, ['/projects/2/item/5', '/projects/2/list']);
+    }
+  );
+
+  QUnit.test(
+    'generate during a transition keeps the current routes while a model is a promise',
+    async function (assert) {
+      map(assert, function (match) {
+        match('/projects/:project_id').to('project', function (match) {
+          match('/list').to('list');
+        });
+      });
+
+      await router.transitionTo('/projects/1/list');
+
+      let project = defer<{ id: string }>();
+      let transition = router.transitionTo('list', project.promise);
+      assert.strictEqual(router.generate('list'), '/projects/1/list');
+
+      project.resolve({ id: '2' });
+      await transition;
+      assert.strictEqual(router.generate('list'), '/projects/2/list');
     }
   );
 

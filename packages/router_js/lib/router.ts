@@ -22,7 +22,15 @@ import URLTransitionIntent from './transition-intent/url-transition-intent';
 import type { TransitionError } from './transition-state';
 import TransitionState from './transition-state';
 import type { ChangeList, ModelsAndQueryParams } from './utils';
-import { extractQueryParams, forEach, getChangelist, log, merge, promiseLabel } from './utils';
+import {
+  extractQueryParams,
+  forEach,
+  getChangelist,
+  isPromise,
+  log,
+  merge,
+  promiseLabel,
+} from './utils';
 
 export interface SerializerFunc<T> {
   (model: T, params: string[]): Dict<unknown>;
@@ -1053,9 +1061,9 @@ export default abstract class Router<R = unknown> {
       queryParams = partitionedArgs[1];
 
     // Construct a TransitionIntent with the provided params
-    // and apply it to the present state of the router.
+    // and apply it to the routes the router has or is entering.
     let intent = new NamedTransitionIntent<R>(this, routeName, undefined, suppliedParams);
-    let state = intent.applyToState(this.state!, false);
+    let state = intent.applyToState(this.stateToGenerateFrom(routeName), false);
 
     let params: Params = {};
     for (let i = 0, len = state.routeInfos.length; i < len; ++i) {
@@ -1066,6 +1074,36 @@ export default abstract class Router<R = unknown> {
     params.queryParams = queryParams;
 
     return this.recognizer.generate(routeName, params);
+  }
+
+  // Routes render as they resolve, so a template can render before `state`
+  // has the routes it belongs to. While a transition is in flight, take the
+  // leading levels of `routeName` that it's entering from it, as
+  // `transitionTo` would, and any level after them from `state`.
+  private stateToGenerateFrom(routeName: string): TransitionState<R> {
+    let state = this.state!;
+    let pending = this.activeTransition?.[STATE_SYMBOL];
+    if (pending === undefined) {
+      return state;
+    }
+
+    let routeInfos = state.routeInfos.slice();
+    let handlers = this.recognizer.handlersFor(routeName);
+    for (let i = 0; i < handlers.length; i++) {
+      let pendingRouteInfo = pending.routeInfos[i];
+      if (pendingRouteInfo === undefined || pendingRouteInfo.name !== handlers[i]!.handler) {
+        break;
+      }
+      // A model passed as a promise can't be serialized until it resolves.
+      if (isPromise(pendingRouteInfo.context)) {
+        return state;
+      }
+      routeInfos[i] = pendingRouteInfo;
+    }
+
+    let merged = new TransitionState<R>();
+    merged.routeInfos = routeInfos;
+    return merged;
   }
 
   applyIntent(routeName: string, contexts: R[]): TransitionState<R> {
