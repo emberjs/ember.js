@@ -6,7 +6,6 @@ import { precompileTemplate } from '@ember/template-compilation';
 import Route from '@ember/routing/route';
 import NoneLocation from '@ember/routing/none-location';
 import HistoryLocation from '@ember/routing/history-location';
-import { set } from '@ember/object';
 import {
   moduleFor,
   ApplicationTestCase,
@@ -334,7 +333,7 @@ moduleFor(
 
         router.location.setURL = function (path) {
           urlSetCount++;
-          set(this, 'path', path);
+          this.path = path;
         };
 
         assert.equal(urlSetCount, 0);
@@ -399,12 +398,12 @@ moduleFor(
             location = NoneLocation.create({
               setURL(path) {
                 setCount++;
-                set(this, 'path', path);
+                this.path = path;
               },
 
               replaceURL(path) {
                 replaceCount++;
-                set(this, 'path', path);
+                this.path = path;
               },
             });
           }
@@ -438,7 +437,7 @@ moduleFor(
             location = NoneLocation.create({
               setURL(path) {
                 setCount++;
-                set(this, 'path', path);
+                this.path = path;
               },
             });
           }
@@ -687,7 +686,7 @@ moduleFor(
       let setHistory;
 
       setHistory = function (obj, path) {
-        set(obj, 'history', { state: { path: path } });
+        obj.history = { state: { path: path } };
       };
 
       let location = HistoryLocation.create({
@@ -695,10 +694,10 @@ moduleFor(
           let path = rootURL + '/posts';
 
           setHistory(this, path);
-          set(this, 'location', {
+          this.location = {
             pathname: path,
             href: 'http://localhost/' + path,
-          });
+          };
         },
 
         replaceState(path) {

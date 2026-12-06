@@ -1,6 +1,6 @@
 import Controller from '@ember/controller';
-import { set } from '@ember/object';
 import Route from '@ember/routing/route';
+import { tracked } from '@glimmer/tracking';
 import { QueryParamTestCase, moduleFor, runLoopSettled } from 'internal-test-helpers';
 
 moduleFor(
@@ -19,8 +19,20 @@ moduleFor(
     async ['@test can remap same-named qp props'](assert) {
       assert.expect(7);
 
-      this.setMappedQPController('parent');
-      this.setMappedQPController('parent.child', 'page', 'childPage');
+      this.add(
+        'controller:parent',
+        class extends Controller {
+          queryParams = [{ page: 'parentPage' }];
+          @tracked page = 1;
+        }
+      );
+      this.add(
+        'controller:parent.child',
+        class extends Controller {
+          queryParams = [{ page: 'childPage' }];
+          @tracked page = 1;
+        }
+      );
 
       await this.setupBase();
       this.assertCurrentPath('/parent/child');
@@ -38,14 +50,14 @@ moduleFor(
       await this.setAndFlush(parentChildController, 'page', 1);
       this.assertCurrentPath('/parent/child');
 
-      set(parentController, 'page', 2);
-      set(parentChildController, 'page', 2);
+      parentController.page = 2;
+      parentChildController.page = 2;
       await runLoopSettled();
 
       this.assertCurrentPath('/parent/child?childPage=2&parentPage=2');
 
-      set(parentController, 'page', 1);
-      set(parentChildController, 'page', 1);
+      parentController.page = 1;
+      parentChildController.page = 1;
       await runLoopSettled();
 
       this.assertCurrentPath('/parent/child');
