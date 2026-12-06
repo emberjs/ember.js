@@ -1,7 +1,7 @@
-import EmberObject from '@ember/object';
 import { assert } from '@ember/debug';
 import type { default as EmberLocation, UpdateCallback } from '@ember/routing/location';
 import { escapeRegExp } from './lib/location-utils';
+import LocationBase from './lib/plain-location';
 
 /**
 @module @ember/routing/none-location
@@ -20,10 +20,21 @@ import { escapeRegExp } from './lib/location-utils';
   @extends EmberObject
   @protected
 */
-export default class NoneLocation extends EmberObject implements EmberLocation {
+export default class NoneLocation extends LocationBase implements EmberLocation {
+  static {
+    /**
+      Prototype values, not class fields, so that `extend` and subclass
+      fields can override them.
+    */
+    if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+      Object.assign(this.prototype, { path: '', rootURL: '/' });
+    } else {
+      this.reopen({ path: '', rootURL: '/' });
+    }
+  }
+
   updateCallback?: UpdateCallback;
 
-  // Set in reopen so it can be overwritten with extend
   declare path: string;
 
   /**
@@ -33,12 +44,9 @@ export default class NoneLocation extends EmberObject implements EmberLocation {
     @property rootURL
     @default '/'
   */
-  // Set in reopen so it can be overwritten with extend
   declare rootURL: string;
 
   initState(): void {
-    this._super(...arguments);
-
     let { rootURL } = this;
 
     // This assert doesn't have anything to do with state initialization,
@@ -126,8 +134,3 @@ export default class NoneLocation extends EmberObject implements EmberLocation {
     return rootURL + url;
   }
 }
-
-NoneLocation.reopen({
-  path: '',
-  rootURL: '/',
-});
