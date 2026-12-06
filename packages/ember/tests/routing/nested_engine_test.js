@@ -1,4 +1,4 @@
-import { moduleFor, ApplicationTestCase, ModuleBasedTestResolver } from 'internal-test-helpers';
+import { moduleFor, ApplicationTestCase } from 'internal-test-helpers';
 import Component from '@glimmer/component';
 import Engine, { getEngineParent } from '@ember/engine';
 import { setComponentTemplate } from '@glimmer/manager';
@@ -14,9 +14,9 @@ moduleFor(
       this.add('template:application', precompileTemplate('app:{{outlet}}'));
     }
 
-    // An engine whose application template records the owner it renders with,
-    // and which registers `engines` and `registrations` with itself.
-    engine(name, template, { engines = {}, registrations = {} } = {}) {
+    // An engine whose application template records the owner it renders with.
+    // `modules` adds the engine's other modules, such as child engines.
+    engine(name, template, modules = {}) {
       let owners = this.owners;
       let application = setComponentTemplate(
         template,
@@ -29,18 +29,10 @@ moduleFor(
       );
 
       return class extends Engine {
-        Resolver = ModuleBasedTestResolver;
-
-        init() {
-          super.init(...arguments);
-          this.register('template:application', application);
-          for (let [key, value] of Object.entries(registrations)) {
-            this.register(key, value);
-          }
-          for (let [child, ChildEngine] of Object.entries(engines)) {
-            this.register(`engine:${child}`, ChildEngine);
-          }
-        }
+        modules = {
+          './templates/application.js': application,
+          ...modules,
+        };
       };
     }
 
@@ -62,12 +54,12 @@ moduleFor(
       });
     }
 
-    async ['@test a routeless engine is built by the engine that mounts it'](assert) {
+    async ['@test a routeless engine is instantiated by the engine that mounts it'](assert) {
       let Comments = this.engine('comments', precompileTemplate('comments'));
       this.add(
         'engine:blog',
         this.engine('blog', precompileTemplate('blog:{{mount "comments"}}'), {
-          engines: { comments: Comments },
+          './engines/comments.js': Comments,
         })
       );
       this.router.map(function () {
@@ -79,12 +71,12 @@ moduleFor(
       assert.strictEqual(this.parentOf('comments'), 'blog');
     }
 
-    async ['@test a routable engine is built by the engine that mounts it'](assert) {
+    async ['@test a routable engine is instantiated by the engine that mounts it'](assert) {
       let Comments = this.engine('comments', precompileTemplate('comments'));
       this.add(
         'engine:blog',
         this.engine('blog', precompileTemplate('blog:{{outlet}}'), {
-          engines: { comments: Comments },
+          './engines/comments.js': Comments,
         })
       );
       this.mountCommentsInBlog();
@@ -94,7 +86,7 @@ moduleFor(
       assert.strictEqual(this.parentOf('comments'), 'blog');
     }
 
-    async ['@test a routable engine registered only on the application is built by the application'](
+    async ['@test a routable engine registered only on the application is instantiated by the application'](
       assert
     ) {
       this.add('engine:comments', this.engine('comments', precompileTemplate('comments')));
@@ -106,7 +98,7 @@ moduleFor(
       assert.strictEqual(this.parentOf('comments'), 'application');
     }
 
-    async ['@test a routable engine registered on the application too is still built by the engine that mounts it'](
+    async ['@test a routable engine registered on the application too is still instantiated by the engine that mounts it'](
       assert
     ) {
       let Comments = this.engine('comments', precompileTemplate('comments'));
@@ -114,7 +106,7 @@ moduleFor(
       this.add(
         'engine:blog',
         this.engine('blog', precompileTemplate('blog:{{outlet}}'), {
-          engines: { comments: Comments },
+          './engines/comments.js': Comments,
         })
       );
       this.mountCommentsInBlog();
@@ -126,12 +118,12 @@ moduleFor(
 
     async ['@test a nested routable engine renders its own routes'](assert) {
       let Comments = this.engine('comments', precompileTemplate('comments:{{outlet}}'), {
-        registrations: { 'template:thread': precompileTemplate('thread') },
+        './templates/thread.js': precompileTemplate('thread'),
       });
       this.add(
         'engine:blog',
         this.engine('blog', precompileTemplate('blog:{{outlet}}'), {
-          engines: { comments: Comments },
+          './engines/comments.js': Comments,
         })
       );
       // The router builds its whole map at boot, so route maps stay on the application.
@@ -145,15 +137,15 @@ moduleFor(
       assert.strictEqual(this.parentOf('comments'), 'blog');
     }
 
-    async ['@test a routable engine two levels deep is built by its parent'](assert) {
+    async ['@test a routable engine two levels deep is instantiated by its parent'](assert) {
       let Replies = this.engine('replies', precompileTemplate('replies'));
       let Comments = this.engine('comments', precompileTemplate('comments:{{outlet}}'), {
-        engines: { replies: Replies },
+        './engines/replies.js': Replies,
       });
       this.add(
         'engine:blog',
         this.engine('blog', precompileTemplate('blog:{{outlet}}'), {
-          engines: { comments: Comments },
+          './engines/comments.js': Comments,
         })
       );
       this.add('route-map:comments', function () {
@@ -175,7 +167,7 @@ moduleFor(
       this.add(
         'engine:blog',
         this.engine('blog', precompileTemplate('blog:{{outlet}}'), {
-          engines: { comments: Comments },
+          './engines/comments.js': Comments,
         })
       );
       this.add('route-map:blog', function () {
