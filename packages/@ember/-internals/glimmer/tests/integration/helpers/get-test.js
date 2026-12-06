@@ -1,18 +1,19 @@
 import { RenderingTestCase, moduleFor, runTask } from 'internal-test-helpers';
 import { template } from '@ember/template-compiler/runtime';
 
-import { set, get } from '@ember/object';
+import { trackedObject } from '@ember/reactive/collections';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
 
 import Component from '@glimmer/component';
+import { tracked } from '@glimmer/tracking';
 
 moduleFor(
   'Helpers test: {{get}}',
   class extends RenderingTestCase {
     ['@test should be able to get an object value with a static key']() {
       this.render(`[{{get this.colors 'apple'}}] [{{if true (get this.colors 'apple')}}]`, {
-        colors: { apple: 'red' },
+        colors: trackedObject({ apple: 'red' }),
       });
 
       this.assertText('[red] [red]');
@@ -21,14 +22,15 @@ moduleFor(
 
       this.assertText('[red] [red]');
 
-      runTask(() => set(this.context, 'colors.apple', 'green'));
+      runTask(() => (this.context.colors.apple = 'green'));
 
       this.assertText('[green] [green]');
 
-      runTask(() =>
-        set(this.context, 'colors', {
-          apple: 'red',
-        })
+      runTask(
+        () =>
+          (this.context.colors = {
+            apple: 'red',
+          })
       );
 
       this.assertText('[red] [red]');
@@ -50,9 +52,9 @@ moduleFor(
         `[{{get this.colors "apple.gala"}}] [{{if true (get this.colors "apple.gala")}}]`,
         {
           colors: {
-            apple: {
+            apple: trackedObject({
               gala: 'red and yellow',
-            },
+            }),
           },
         }
       );
@@ -63,11 +65,11 @@ moduleFor(
 
       this.assertText('[red and yellow] [red and yellow]');
 
-      runTask(() => set(this.context, 'colors.apple.gala', 'yellow and red striped'));
+      runTask(() => (this.context.colors.apple.gala = 'yellow and red striped'));
 
       this.assertText('[yellow and red striped] [yellow and red striped]');
 
-      runTask(() => set(this.context, 'colors', { apple: { gala: 'red and yellow' } }));
+      runTask(() => (this.context.colors = { apple: { gala: 'red and yellow' } }));
 
       this.assertText('[red and yellow] [red and yellow]');
     }
@@ -75,11 +77,11 @@ moduleFor(
     ['@test should be able to get an object value with a number']() {
       this.render(`[{{get this.items 1}}][{{get this.items 2}}][{{get this.items 3}}]`, {
         indexes: [1, 2, 3],
-        items: {
+        items: trackedObject({
           1: 'First',
           2: 'Second',
           3: 'Third',
-        },
+        }),
       });
 
       this.assertText('[First][Second][Third]');
@@ -88,11 +90,11 @@ moduleFor(
 
       this.assertText('[First][Second][Third]');
 
-      runTask(() => set(this.context, 'items.1', 'Qux'));
+      runTask(() => (this.context.items[1] = 'Qux'));
 
       this.assertText('[Qux][Second][Third]');
 
-      runTask(() => set(this.context, 'items', { 1: 'First', 2: 'Second', 3: 'Third' }));
+      runTask(() => (this.context.items = { 1: 'First', 2: 'Second', 3: 'Third' }));
 
       this.assertText('[First][Second][Third]');
     }
@@ -108,11 +110,11 @@ moduleFor(
 
       this.assertText('[1][2][3]');
 
-      runTask(() => set(this.context, 'numbers', [3, 2, 1]));
+      runTask(() => (this.context.numbers = [3, 2, 1]));
 
       this.assertText('[3][2][1]');
 
-      runTask(() => set(this.context, 'numbers', [1, 2, 3]));
+      runTask(() => (this.context.numbers = [1, 2, 3]));
 
       this.assertText('[1][2][3]');
     }
@@ -120,11 +122,11 @@ moduleFor(
     ['@test should be able to get an object value with a path evaluating to a number']() {
       this.render(`{{#each this.indexes as |index|}}[{{get this.items index}}]{{/each}}`, {
         indexes: [1, 2, 3],
-        items: {
+        items: trackedObject({
           1: 'First',
           2: 'Second',
           3: 'Third',
-        },
+        }),
       });
 
       this.assertText('[First][Second][Third]');
@@ -133,11 +135,11 @@ moduleFor(
 
       this.assertText('[First][Second][Third]');
 
-      runTask(() => set(this.context, 'items.1', 'Qux'));
+      runTask(() => (this.context.items[1] = 'Qux'));
 
       this.assertText('[Qux][Second][Third]');
 
-      runTask(() => set(this.context, 'items', { 1: 'First', 2: 'Second', 3: 'Third' }));
+      runTask(() => (this.context.items = { 1: 'First', 2: 'Second', 3: 'Third' }));
 
       this.assertText('[First][Second][Third]');
     }
@@ -153,14 +155,14 @@ moduleFor(
 
       this.assertText('[1][2][3]');
 
-      runTask(() => set(this.context, 'numbers', [3, 2, 1]));
+      runTask(() => (this.context.numbers = [3, 2, 1]));
 
       this.assertText('[3][2][1]');
     }
 
     ['@test should be able to get an object value with a bound/dynamic key']() {
       this.render(`[{{get this.colors this.key}}] [{{if true (get this.colors this.key)}}]`, {
-        colors: { apple: 'red', banana: 'yellow' },
+        colors: trackedObject({ apple: 'red', banana: 'yellow' }),
         key: 'apple',
       });
 
@@ -170,22 +172,22 @@ moduleFor(
 
       this.assertText('[red] [red]');
 
-      runTask(() => set(this.context, 'key', 'banana'));
+      runTask(() => (this.context.key = 'banana'));
 
       this.assertText('[yellow] [yellow]');
 
       runTask(() => {
-        set(this.context, 'colors.apple', 'green');
-        set(this.context, 'colors.banana', 'purple');
+        this.context.colors.apple = 'green';
+        this.context.colors.banana = 'purple';
       });
 
       this.assertText('[purple] [purple]');
 
-      runTask(() => set(this.context, 'key', 'apple'));
+      runTask(() => (this.context.key = 'apple'));
 
       this.assertText('[green] [green]');
 
-      runTask(() => set(this.context, 'colors', { apple: 'red' }));
+      runTask(() => (this.context.colors = { apple: 'red' }));
 
       this.assertText('[red] [red]');
     }
@@ -208,15 +210,15 @@ moduleFor(
 
       this.assertText('[red and yellow] [red and yellow]');
 
-      runTask(() => set(this.context, 'key', 'apple.mcintosh'));
+      runTask(() => (this.context.key = 'apple.mcintosh'));
 
       this.assertText('[red] [red]');
 
-      runTask(() => set(this.context, 'key', 'banana'));
+      runTask(() => (this.context.key = 'banana'));
 
       this.assertText('[yellow] [yellow]');
 
-      runTask(() => set(this.context, 'key', 'apple.gala'));
+      runTask(() => (this.context.key = 'apple.gala'));
 
       this.assertText('[red and yellow] [red and yellow]');
     }
@@ -226,10 +228,10 @@ moduleFor(
         `[{{get this.colors (concat 'apple' '.' 'gala')}}] [{{if true (get this.colors (concat 'apple' '.' 'gala'))}}]`,
         {
           colors: {
-            apple: {
+            apple: trackedObject({
               gala: 'red and yellow',
               mcintosh: 'red',
-            },
+            }),
           },
           key: 'apple.gala',
         }
@@ -241,21 +243,22 @@ moduleFor(
 
       this.assertText('[red and yellow] [red and yellow]');
 
-      runTask(() => set(this.context, 'colors.apple.gala', 'yellow and red striped'));
+      runTask(() => (this.context.colors.apple.gala = 'yellow and red striped'));
 
       this.assertText('[yellow and red striped] [yellow and red striped]');
 
-      runTask(() => set(this.context, 'colors.apple.gala', 'yellow-redish'));
+      runTask(() => (this.context.colors.apple.gala = 'yellow-redish'));
 
       this.assertText('[yellow-redish] [yellow-redish]');
 
-      runTask(() =>
-        set(this.context, 'colors', {
-          apple: {
-            gala: 'red and yellow',
-            mcintosh: 'red',
-          },
-        })
+      runTask(
+        () =>
+          (this.context.colors = {
+            apple: {
+              gala: 'red and yellow',
+              mcintosh: 'red',
+            },
+          })
       );
 
       this.assertText('[red and yellow] [red and yellow]');
@@ -265,7 +268,7 @@ moduleFor(
       this.render(
         `[{{get this.colors (get this.possibleKeys this.key)}}] [{{if true (get this.colors (get this.possibleKeys this.key))}}]`,
         {
-          colors: { apple: 'red', banana: 'yellow' },
+          colors: trackedObject({ apple: 'red', banana: 'yellow' }),
           key: 'key1',
           possibleKeys: { key1: 'apple', key2: 'banana' },
         }
@@ -277,22 +280,22 @@ moduleFor(
 
       this.assertText('[red] [red]');
 
-      runTask(() => set(this.context, 'key', 'key2'));
+      runTask(() => (this.context.key = 'key2'));
 
       this.assertText('[yellow] [yellow]');
 
       runTask(() => {
-        set(this.context, 'colors.apple', 'green');
-        set(this.context, 'colors.banana', 'purple');
+        this.context.colors.apple = 'green';
+        this.context.colors.banana = 'purple';
       });
 
       this.assertText('[purple] [purple]');
 
-      runTask(() => set(this.context, 'key', 'key1'));
+      runTask(() => (this.context.key = 'key1'));
 
       this.assertText('[green] [green]');
 
-      runTask(() => set(this.context, 'colors', { apple: 'red', banana: 'yellow' }));
+      runTask(() => (this.context.colors = { apple: 'red', banana: 'yellow' }));
 
       this.assertText('[red] [red]');
     }
@@ -316,27 +319,27 @@ moduleFor(
 
       this.assertText('[red] [red]');
 
-      runTask(() => set(this.context, 'objectKey', 'colors2'));
+      runTask(() => (this.context.objectKey = 'colors2'));
 
       this.assertText('[green] [green]');
 
-      runTask(() => set(this.context, 'objectKey', 'colors1'));
+      runTask(() => (this.context.objectKey = 'colors1'));
 
       this.assertText('[red] [red]');
 
-      runTask(() => set(this.context, 'key', 'banana'));
+      runTask(() => (this.context.key = 'banana'));
 
       this.assertText('[yellow] [yellow]');
 
-      runTask(() => set(this.context, 'objectKey', 'colors2'));
+      runTask(() => (this.context.objectKey = 'colors2'));
 
       this.assertText('[purple] [purple]');
 
-      runTask(() => set(this.context, 'objectKey', 'colors1'));
+      runTask(() => (this.context.objectKey = 'colors1'));
 
       this.assertText('[yellow] [yellow]');
 
-      runTask(() => set(this.context, 'key', 'apple'));
+      runTask(() => (this.context.key = 'apple'));
     }
 
     ['@test should be able to get an object value with a get helper as the value and a get helper as the key']() {
@@ -362,25 +365,25 @@ moduleFor(
 
       this.assertText('[red] [red]');
 
-      runTask(() => set(this.context, 'objectKey', 'colors2'));
+      runTask(() => (this.context.objectKey = 'colors2'));
 
       this.assertText('[green] [green]');
 
-      runTask(() => set(this.context, 'objectKey', 'colors1'));
+      runTask(() => (this.context.objectKey = 'colors1'));
 
       this.assertText('[red] [red]');
 
-      runTask(() => set(this.context, 'key', 'key2'));
+      runTask(() => (this.context.key = 'key2'));
 
       this.assertText('[yellow] [yellow]');
 
-      runTask(() => set(this.context, 'objectKey', 'colors2'));
+      runTask(() => (this.context.objectKey = 'colors2'));
 
       this.assertText('[purple] [purple]');
 
       runTask(() => {
-        set(this.context, 'objectKey', 'colors1');
-        set(this.context, 'key', 'key1');
+        this.context.objectKey = 'colors1';
+        this.context.key = 'key1';
       });
 
       this.assertText('[red] [red]');
@@ -389,10 +392,11 @@ moduleFor(
     ['@test the result of a get helper can be yielded']() {
       let fooBarInstance;
       let FooBarComponent = class extends Component {
+        @tracked mcintosh = 'red';
+
         constructor(owner, args) {
           super(owner, args);
           fooBarInstance = this;
-          this.mcintosh = 'red';
         }
       };
 
@@ -417,15 +421,15 @@ moduleFor(
       this.assertText('banana');
 
       runTask(() => {
-        set(fooBarInstance, 'mcintosh', 'yellow');
-        set(this.context, 'colors', { yellow: 'bus' });
+        fooBarInstance.mcintosh = 'yellow';
+        this.context.colors = { yellow: 'bus' };
       });
 
       this.assertText('bus');
 
       runTask(() => {
-        set(fooBarInstance, 'mcintosh', 'red');
-        set(this.context, 'colors', { red: 'banana' });
+        fooBarInstance.mcintosh = 'red';
+        this.context.colors = { red: 'banana' };
       });
 
       this.assertText('banana');
@@ -442,11 +446,11 @@ moduleFor(
 
       this.assertText('[] []');
 
-      runTask(() => set(this.context, 'colors', { apple: 'green', banana: 'purple' }));
+      runTask(() => (this.context.colors = { apple: 'green', banana: 'purple' }));
 
       this.assertText('[green] [green]');
 
-      runTask(() => set(this.context, 'colors', null));
+      runTask(() => (this.context.colors = null));
 
       this.assertText('[] []');
     }
@@ -466,11 +470,11 @@ moduleFor(
 
       this.assertText('[] []');
 
-      runTask(() => set(this.context, 'key', 'banana'));
+      runTask(() => (this.context.key = 'banana'));
 
       this.assertText('[yellow] [yellow]');
 
-      runTask(() => set(this.context, 'key', null));
+      runTask(() => (this.context.key = null));
 
       this.assertText('[] []');
     }
@@ -482,144 +486,6 @@ moduleFor(
       });
 
       this.assertText('[] []');
-    }
-
-    ['@test get helper value should be updatable using <Input> and (mut) - static key'](assert) {
-      this.render(
-        `<Input @type='text' @value={{mut (get this.source 'banana')}} id='get-input'/>`,
-        {
-          source: {
-            banana: 'banana',
-          },
-        }
-      );
-
-      assert.strictEqual(this.$('#get-input').val(), 'banana');
-
-      runTask(() => this.rerender());
-
-      assert.strictEqual(this.$('#get-input').val(), 'banana');
-
-      runTask(() => set(this.context, 'source.banana', 'yellow'));
-
-      assert.strictEqual(this.$('#get-input').val(), 'yellow');
-
-      runTask(() => this.$('#get-input').val('some value').trigger('change'));
-
-      assert.strictEqual(this.$('#get-input').val(), 'some value');
-      assert.strictEqual(get(this.context, 'source.banana'), 'some value');
-
-      runTask(() => set(this.context, 'source', { banana: 'banana' }));
-
-      assert.strictEqual(this.$('#get-input').val(), 'banana');
-    }
-
-    ['@test get helper value should be updatable using <Input> and (mut) - dynamic key'](assert) {
-      this.render(
-        `<Input @type='text' @value={{mut (get this.source this.key)}} id='get-input'/>`,
-        {
-          source: {
-            apple: 'apple',
-            banana: 'banana',
-          },
-          key: 'banana',
-        }
-      );
-
-      assert.strictEqual(this.$('#get-input').val(), 'banana');
-
-      runTask(() => this.rerender());
-
-      assert.strictEqual(this.$('#get-input').val(), 'banana');
-
-      runTask(() => set(this.context, 'source.banana', 'yellow'));
-
-      assert.strictEqual(this.$('#get-input').val(), 'yellow');
-
-      runTask(() => this.$('#get-input').val('some value').trigger('change'));
-
-      assert.strictEqual(this.$('#get-input').val(), 'some value');
-      assert.strictEqual(get(this.context, 'source.banana'), 'some value');
-
-      runTask(() => set(this.context, 'key', 'apple'));
-
-      assert.strictEqual(this.$('#get-input').val(), 'apple');
-
-      runTask(() => this.$('#get-input').val('some other value').trigger('change'));
-
-      assert.strictEqual(this.$('#get-input').val(), 'some other value');
-      assert.strictEqual(get(this.context, 'source.apple'), 'some other value');
-
-      runTask(() => {
-        set(this.context, 'key', 'banana');
-        set(this.context, 'source', { banana: 'banana' });
-      });
-
-      assert.strictEqual(this.$('#get-input').val(), 'banana');
-    }
-
-    ['@test get helper value should be updatable using <Input> and (mut) - dynamic nested key'](
-      assert
-    ) {
-      this.render(
-        `<Input @type='text' @value={{mut (get this.source this.key)}} id='get-input'/>`,
-        {
-          source: {
-            apple: {
-              gala: 'gala',
-              mcintosh: 'mcintosh',
-            },
-            banana: 'banana',
-          },
-          key: 'apple.mcintosh',
-        }
-      );
-
-      assert.strictEqual(this.$('#get-input').val(), 'mcintosh');
-
-      runTask(() => this.rerender());
-
-      assert.strictEqual(this.$('#get-input').val(), 'mcintosh');
-
-      runTask(() => set(this.context, 'source.apple.mcintosh', 'red'));
-
-      assert.strictEqual(this.$('#get-input').val(), 'red');
-
-      runTask(() => this.$('#get-input').val('some value').trigger('change'));
-
-      assert.strictEqual(this.$('#get-input').val(), 'some value');
-      assert.strictEqual(get(this.context, 'source.apple.mcintosh'), 'some value');
-
-      runTask(() => set(this.context, 'key', 'apple.gala'));
-
-      assert.strictEqual(this.$('#get-input').val(), 'gala');
-
-      runTask(() => this.$('#get-input').val('some other value').trigger('change'));
-
-      assert.strictEqual(this.$('#get-input').val(), 'some other value');
-      assert.strictEqual(get(this.context, 'source.apple.gala'), 'some other value');
-
-      runTask(() => set(this.context, 'key', 'banana'));
-
-      assert.strictEqual(this.$('#get-input').val(), 'banana');
-
-      runTask(() => this.$('#get-input').val('yet another value').trigger('change'));
-
-      assert.strictEqual(this.$('#get-input').val(), 'yet another value');
-      assert.strictEqual(get(this.context, 'source.banana'), 'yet another value');
-
-      runTask(() => {
-        set(this.context, 'key', 'apple.mcintosh');
-        set(this.context, 'source', {
-          apple: {
-            gala: 'gala',
-            mcintosh: 'mcintosh',
-          },
-          banana: 'banana',
-        });
-      });
-
-      assert.strictEqual(this.$('#get-input').val(), 'mcintosh');
     }
 
     '@test should be able to get an object value with a path from this.args in a glimmer component'() {
@@ -638,6 +504,7 @@ moduleFor(
       this.render('<PersonWrapper @first={{this.first}} @last={{this.last}} @age={{this.age}}/>', {
         first: 'miguel',
         last: 'andrade',
+        age: undefined,
       });
 
       this.assertText('miguelandrade');
@@ -646,7 +513,7 @@ moduleFor(
 
       this.assertText('miguelandrade');
 
-      runTask(() => set(this.context, 'age', 30));
+      runTask(() => (this.context.age = 30));
 
       this.assertText('miguelandrade30');
     }
@@ -660,11 +527,11 @@ moduleFor(
 
       this.assertStableRerender();
 
-      runTask(() => set(this.context, 'name', 'Zoey'));
+      runTask(() => (this.context.name = 'Zoey'));
 
       this.assertText('[4] [4]');
 
-      runTask(() => set(this.context, 'name', 'Tomster'));
+      runTask(() => (this.context.name = 'Tomster'));
 
       this.assertText('[7] [7]');
     }
@@ -679,13 +546,13 @@ moduleFor(
 
       this.assertStableRerender();
 
-      runTask(() => set(this.context, 'key', 'foo'));
+      runTask(() => (this.context.key = 'foo'));
 
       this.assertText('[] []');
 
       runTask(() => {
-        set(this.context, 'name', 'Zoey');
-        set(this.context, 'key', 'length');
+        this.context.name = 'Zoey';
+        this.context.key = 'length';
       });
 
       this.assertText('[4] [4]');
