@@ -1,4 +1,6 @@
-import { getOwner } from '@ember/-internals/owner';
+import { getOwner, setOwner } from '@ember/-internals/owner';
+import type Owner from '@ember/owner';
+import { registerDestructor } from '@glimmer/destroyable';
 import { assert } from '@ember/debug';
 import { get } from '@ember/-internals/metal/lib/property_get';
 import { set } from '@ember/-internals/metal/lib/property_set';
@@ -15,6 +17,30 @@ const ROOT_ELEMENT_CLASS = 'ember-application';
 const ROOT_ELEMENT_SELECTOR = `.${ROOT_ELEMENT_CLASS}`;
 
 /**
+  The base class of `EventDispatcher` when the `EMBER_DROP_CLASSIC_FEATURES`
+  build flag is set. It extends no other class.
+*/
+class PlainEventDispatcherBase {
+  /** The container creates instances only through `create`. */
+  static create<T extends PlainEventDispatcherBase>(
+    this: new (owner?: Owner) => T,
+    props?: object
+  ): T {
+    return new this(props === undefined ? undefined : getOwner(props));
+  }
+
+  constructor(owner?: Owner) {
+    if (owner !== undefined) {
+      setOwner(this, owner);
+    }
+  }
+}
+
+const EventDispatcherBase = (
+  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? PlainEventDispatcherBase : EmberObject
+) as typeof EmberObject;
+
+/**
   `EventDispatcher` handles delegating browser events to their
   corresponding `Ember.Views.` For example, when you click on a view,
   `EventDispatcher` ensures that that view's `mouseDown` method gets
@@ -25,7 +51,7 @@ const ROOT_ELEMENT_SELECTOR = `.${ROOT_ELEMENT_CLASS}`;
   @private
   @extends EmberObject
 */
-export default class EventDispatcher extends EmberObject {
+class EventDispatcher extends EventDispatcherBase {
   /**
     The set of events names (and associated handler function names) to be setup
     and dispatched by the `EventDispatcher`. Modifications to this list can be done
@@ -104,10 +130,18 @@ export default class EventDispatcher extends EmberObject {
 
   _eventHandlers = Object.create(null);
   _didSetup = false;
-  finalEventNameMapping: Record<string, string> | null = null;
+  finalEventNameMapping: Record<string, string | null> | null = null;
   _sanitizedRootElement: Element | null = null;
   lazyEvents: Map<string, string | null> = new Map();
   _reverseEventNameMapping: Record<string, string> | null = null;
+
+  constructor(owner?: Owner) {
+    super(owner);
+
+    if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+      registerDestructor(this, () => this._teardown());
+    }
+  }
 
   /**
     Sets up event listeners for standard browser events.
@@ -136,7 +170,7 @@ export default class EventDispatcher extends EmberObject {
     );
 
     let events: Record<string, string | null> = (this.finalEventNameMapping = {
-      ...get(this, 'events'),
+      ...(import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? this.events : get(this, 'events')),
       ...addedEvents,
     });
     this._reverseEventNameMapping = Object.keys(events).reduce((result, key) => {
@@ -146,10 +180,16 @@ export default class EventDispatcher extends EmberObject {
     let lazyEvents = this.lazyEvents;
 
     if (_rootElement !== undefined && _rootElement !== null) {
-      set(this, 'rootElement', _rootElement);
+      if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+        this.rootElement = _rootElement;
+      } else {
+        set(this, 'rootElement', _rootElement);
+      }
     }
 
-    let specifiedRootElement = get(this, 'rootElement');
+    let specifiedRootElement = import.meta.env?.EMBER_DROP_CLASSIC_FEATURES
+      ? this.rootElement
+      : get(this, 'rootElement');
 
     let rootElement: Element | null =
       typeof specifiedRootElement !== 'string'
@@ -185,7 +225,7 @@ export default class EventDispatcher extends EmberObject {
 
     assert(
       `Unable to add '${ROOT_ELEMENT_CLASS}' class to root element (${
-        get(this, 'rootElement') || rootElement.tagName
+        specifiedRootElement || rootElement.tagName
       }). Make sure you set rootElement to the body or an element in the body.`,
       rootElement.classList.contains(ROOT_ELEMENT_CLASS)
     );
@@ -292,15 +332,16 @@ export default class EventDispatcher extends EmberObject {
     this.lazyEvents.delete(event);
   }
 
-  destroy() {
+  /** Returns `false` when `setup` never ran. */
+  _teardown(): boolean {
     if (this._didSetup === false) {
-      return;
+      return false;
     }
 
     let rootElement = this._sanitizedRootElement;
 
     if (!rootElement) {
-      return;
+      return false;
     }
 
     for (let event in this._eventHandlers) {
@@ -309,10 +350,31 @@ export default class EventDispatcher extends EmberObject {
 
     rootElement.classList.remove(ROOT_ELEMENT_CLASS);
 
-    return this._super(...arguments);
+    return true;
   }
 
   toString() {
     return '(EventDispatcher)';
   }
 }
+
+/**
+  The classic `EventDispatcher` skips `EmberObject#destroy` when `setup`
+  never ran.
+*/
+class ClassicEventDispatcher extends EventDispatcher {
+  destroy() {
+    if (!this._teardown()) {
+      return this;
+    }
+
+    return super.destroy();
+  }
+}
+
+const ExportedEventDispatcher = (
+  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? EventDispatcher : ClassicEventDispatcher
+) as typeof EventDispatcher;
+type ExportedEventDispatcher = EventDispatcher;
+
+export default ExportedEventDispatcher;
