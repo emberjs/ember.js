@@ -8,7 +8,7 @@ import {
   getTextOf,
   defineSimpleModifier,
 } from 'internal-test-helpers';
-import { run } from '@ember/runloop';
+import { settled } from '@ember/test-helpers';
 import Component from '@glimmer/component';
 import { setComponentTemplate } from '@glimmer/manager';
 import { service } from '@ember/service';
@@ -261,13 +261,14 @@ moduleFor(
       assert.equal(insertionCount, 1, 'view should have inserted only once');
       let router = this.applicationInstance.lookup('router:main');
 
-      await run(() => router.transitionTo('page', { name: 'third' }));
+      router.transitionTo('page', { name: 'third' });
+      await settled();
 
       assert.equal(getTextOf(rootElement.querySelector('p')), 'third');
       assert.equal(insertionCount, 1, 'view should still have inserted only once');
     }
 
-    ['@test {{outlet}} works when created after initial render'](assert) {
+    async ['@test {{outlet}} works when created after initial render'](assert) {
       this.add(
         'template:sample',
         precompileTemplate('Hi{{#if this.showTheThing}}{{outlet}}{{/if}}Bye')
@@ -287,23 +288,22 @@ moduleFor(
         });
       });
 
-      let rootElement;
-      return this.visit('/')
-        .then(() => {
-          rootElement = document.getElementById('qunit-fixture');
-          assert.equal(rootElement.textContent.trim(), 'HiBye', 'initial render');
+      await this.visit('/');
 
-          run(() => (this.applicationInstance.lookup('controller:sample').showTheThing = true));
+      let rootElement = document.getElementById('qunit-fixture');
+      assert.equal(rootElement.textContent.trim(), 'HiBye', 'initial render');
 
-          assert.equal(rootElement.textContent.trim(), 'HiYayBye', 'second render');
-          return this.visit('/2');
-        })
-        .then(() => {
-          assert.equal(rootElement.textContent.trim(), 'HiBooBye', 'third render');
-        });
+      this.applicationInstance.lookup('controller:sample').showTheThing = true;
+      await settled();
+
+      assert.equal(rootElement.textContent.trim(), 'HiYayBye', 'second render');
+
+      await this.visit('/2');
+
+      assert.equal(rootElement.textContent.trim(), 'HiBooBye', 'third render');
     }
 
-    ['@test Components inside an outlet have their modifiers installed when the route is displayed'](
+    async ['@test Components inside an outlet have their modifiers installed when the route is displayed'](
       assert
     ) {
       this.add(
@@ -361,27 +361,28 @@ moduleFor(
         )
       );
 
-      return this.visit('/').then(() => {
-        assert.strictEqual(myComponentCounter, 1, 'the displayed component installs its modifier');
-        assert.strictEqual(
-          otherComponentCounter,
-          0,
-          'the other component does not install its modifier'
-        );
+      await this.visit('/');
 
-        run(() => (indexController.showFirst = false));
+      assert.strictEqual(myComponentCounter, 1, 'the displayed component installs its modifier');
+      assert.strictEqual(
+        otherComponentCounter,
+        0,
+        'the other component does not install its modifier'
+      );
 
-        assert.strictEqual(
-          myComponentCounter,
-          1,
-          'the removed component does not install its modifier again'
-        );
-        assert.strictEqual(
-          otherComponentCounter,
-          1,
-          'the newly displayed component installs its modifier'
-        );
-      });
+      indexController.showFirst = false;
+      await settled();
+
+      assert.strictEqual(
+        myComponentCounter,
+        1,
+        'the removed component does not install its modifier again'
+      );
+      assert.strictEqual(
+        otherComponentCounter,
+        1,
+        'the newly displayed component installs its modifier'
+      );
     }
   }
 );

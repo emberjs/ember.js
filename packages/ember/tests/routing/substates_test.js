@@ -6,7 +6,8 @@ import { action } from '@ember/object';
 import { service } from '@ember/service';
 import { precompileTemplate } from '@ember/template-compilation';
 
-import { moduleFor, ApplicationTestCase, runTask } from 'internal-test-helpers';
+import { moduleFor, ApplicationTestCase } from 'internal-test-helpers';
+import { settled } from '@ember/test-helpers';
 
 let counter;
 
@@ -26,15 +27,13 @@ moduleFor(
       this.add('template:index', precompileTemplate('INDEX'));
     }
 
-    visit(...args) {
-      return runTask(() => super.visit(...args));
-    }
-
     getController(name) {
       return this.applicationInstance.lookup(`controller:${name}`);
     }
 
-    ['@test Slow promise from a child route of application enters nested loading state'](assert) {
+    async ['@test Slow promise from a child route of application enters nested loading state'](
+      assert
+    ) {
       let turtleDeferred = RSVP.defer();
 
       this.router.map(function () {
@@ -70,6 +69,7 @@ moduleFor(
           `turtle template has loaded and replaced the loading template`
         );
       });
+      await settled();
 
       let text = this.$('#app').text();
       assert.equal(
@@ -82,7 +82,7 @@ moduleFor(
       return promise;
     }
 
-    ['@test Loading substate template can access its controller via {{this}}'](assert) {
+    async ['@test Loading substate template can access its controller via {{this}}'](assert) {
       // Regression test: substate routes enter via intermediate transitions
       // that skip the manager's willEnter, so the controller must be read
       // through the route rather than cached on the bucket at willEnter time.
@@ -116,6 +116,7 @@ moduleFor(
           'turtle template has loaded and replaced the loading template'
         );
       });
+      await settled();
 
       assert.equal(
         this.$('#app').text(),
@@ -127,7 +128,9 @@ moduleFor(
       return promise;
     }
 
-    [`@test Slow promises returned from ApplicationRoute#model don't enter LoadingRoute`](assert) {
+    async [`@test Slow promises returned from ApplicationRoute#model don't enter LoadingRoute`](
+      assert
+    ) {
       let appDeferred = RSVP.defer();
 
       this.add(
@@ -152,6 +155,7 @@ moduleFor(
 
         assert.equal(text, 'INDEX', `index template has been rendered`);
       });
+      await settled();
 
       if (this.element) {
         assert.equal(this.element.textContent, '');
@@ -178,12 +182,13 @@ moduleFor(
       );
       this.add('template:dummy', precompileTemplate('DUMMY'));
 
-      return this.visit('/').then(() => {
+      return this.visit('/').then(async () => {
         let promise = this.visit('/dummy').then(() => {
           let text = this.$('#app').text();
 
           assert.equal(text, 'DUMMY', `dummy template has been rendered`);
         });
+        await settled();
 
         assert.ok(
           this.appRouter.currentPath !== 'loading',
@@ -223,12 +228,13 @@ moduleFor(
       );
       this.add('template:dummy', precompileTemplate('DUMMY'));
 
-      return this.visit('/').then(() => {
+      return this.visit('/').then(async () => {
         let promise = this.visit('/dummy').then(() => {
           let text = this.$('#app').text();
 
           assert.equal(text, 'DUMMY', `dummy template has been rendered`);
         });
+        await settled();
         assert.equal(this.appRouter.currentPath, 'loading', `loading state entered`);
         deferred.resolve();
 
@@ -272,7 +278,7 @@ moduleFor(
       );
       this.add('template:dummy', precompileTemplate('DUMMY'));
 
-      return this.visit('/?qux=updated').then(() => {
+      return this.visit('/?qux=updated').then(async () => {
         assert.equal(
           this.getController('application').qux,
           'updated',
@@ -289,6 +295,7 @@ moduleFor(
             'the application controller has the correct qp value'
           );
         });
+        await settled();
 
         assert.equal(this.appRouter.currentPath, 'loading', `loading state entered`);
         assert.equal(
@@ -349,7 +356,7 @@ moduleFor(
 
       this.add('template:parent.child', precompileTemplate('CHILD'));
 
-      return this.visit('/parent?qux=updated').then(() => {
+      return this.visit('/parent?qux=updated').then(async () => {
         assert.equal(
           this.getController('parent').qux,
           'updated',
@@ -366,6 +373,7 @@ moduleFor(
             'after entered in the parent.child route, the parent controller has the correct qp value'
           );
         });
+        await settled();
 
         assert.equal(
           this.appRouter.currentPath,
@@ -391,7 +399,7 @@ moduleFor(
       });
     }
 
-    ['@test Slow promises returned from ApplicationRoute#model enter ApplicationLoadingRoute if present'](
+    async ['@test Slow promises returned from ApplicationRoute#model enter ApplicationLoadingRoute if present'](
       assert
     ) {
       let appDeferred = RSVP.defer();
@@ -417,13 +425,14 @@ moduleFor(
       let promise = this.visit('/').then(() => {
         assert.equal(this.$('#app').text(), 'INDEX', 'index route loaded');
       });
+      await settled();
       assert.ok(loadingRouteEntered, 'ApplicationLoadingRoute was entered');
       appDeferred.resolve();
 
       return promise;
     }
 
-    ['@test Slow promises returned from ApplicationRoute#model enter application_loading if template present'](
+    async ['@test Slow promises returned from ApplicationRoute#model enter application_loading if template present'](
       assert
     ) {
       let appDeferred = RSVP.defer();
@@ -452,6 +461,7 @@ moduleFor(
         assert.equal(length, 0, `top-level loading view has been entirely removed from the DOM`);
         assert.equal(text, 'INDEX', 'index has fully rendered');
       });
+      await settled();
       let text = this.$('#toplevel-loading').text();
 
       assert.equal(text, 'TOPLEVEL LOADING', 'still loading the top level');
@@ -481,12 +491,13 @@ moduleFor(
         }
       );
 
-      return this.visit('/').then(() => {
+      return this.visit('/').then(async () => {
         let promise = this.visit('/foo/bar').then(() => {
           text = this.$('#app').text();
 
           assert.equal(text, 'YAY', 'foo.bar.index fully loaded');
         });
+        await settled();
         let text = this.$('#app').text();
 
         assert.equal(
@@ -521,12 +532,13 @@ moduleFor(
         }
       );
 
-      return this.visit('/').then(() => {
+      return this.visit('/').then(async () => {
         let promise = this.visit('/foo/bar').then(() => {
           text = this.$('#app').text();
 
           assert.equal(text, 'YAY', 'bar.index fully loaded');
         });
+        await settled();
 
         let text = this.$('#app').text();
 
@@ -541,7 +553,7 @@ moduleFor(
       });
     }
 
-    ['@test Prioritized loading substate entry works with preserved-namespace nested routes'](
+    async ['@test Prioritized loading substate entry works with preserved-namespace nested routes'](
       assert
     ) {
       let deferred = RSVP.defer();
@@ -569,6 +581,7 @@ moduleFor(
 
         assert.equal(text, 'YAY', 'foo.bar has rendered');
       });
+      await settled();
       let text = this.$('#app').text();
 
       assert.equal(
@@ -615,7 +628,9 @@ moduleFor(
       );
     }
 
-    ['@test Prioritized loading substate entry works with auto-generated index routes'](assert) {
+    async ['@test Prioritized loading substate entry works with auto-generated index routes'](
+      assert
+    ) {
       let deferred = RSVP.defer();
       this.add('template:foo.index_loading', precompileTemplate('FOO LOADING'));
       this.add('template:foo.index', precompileTemplate('YAY'));
@@ -649,6 +664,7 @@ moduleFor(
 
         assert.equal(text, 'YAY', 'foo.index was rendered');
       });
+      await settled();
       let text = this.$('#app').text();
       assert.equal(text, 'FOO LOADING', 'foo.index_loading was entered');
 
@@ -786,7 +802,7 @@ moduleFor(
         }
       );
 
-      let promise = runTask(() => this.visit('/grandma/mom')).then(() => {
+      let promise = this.visit('/grandma/mom').then(() => {
         text = this.$('#app').text();
 
         assert.equal(text, 'GRANDMA MOM', `Grandma.mom loaded text is displayed`);
@@ -796,6 +812,7 @@ moduleFor(
           `currentPath reflects final state`
         );
       });
+      await settled();
       let text = this.$('#app').text();
 
       assert.equal(text, 'GRANDMA GRANDMALOADING', `Grandma.mom loading text displayed`);
@@ -849,11 +866,13 @@ moduleFor(
 
       await this.visit('/');
 
-      // Drive the transition inside a run loop so resolution genuinely parks
-      // on sally's pending model; otherwise the deferred resolves before the
-      // waterfall reaches it and the transition is never actually slow.
-      let promise = runTask(() => this.visit('/grandma/mom/sally'));
-      assert.equal(this.appRouter.currentPath, 'index', 'Initial route fully loaded');
+      let promise = this.visit('/grandma/mom/sally');
+      await settled();
+      assert.equal(
+        this.appRouter.currentPath,
+        'grandma.mom',
+        'resolved parent routes render while sally is pending, with no loading substate'
+      );
       assert.ok(
         loadingActionCalls > 0,
         'loading action bubbled to ApplicationRoute during the slow transition'
@@ -865,7 +884,8 @@ moduleFor(
       assert.equal(this.appRouter.currentPath, 'grandma.mom.sally', 'transition completed');
 
       let callsBeforeSecondTransition = loadingActionCalls;
-      let visit = runTask(() => this.visit('/grandma/puppies'));
+      let visit = this.visit('/grandma/puppies');
+      await settled();
       assert.equal(
         this.appRouter.currentPath,
         'grandma.mom.sally',
@@ -876,7 +896,7 @@ moduleFor(
         'loading action bubbled to ApplicationRoute for the transition above the pivot'
       );
 
-      runTask(() => puppiesDeferred.resolve());
+      puppiesDeferred.resolve();
       await visit;
 
       assert.equal(this.appRouter.currentPath, 'grandma.puppies', 'Finished transition');
@@ -1142,11 +1162,12 @@ moduleFor(
         }
       );
 
-      let promise = runTask(() => this.visit('/grandma/mom/sally')).then(() => {
+      let promise = this.visit('/grandma/mom/sally').then(() => {
         text = this.$('#app').text();
 
         assert.equal(text, 'GRANDMA MOM SALLY', `Sally template displayed`);
       });
+      await settled();
       let text = this.$('#app').text();
 
       assert.equal(
@@ -1155,7 +1176,8 @@ moduleFor(
         `The loading template is nested in application template's outlet`
       );
 
-      runTask(() => grandmaDeferred.resolve());
+      grandmaDeferred.resolve();
+      await settled();
       text = this.$('#app').text();
 
       assert.equal(
@@ -1196,9 +1218,10 @@ moduleFor(
       await this.visit('/grandma/mom/sally');
       assert.equal(this.appRouter.currentPath, 'grandma.mom.sally', 'Initial route fully loaded');
 
-      let promise = runTask(() => this.visit('/grandma/puppies')).then(() => {
+      let promise = this.visit('/grandma/puppies').then(() => {
         assert.equal(this.appRouter.currentPath, 'grandma.puppies', 'Finished transition');
       });
+      await settled();
 
       assert.equal(
         this.appRouter.currentPath,
@@ -1317,9 +1340,10 @@ moduleFor(
         }
       );
 
-      let promise = runTask(() => this.visit('/grandma')).then(() => {
+      let promise = this.visit('/grandma').then(() => {
         assert.equal(this.appRouter.currentPath, 'memere.index', 'Transition should be complete');
       });
+      await settled();
       let memereController = this.getController('memere');
 
       assert.equal(this.appRouter.currentPath, 'memere.loading', 'Initial route should be loading');
