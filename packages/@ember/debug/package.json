@@ -18,6 +18,7 @@
     "@ember/owner": "workspace:*",
     "@ember/routing": "workspace:*",
     "@ember/runloop": "workspace:*",
+    "@ember/scheduler": "workspace:*",
     "@ember/utils": "workspace:*",
     "@glimmer/destroyable": "workspace:*",
     "@glimmer/env": "workspace:*",
