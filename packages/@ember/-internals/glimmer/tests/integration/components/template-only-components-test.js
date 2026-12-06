@@ -3,7 +3,7 @@ import { setComponentTemplate } from '@glimmer/manager';
 import templateOnlyComponent from '@ember/component/template-only';
 import { precompileTemplate } from '@ember/template-compilation';
 import templateOnly from '@ember/component/template-only';
-import EmberObject, { setProperties } from '@ember/object';
+import { tracked } from '@glimmer/tracking';
 import Component from '@glimmer/component';
 import { backtrackingMessageFor } from '../../utils/debug-stack';
 
@@ -40,15 +40,18 @@ moduleFor(
 
       this.assertStableRerender();
 
-      runTask(() => this.context.set('foo', 'FOO'));
+      runTask(() => (this.context.foo = 'FOO'));
 
       this.assertInnerHTML('|FOO|bar|');
 
-      runTask(() => this.context.set('bar', 'BAR'));
+      runTask(() => (this.context.bar = 'BAR'));
 
       this.assertInnerHTML('|FOO|BAR|');
 
-      runTask(() => setProperties(this.context, { foo: 'foo', bar: 'bar' }));
+      runTask(() => {
+        this.context.foo = 'foo';
+        this.context.bar = 'bar';
+      });
 
       this.assertInnerHTML('|foo|bar|');
     }
@@ -68,15 +71,18 @@ moduleFor(
 
       this.assertStableRerender();
 
-      runTask(() => this.context.set('foo', 'FOO'));
+      runTask(() => (this.context.foo = 'FOO'));
 
       this.assertInnerHTML('|||');
 
-      runTask(() => this.context.set('bar', null));
+      runTask(() => (this.context.bar = null));
 
       this.assertInnerHTML('|||');
 
-      runTask(() => setProperties(this.context, { foo: 'foo', bar: 'bar' }));
+      runTask(() => {
+        this.context.foo = 'foo';
+        this.context.bar = 'bar';
+      });
 
       this.assertInnerHTML('|||');
     }
@@ -95,15 +101,15 @@ moduleFor(
 
       this.assertStableRerender();
 
-      runTask(() => this.context.set('class', 'foo'));
+      runTask(() => (this.context.class = 'foo'));
 
       this.assertInnerHTML('hello');
 
-      runTask(() => this.context.set('class', null));
+      runTask(() => (this.context.class = null));
 
       this.assertInnerHTML('hello');
 
-      runTask(() => this.context.set('class', 'foo bar'));
+      runTask(() => (this.context.class = 'foo bar'));
 
       this.assertInnerHTML('hello');
     }
@@ -122,20 +128,24 @@ moduleFor(
 
       this.assertStableRerender();
 
-      runTask(() => this.context.set('isShowing', false));
+      runTask(() => (this.context.isShowing = false));
 
       this.assertInnerHTML('outside <!----> outside');
 
-      runTask(() => this.context.set('isShowing', null));
+      runTask(() => (this.context.isShowing = null));
 
       this.assertInnerHTML('outside <!----> outside');
 
-      runTask(() => this.context.set('isShowing', true));
+      runTask(() => (this.context.isShowing = true));
 
       this.assertInnerHTML('outside before hello after outside');
     }
 
     ['@test asserts when a shared dependency is changed during rendering, and keeps original context']() {
+      class Wrapper {
+        @tracked content = null;
+      }
+
       this.owner.register(
         'component:x-outer',
         setComponentTemplate(
@@ -144,7 +154,7 @@ moduleFor(
           ),
           class extends Component {
             value = 1;
-            wrapper = EmberObject.create({ content: null });
+            wrapper = new Wrapper();
           }
         )
       );
@@ -156,7 +166,7 @@ moduleFor(
           class extends Component {
             constructor(owner, args) {
               super(owner, args);
-              this.args.wrapper.set('content', this.args.value);
+              this.args.wrapper.content = this.args.value;
             }
           }
         )
@@ -167,7 +177,7 @@ moduleFor(
         setComponentTemplate(precompileTemplate('{{@value}}'), templateOnly())
       );
 
-      let expectedBacktrackingMessage = backtrackingMessageFor('content', '<.+?>', {
+      let expectedBacktrackingMessage = backtrackingMessageFor('content', Wrapper.name, {
         renderTree: ['x-outer', 'x-inner-template-only', 'this.wrapper.content'],
       });
 
