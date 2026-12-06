@@ -30,7 +30,6 @@ import { isTesting } from '@ember/debug/lib/testing';
 import { assert } from '@ember/debug';
 import EngineInstance from '@ember/engine/instance';
 import { dependentKeyCompat } from '@ember/object/compat';
-import { once } from '@ember/runloop';
 import { untrack } from '@glimmer/validator/lib/tracking';
 import { setRouteManager } from '@ember/-internals/routing/route-managers/registry';
 import { ClassicRouteManager } from '@ember/-internals/routing/route-managers/classic/manager';
@@ -1054,7 +1053,7 @@ class Route<Model = unknown> extends RouteBase {
 
     // `_setOutlets` itself is the single `shouldRender` gate (it returns
     // early when the app was booted with `shouldRender: false`).
-    once(this._router, '_setOutlets');
+    this._router._scheduleSetOutlets();
 
     // Setup can cause changes to QPs which need to be propogated immediately in
     // some situations. Eventually, we should work on making these async somehow.
@@ -1561,7 +1560,7 @@ class Route<Model = unknown> extends RouteBase {
   */
   teardownViews() {
     if (this._router) {
-      once(this._router, '_setOutlets');
+      this._router._scheduleSetOutlets();
     }
   }
 

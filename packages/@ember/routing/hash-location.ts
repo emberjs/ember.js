@@ -128,7 +128,7 @@ export default class HashLocation extends EmberObject implements EmberLocation {
   */
   onUpdateURL(callback: UpdateCallback): void {
     this._removeEventListener();
-    this._hashchangeHandler = bind(this, function (this: HashLocation, _event: Event) {
+    let onHashChange = () => {
       let path = this.getURL();
       if (this.lastSetURL === path) {
         return;
@@ -137,7 +137,10 @@ export default class HashLocation extends EmberObject implements EmberLocation {
       this.lastSetURL = null;
 
       callback(path);
-    });
+    };
+    this._hashchangeHandler = import.meta.env?.UNSTABLE_EMBER_USE_NEW_SCHEDULER
+      ? onHashChange
+      : bind(onHashChange);
 
     window.addEventListener('hashchange', this._hashchangeHandler);
   }

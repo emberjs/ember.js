@@ -519,7 +519,7 @@ class EmberRouter extends EmberObject {
       }
 
       updateURL(path: string) {
-        once(() => {
+        onceFn(() => {
           location.setURL(path);
           router.currentURL = path;
         });
@@ -570,7 +570,7 @@ class EmberRouter extends EmberObject {
 
       routeDidChange(transition: Transition) {
         router.currentRoute = transition.to!;
-        once(() => {
+        onceFn(() => {
           sendEvent(router, 'routeDidChange', [transition]);
 
           if (DEBUG) {
@@ -617,7 +617,7 @@ class EmberRouter extends EmberObject {
             location.replaceURL!(url);
             router.currentURL = url;
           };
-          once(doReplaceURL);
+          onceFn(doReplaceURL);
         } else {
           this.updateURL(url);
         }
@@ -631,15 +631,15 @@ class EmberRouter extends EmberObject {
         return router.isDestroying || router.isDestroyed;
       }
 
-      #pendingOutletFlush: ReturnType<typeof later> | null = null;
+      #pendingOutletFlush: Timer | null = null;
 
       protected override scheduleOutletUpdate(immediate = false): void {
         if (immediate) {
           if (this.#pendingOutletFlush !== null) {
-            cancel(this.#pendingOutletFlush);
+            cancelTimer(this.#pendingOutletFlush);
             this.#pendingOutletFlush = null;
           }
-          once(router as any, '_setOutlets');
+          router._scheduleSetOutlets();
           return;
         }
 
@@ -660,19 +660,19 @@ class EmberRouter extends EmberObject {
         if (this.#pendingOutletFlush !== null) {
           return;
         }
-        this.#pendingOutletFlush = later(() => {
+        this.#pendingOutletFlush = laterTimer(() => {
           this.#pendingOutletFlush = null;
           if (router.isDestroying || router.isDestroyed) {
             return;
           }
           updatePaths(router);
           router._setOutlets();
-        }, 0);
+        });
       }
 
       cancelPendingOutletUpdate(): void {
         if (this.#pendingOutletFlush !== null) {
-          cancel(this.#pendingOutletFlush);
+          cancelTimer(this.#pendingOutletFlush);
           this.#pendingOutletFlush = null;
         }
       }
@@ -783,6 +783,25 @@ class EmberRouter extends EmberObject {
     });
 
     return true;
+  }
+
+  #setOutletsScheduled = false;
+
+  #qpTransitionScheduled = false;
+
+  /**
+   * Calls `_setOutlets` once, after the current work.
+   */
+  _scheduleSetOutlets(): void {
+    if (!import.meta.env?.UNSTABLE_EMBER_USE_NEW_SCHEDULER) {
+      once(this, this._setOutlets);
+    } else if (!this.#setOutletsScheduled) {
+      this.#setOutletsScheduled = true;
+      queueMicrotask(() => {
+        this.#setOutletsScheduled = false;
+        this._setOutlets();
+      });
+    }
   }
 
   _setOutlets() {
@@ -1024,7 +1043,11 @@ class EmberRouter extends EmberObject {
       for (let id in instanceMap) {
         let instance: EngineInstance | undefined = instanceMap[id];
         assert('has instance', instance);
-        run(instance, 'destroy');
+        if (import.meta.env?.UNSTABLE_EMBER_USE_NEW_SCHEDULER) {
+          instance.destroy();
+        } else {
+          run(instance, 'destroy');
+        }
       }
     }
   }
@@ -1036,7 +1059,15 @@ class EmberRouter extends EmberObject {
   */
   _activeQPChanged(queryParameterName: string, newValue: unknown) {
     this._queuedQPChanges[queryParameterName] = newValue;
-    once(this, this._fireQueryParamTransition);
+    if (!import.meta.env?.UNSTABLE_EMBER_USE_NEW_SCHEDULER) {
+      once(this, this._fireQueryParamTransition);
+    } else if (!this.#qpTransitionScheduled) {
+      this.#qpTransitionScheduled = true;
+      queueMicrotask(() => {
+        this.#qpTransitionScheduled = false;
+        this._fireQueryParamTransition();
+      });
+    }
   }
 
   // The queryParameterName is QueryParam['urlKey']
@@ -1866,3 +1897,25 @@ EmberRouter.reopen({
 });
 
 export default EmberRouter;
+
+type Timer = ReturnType<typeof later> | ReturnType<typeof setTimeout>;
+
+function onceFn(fn: () => void): void {
+  if (import.meta.env?.UNSTABLE_EMBER_USE_NEW_SCHEDULER) {
+    queueMicrotask(fn);
+  } else {
+    once(fn);
+  }
+}
+
+function laterTimer(fn: () => void): Timer {
+  return import.meta.env?.UNSTABLE_EMBER_USE_NEW_SCHEDULER ? setTimeout(fn, 0) : later(fn, 0);
+}
+
+function cancelTimer(timer: Timer): void {
+  if (import.meta.env?.UNSTABLE_EMBER_USE_NEW_SCHEDULER) {
+    clearTimeout(timer as ReturnType<typeof setTimeout>);
+  } else {
+    cancel(timer as ReturnType<typeof later>);
+  }
+}

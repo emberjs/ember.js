@@ -1,4 +1,5 @@
 import { assert } from '@ember/debug';
+import defaultStrategy from './strategy';
 
 /**
   The `@ember/scheduler` package provides a render-aware scheduling interface,
@@ -124,6 +125,13 @@ export function _clearRegisteredStrategy(): void {
 }
 
 function getStrategy(phaseName: string): Strategy {
+  /**
+   * Ember renders through the scheduler with this flag,
+   * so an app that registers no strategy gets the default one.
+   */
+  if (registeredStrategy === null && import.meta.env?.UNSTABLE_EMBER_USE_NEW_SCHEDULER) {
+    registeredStrategy = defaultStrategy;
+  }
   assert(
     `Attempted to schedule work into the '${phaseName}' phase, but no scheduling strategy is registered. Register a strategy when defining your Application, e.g. the default strategy:\n\n\timport { registerStrategy } from '@ember/scheduler';\n\timport strategy from '@ember/scheduler/strategy';\n\n\tregisterStrategy(strategy);`,
     registeredStrategy !== null

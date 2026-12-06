@@ -490,7 +490,11 @@ class Application extends Engine {
     // If it's not actually a Document then it will evaluate false which is fine for our
     // purposes.
     if (document === null || (document as Document).readyState !== 'loading') {
-      schedule('actions', this, this.domReady);
+      if (import.meta.env?.UNSTABLE_EMBER_USE_NEW_SCHEDULER) {
+        queueMicrotask(() => this.domReady());
+      } else {
+        schedule('actions', this, this.domReady);
+      }
     } else {
       // Ideally we'd just check `document instanceof Document` but currently some tests pass a fake document.
       assert(
@@ -502,7 +506,11 @@ class Application extends Engine {
 
       let callback = () => {
         document.removeEventListener('DOMContentLoaded', callback);
-        run(this, this.domReady);
+        if (import.meta.env?.UNSTABLE_EMBER_USE_NEW_SCHEDULER) {
+          this.domReady();
+        } else {
+          run(this, this.domReady);
+        }
       };
 
       document.addEventListener('DOMContentLoaded', callback);
@@ -637,7 +645,11 @@ class Application extends Engine {
     this._readinessDeferrals--;
 
     if (this._readinessDeferrals === 0) {
-      once(this, this.didBecomeReady);
+      if (import.meta.env?.UNSTABLE_EMBER_USE_NEW_SCHEDULER) {
+        queueMicrotask(() => this.didBecomeReady());
+      } else {
+        once(this, this.didBecomeReady);
+      }
     }
   }
 
@@ -819,12 +831,22 @@ class Application extends Engine {
 
     function handleReset(this: Application) {
       assert('expected instance', instance);
+      if (import.meta.env?.UNSTABLE_EMBER_USE_NEW_SCHEDULER) {
+        instance.destroy();
+        this._buildDeprecatedInstance();
+        queueMicrotask(() => this._bootSync());
+        return;
+      }
       run(instance, 'destroy');
       this._buildDeprecatedInstance();
       schedule('actions', this, '_bootSync');
     }
 
-    join(this, handleReset);
+    if (import.meta.env?.UNSTABLE_EMBER_USE_NEW_SCHEDULER) {
+      handleReset.call(this);
+    } else {
+      join(this, handleReset);
+    }
   }
 
   /**
@@ -1102,7 +1124,11 @@ class Application extends Engine {
         .boot(options)
         .then(() => instance.visit(url))
         .catch((error) => {
-          run(instance, 'destroy');
+          if (import.meta.env?.UNSTABLE_EMBER_USE_NEW_SCHEDULER) {
+            instance.destroy();
+          } else {
+            run(instance, 'destroy');
+          }
           throw error;
         });
     });

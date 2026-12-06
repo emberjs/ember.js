@@ -165,7 +165,11 @@ class TypeWatcher {
       consumeTag(tagFor(records, '[]'));
 
       if (hasBeenAccessed === true) {
-        next(onChange);
+        if (import.meta.env?.UNSTABLE_EMBER_USE_NEW_SCHEDULER) {
+          setTimeout(onChange, 0);
+        } else {
+          next(onChange);
+        }
       } else {
         hasBeenAccessed = true;
       }

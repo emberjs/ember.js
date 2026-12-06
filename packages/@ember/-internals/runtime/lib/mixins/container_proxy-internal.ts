@@ -25,7 +25,10 @@ const InternalContainerProxyMixin = InternalMixin.create({
   destroy() {
     let container = this.__container__;
 
-    if (container) {
+    if (container && import.meta.env?.UNSTABLE_EMBER_USE_NEW_SCHEDULER) {
+      container.destroy();
+      queueMicrotask(() => container.finalizeDestroy());
+    } else if (container) {
       join(() => {
         container.destroy();
         schedule('destroy', container, 'finalizeDestroy');

@@ -23,6 +23,7 @@ export function isRemoved(options: DeprecationOptions) {
 declare global {
   interface ImportMetaEnv {
     EMBER_DROP_CLASSIC_FEATURES?: boolean | string;
+    UNSTABLE_EMBER_USE_NEW_SCHEDULER?: boolean | string;
   }
 }
 

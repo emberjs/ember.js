@@ -11,6 +11,7 @@ import { DEBUG } from '@glimmer/env';
 import setGlobalContext from '@glimmer/global-context';
 import type { EnvironmentDelegate } from '@glimmer/runtime/lib/environment';
 import { debug } from '@glimmer/validator/lib/debug';
+import { renderers } from './renderers';
 import toIterator from './utils/iterator';
 import { isHTMLSafe } from './utils/string';
 import toBool from './utils/to-bool';
@@ -21,7 +22,13 @@ import toBool from './utils/to-bool';
 
 setGlobalContext({
   scheduleRevalidate() {
-    _backburner.ensureInstance();
+    if (import.meta.env?.UNSTABLE_EMBER_USE_NEW_SCHEDULER) {
+      for (let renderer of renderers) {
+        renderer.rerender();
+      }
+    } else {
+      _backburner.ensureInstance();
+    }
   },
 
   toBool,
@@ -33,11 +40,19 @@ setGlobalContext({
   setPath: set,
 
   scheduleDestroy(destroyable, destructor) {
-    schedule('actions', null, destructor, destroyable);
+    if (import.meta.env?.UNSTABLE_EMBER_USE_NEW_SCHEDULER) {
+      queueMicrotask(() => destructor(destroyable));
+    } else {
+      schedule('actions', null, destructor, destroyable);
+    }
   },
 
   scheduleDestroyed(finalizeDestructor) {
-    schedule('destroy', null, finalizeDestructor);
+    if (import.meta.env?.UNSTABLE_EMBER_USE_NEW_SCHEDULER) {
+      queueMicrotask(finalizeDestructor);
+    } else {
+      schedule('destroy', null, finalizeDestructor);
+    }
   },
 
   warnIfStyleNotTrusted(value: unknown) {

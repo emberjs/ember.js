@@ -343,6 +343,9 @@ importers:
       '@ember/runloop':
         specifier: workspace:*
         version: link:../runloop
+      '@ember/scheduler':
+        specifier: workspace:*
+        version: link:../scheduler
       '@ember/service':
         specifier: workspace:*
         version: link:../service

@@ -2,6 +2,7 @@ import { ENV } from '@ember/-internals/environment/lib/env';
 import type { InternalOwner } from '@ember/-internals/owner';
 import { assert } from '@ember/debug';
 import { _backburner, _getCurrentRunLoop } from '@ember/runloop';
+import { render } from '@ember/scheduler';
 import {
   associateDestroyableChild,
   destroy,
@@ -212,6 +213,8 @@ export class RendererState {
    */
   #registered = false;
 
+  #renderScheduled = false;
+
   constructor(
     renderer: BaseRenderer,
     data: { owner: object; context: EvaluationContext; builder: IBuilder }
@@ -379,7 +382,18 @@ export class RendererState {
   }
 
   scheduleRevalidate(): void {
-    _backburner.scheduleOnce('render', this, this.revalidate);
+    if (import.meta.env?.UNSTABLE_EMBER_USE_NEW_SCHEDULER) {
+      if (this.#renderScheduled) {
+        return;
+      }
+      this.#renderScheduled = true;
+      void render().then(() => {
+        this.#renderScheduled = false;
+        this.revalidate();
+      });
+    } else {
+      _backburner.scheduleOnce('render', this, this.revalidate);
+    }
   }
 
   /**
@@ -571,8 +585,10 @@ function loopEnd() {
   resolveRenderPromise();
 }
 
-_backburner.on('begin', loopBegin);
-_backburner.on('end', loopEnd);
+if (!import.meta.env?.UNSTABLE_EMBER_USE_NEW_SCHEDULER) {
+  _backburner.on('begin', loopBegin);
+  _backburner.on('end', loopEnd);
+}
 
 interface RenderSettledDeferred {
   promise: Promise<void>;
@@ -588,6 +604,10 @@ let renderSettledDeferred: RenderSettledDeferred | null = null;
  * All callers that wait at the same time get the same promise.
  */
 export function renderSettled() {
+  if (import.meta.env?.UNSTABLE_EMBER_USE_NEW_SCHEDULER) {
+    return renderPhasesSettled();
+  }
+
   if (renderSettledDeferred === null) {
     let resolve!: () => void;
     let promise = new Promise<void>((r) => (resolve = r));
@@ -603,6 +623,22 @@ export function renderSettled() {
   }
 
   return renderSettledDeferred.promise;
+}
+
+/**
+ * Without a run loop, rendering is settled
+ * when every renderer is valid after a render phase.
+ */
+async function renderPhasesSettled(): Promise<void> {
+  for (let loops = 0; ; loops++) {
+    await render();
+    if (renderers.every((renderer) => renderer.isValid())) {
+      return;
+    }
+    if (loops > ENV._RERENDER_LOOP_LIMIT) {
+      throw new Error('infinite rendering invalidation detected');
+    }
+  }
 }
 
 function resolveRenderPromise() {

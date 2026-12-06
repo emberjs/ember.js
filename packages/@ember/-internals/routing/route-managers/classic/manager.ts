@@ -105,13 +105,24 @@ export class ClassicRouteManager implements RouteManagerWithClassicInterop<Class
     // directly: the event bubbles through `actions.loading` handlers first,
     // and only the router's default handler (dispatching back through
     // `handleLoadingEvent` below) enters the substate.
-    bucket.loadingSubstateTimer = scheduleOnce(
-      'routerTransitions',
-      this,
-      this.triggerLoadingEvent,
-      bucket,
-      transition
-    );
+    if (import.meta.env?.UNSTABLE_EMBER_USE_NEW_SCHEDULER) {
+      /**
+       * A timer lets the route's promises settle first, as the
+       * `routerTransitions` queue does after the `actions` queue.
+       */
+      bucket.loadingSubstateTimer = setTimeout(
+        () => this.triggerLoadingEvent(bucket, transition),
+        0
+      );
+    } else {
+      bucket.loadingSubstateTimer = scheduleOnce(
+        'routerTransitions',
+        this,
+        this.triggerLoadingEvent,
+        bucket,
+        transition
+      );
+    }
   }
 
   enter(bucket: ClassicRouteBucket, state: ClassicEnterState): Promise<unknown> {
@@ -174,7 +185,11 @@ export class ClassicRouteManager implements RouteManagerWithClassicInterop<Class
   didEnter(bucket: ClassicRouteBucket, state: ClassicDidEnterState): void {
     // Cancel a pending loading substate if `enter` resolved first.
     if (bucket.loadingSubstateTimer) {
-      cancel(bucket.loadingSubstateTimer);
+      if (import.meta.env?.UNSTABLE_EMBER_USE_NEW_SCHEDULER) {
+        clearTimeout(bucket.loadingSubstateTimer as ReturnType<typeof setTimeout>);
+      } else {
+        cancel(bucket.loadingSubstateTimer as ReturnType<typeof scheduleOnce>);
+      }
       bucket.loadingSubstateTimer = null;
     }
 

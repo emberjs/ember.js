@@ -24,7 +24,8 @@ export class ClassicRouteBucket {
   // Runloop timer for the pending loading-event dispatch scheduled during
   // willEnter. Per-bucket so concurrent routes track their own timers and
   // didEnter can cancel the right one.
-  loadingSubstateTimer: ReturnType<typeof scheduleOnce> | null = null;
+  loadingSubstateTimer: ReturnType<typeof scheduleOnce> | ReturnType<typeof setTimeout> | null =
+    null;
 
   constructor(public route: Route) {}
 }
