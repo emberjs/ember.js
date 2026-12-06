@@ -130,7 +130,7 @@ export interface Tag {
 
 The `Reference`'s `value` method returns the current value that the `Reference` represents.
 
-The `Reference's` `get` method returns a new refrence that represents a child property in the underlying data.
+The `Reference's` `get` method returns a new reference that represents a child property in the underlying data.
 
 A `Tag` is used as a validator for the underlying data held by the reference. The tag's `value` method returns the current revision of the underlying data. The tag's `validate` method takes a revision that it previously returned from `value`, and returns `true` if the underlying data held by the reference is still up-to-date.
 

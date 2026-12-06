@@ -107,7 +107,7 @@ const BUILTIN_HELPERS: Record<string, object> = {
   'unique-id': uniqueId,
   // In prod builds, this is a no-op helper and is unused in practice. We shouldn't need
   // to add it at all, but the current test build doesn't produce a "prod compiler", so
-  // we ended up running the debug-build for the template compliler in prod tests. Once
+  // we ended up running the debug-build for the template compiler in prod tests. Once
   // that is fixed, this can be conditionally included only in DEBUG. For now, this
   // allows the test to work and does not really harm anything, since it's just a no-op
   // pass-through helper. Keeping it inside the object literal (rather than a top-level
@@ -116,7 +116,7 @@ const BUILTIN_HELPERS: Record<string, object> = {
   '-disallow-dynamic-resolution': disallowDynamicResolution,
 };
 
-// With the implementation of RFC #1006(https://rfcs.emberjs.com/id/1006-deprecate-action-template-helper), the `action` modifer was removed. It was the
+// With the implementation of RFC #1006(https://rfcs.emberjs.com/id/1006-deprecate-action-template-helper), the `action` modifier was removed. It was the
 // only built-in keyword modifier, so this object is currently empty.
 const BUILTIN_KEYWORD_MODIFIERS: Record<string, ModifierDefinitionState> = {};
 
