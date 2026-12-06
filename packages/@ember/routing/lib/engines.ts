@@ -3,6 +3,8 @@ export interface EngineInfo {
   instanceId: number;
   mountPoint: string;
   fullName: string;
+  // The engine whose route map mounts this one, if any.
+  parent?: EngineInfo;
 }
 
 export interface EngineRouteInfo extends EngineInfo {
