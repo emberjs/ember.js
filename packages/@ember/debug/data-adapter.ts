@@ -4,7 +4,7 @@ import { _backburner, next } from '@ember/runloop';
 import { get } from '@ember/-internals/metal/lib/property_get';
 import { dasherize } from '@ember/-internals/string';
 import { DEPRECATIONS, deprecateUntil } from '@ember/-internals/deprecations';
-import Namespace from '@ember/application/namespace';
+import { NAMESPACES } from '@ember/-internals/metal/lib/namespace_search';
 import EmberObject from '@ember/object';
 import type { Cache } from '@glimmer/validator/lib/tracking';
 import { consumeTag, createCache, getValue, untrack } from '@glimmer/validator/lib/tracking';
@@ -634,7 +634,7 @@ export default class DataAdapter<T> extends EmberObject {
     @return {Array} Array of model type strings.
   */
   _getObjectsOnNamespaces() {
-    let namespaces = Namespace.NAMESPACES;
+    let namespaces = NAMESPACES;
     let types: string[] = [];
 
     namespaces.forEach((namespace) => {
