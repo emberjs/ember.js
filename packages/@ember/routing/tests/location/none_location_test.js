@@ -1,5 +1,4 @@
 import { run } from '@ember/runloop';
-import { set } from '@ember/object';
 import NoneLocation from '@ember/routing/none-location';
 import { moduleFor, AbstractTestCase } from 'internal-test-helpers';
 
@@ -32,7 +31,7 @@ moduleFor(
       NoneTestLocation = class extends NoneTestLocation {
         init() {
           super.init(...arguments);
-          set(this, 'rootURL', '/en/');
+          this.rootURL = '/en/';
         }
       };
 
@@ -45,8 +44,8 @@ moduleFor(
       NoneTestLocation = class extends NoneTestLocation {
         init() {
           super.init(...arguments);
-          set(this, 'rootURL', '/foo/');
-          set(this, 'path', '/foo/bar');
+          this.rootURL = '/foo/';
+          this.path = '/foo/bar';
         }
       };
 
@@ -61,8 +60,8 @@ moduleFor(
       NoneTestLocation = class extends NoneTestLocation {
         init() {
           super.init(...arguments);
-          set(this, 'rootURL', '/bar/');
-          set(this, 'path', '/foo/bar/baz');
+          this.rootURL = '/bar/';
+          this.path = '/foo/bar/baz';
         }
       };
 
@@ -75,8 +74,8 @@ moduleFor(
       NoneTestLocation = class extends NoneTestLocation {
         init() {
           super.init(...arguments);
-          set(this, 'rootURL', '/bar/');
-          set(this, 'path', '/bars/baz');
+          this.rootURL = '/bar/';
+          this.path = '/bars/baz';
         }
       };
 
@@ -89,8 +88,8 @@ moduleFor(
       NoneTestLocation = class extends NoneTestLocation {
         init() {
           super.init(...arguments);
-          set(this, 'rootURL', '/a.c/');
-          set(this, 'path', '/axc/secret');
+          this.rootURL = '/a.c/';
+          this.path = '/axc/secret';
         }
       };
 
@@ -103,8 +102,8 @@ moduleFor(
       NoneTestLocation = class extends NoneTestLocation {
         init() {
           super.init(...arguments);
-          set(this, 'rootURL', '/foo//');
-          set(this, 'path', '/foo//bar');
+          this.rootURL = '/foo//';
+          this.path = '/foo//bar';
         }
       };
 
