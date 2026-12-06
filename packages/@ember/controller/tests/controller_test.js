@@ -1,6 +1,6 @@
 import Controller, { inject as injectController } from '@ember/controller';
 import Service, { service } from '@ember/service';
-import EmberObject, { get } from '@ember/object';
+import EmberObject from '@ember/object';
 import { setOwner } from '@ember/-internals/owner';
 import {
   runDestroy,
@@ -235,8 +235,8 @@ moduleFor(
         }.create();
       });
 
-      assert.notEqual(controller.get('model'), 'foo-bar', 'model is set properly');
-      assert.equal(controller.get('content'), 'foo-bar', 'content is not set properly');
+      assert.notEqual(controller.model, 'foo-bar', 'model is set properly');
+      assert.equal(controller.content, 'foo-bar', 'content is not set properly');
     }
 
     ['@test specifying `content` (without `model` specified) does not result in deprecation'](
@@ -249,7 +249,7 @@ moduleFor(
         content = 'foo-bar';
       }.create();
 
-      assert.equal(get(controller, 'content'), 'foo-bar');
+      assert.equal(controller.content, 'foo-bar');
     }
 
     ['@test specifying `content` (with `model` specified) does not result in deprecation'](assert) {
@@ -261,8 +261,8 @@ moduleFor(
         model = 'blammo';
       }.create();
 
-      assert.equal(get(controller, 'content'), 'foo-bar');
-      assert.equal(get(controller, 'model'), 'blammo');
+      assert.equal(controller.content, 'foo-bar');
+      assert.equal(controller.model, 'blammo');
     }
   }
 );
@@ -304,11 +304,7 @@ moduleFor(
       let postController = owner.lookup('controller:post');
       let postsController = owner.lookup('controller:posts');
 
-      assert.equal(
-        postsController,
-        postController.get('postsController'),
-        'controller.posts is injected'
-      );
+      assert.equal(postsController, postController.postsController, 'controller.posts is injected');
 
       runDestroy(owner);
     }
@@ -329,7 +325,7 @@ moduleFor(
       let appController = owner.lookup('controller:application');
       let authService = owner.lookup('service:auth');
 
-      assert.equal(authService, appController.get('authService'), 'service.auth is injected');
+      assert.equal(authService, appController.authService, 'service.auth is injected');
 
       runDestroy(owner);
     }
