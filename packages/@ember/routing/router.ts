@@ -754,7 +754,9 @@ class EmberRouter extends EmberObject {
       return;
     }
 
-    let routeInfos = this._routerMicrolib.currentRouteInfos;
+    // A route destroyed before its router is set up (one looked up in a unit
+    // test, say) still schedules this.
+    let routeInfos = this._routerMicrolib?.currentRouteInfos;
     if (!routeInfos) {
       return;
     }
