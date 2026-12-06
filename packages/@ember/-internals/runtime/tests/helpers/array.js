@@ -274,7 +274,12 @@ const ARRAY_TEST_HELPERS = {
   NativeArray: NativeArrayHelpers,
 };
 
-const DEFAULT_ARRAY_TEST_TYPES = ['ArrayProxy', 'EmberArray', 'MutableArray', 'NativeArray'];
+/*
+  `ArrayProxy` is not a default type. The last helper in the list supplies
+  `newObject` for every module, so a default `ArrayProxy` module never made
+  an `ArrayProxy`.
+*/
+const DEFAULT_ARRAY_TEST_TYPES = ['EmberArray', 'MutableArray', 'NativeArray'];
 
 export function runArrayTests(name, Tests, ...types) {
   let requested = types.length > 0 ? types : DEFAULT_ARRAY_TEST_TYPES;

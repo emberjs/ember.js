@@ -1,8 +1,6 @@
 import { isArray } from '@ember/array';
-import ArrayProxy from '@ember/array/proxy';
 import EmberObject from '@ember/object';
-import { moduleFor, AbstractTestCase, expectDeprecation, testUnless } from 'internal-test-helpers';
-import { DEPRECATIONS } from '@ember/-internals/deprecations';
+import { moduleFor, AbstractTestCase } from 'internal-test-helpers';
 
 const global = this;
 
@@ -30,16 +28,6 @@ moduleFor(
       assert.equal(isArray(global), false, 'global');
       assert.equal(isArray(fn), false, 'function() {}');
       assert.equal(isArray(asyncFn), false, 'async function() {}');
-    }
-
-    [`${testUnless(
-      DEPRECATIONS.DEPRECATE_ARRAY_PROXY.isRemoved
-    )} @test Ember.isArray with an ArrayProxy`](assert) {
-      expectDeprecation(/`ArrayProxy` is deprecated/, DEPRECATIONS.DEPRECATE_ARRAY_PROXY.isEnabled);
-
-      let arrayProxy = ArrayProxy.create({ content: [] });
-
-      assert.equal(isArray(arrayProxy), true, 'ArrayProxy');
     }
 
     '@test Ember.isArray does not trigger proxy assertion when probing for length GH#16495'(

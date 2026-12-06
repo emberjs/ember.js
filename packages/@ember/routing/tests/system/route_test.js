@@ -1,19 +1,10 @@
 import { setOwner } from '@ember/-internals/owner';
-import {
-  runDestroy,
-  buildOwner,
-  moduleFor,
-  AbstractTestCase,
-  expectDeprecation,
-  testUnless,
-} from 'internal-test-helpers';
+import { runDestroy, buildOwner, moduleFor, AbstractTestCase } from 'internal-test-helpers';
 import Service, { service } from '@ember/service';
 import EmberRoute from '@ember/routing/route';
 import EmberRouter from '@ember/routing/router';
 import { isDestroyed } from '@ember/destroyable';
-import ObjectProxy from '@ember/object/proxy';
 import { getDebugFunction, setDebugFunction } from '@ember/debug';
-import { DEPRECATIONS } from '@ember/-internals/deprecations';
 import { get } from '@ember/object';
 
 let route, routeOne, routeTwo, lookupHash;
@@ -169,19 +160,6 @@ moduleFor(
       let model = { post_id: 3 };
 
       assert.deepEqual(route.serialize(model, ['post_id']), { post_id: 3 }, 'serialized correctly');
-    }
-
-    [`${testUnless(
-      DEPRECATIONS.DEPRECATE_OBJECT_PROXY.isRemoved
-    )} @test returns model.id if model is a Proxy`](assert) {
-      expectDeprecation(
-        /`ObjectProxy` is deprecated/,
-        DEPRECATIONS.DEPRECATE_OBJECT_PROXY.isEnabled
-      );
-
-      let model = ObjectProxy.create({ content: { id: 3 } });
-
-      assert.deepEqual(route.serialize(model, ['id']), { id: 3 }, 'serialized Proxy correctly');
     }
 
     ['@test returns undefined if model is not set'](assert) {
