@@ -5,7 +5,6 @@ import Route from '@ember/routing/route';
 import { service } from '@ember/service';
 import Component from '@glimmer/component';
 import { tracked } from '@ember/-internals/metal';
-import { set } from '@ember/object';
 import { backtrackingMessageFor } from '../../utils/debug-stack';
 import { runTask } from '../../../../../../internal-test-helpers/lib/run';
 import { template } from '@ember/template-compiler';
@@ -75,61 +74,6 @@ moduleFor(
       });
     }
 
-    async ['@test interior mutations on the model with set'](assert) {
-      this.router.map(function () {
-        this.route('color', { path: '/:color' });
-      });
-
-      this.add(
-        'route:color',
-        class extends Route {
-          model({ color }) {
-            return { color };
-          }
-        }
-      );
-
-      this.add(
-        'template:color',
-        precompileTemplate(
-          '[@model: {{@model.color}}][this.model: {{this.model.color}}][model: {{this.model.color}}]'
-        )
-      );
-
-      await this.visit('/red');
-
-      assert.equal(this.currentURL, '/red');
-
-      this.assertInnerHTML(strip`
-        [@model: red]
-        [this.model: red]
-        [model: red]
-      `);
-
-      await this.visit('/yellow');
-
-      assert.equal(this.currentURL, '/yellow');
-
-      this.assertInnerHTML(strip`
-        [@model: yellow]
-        [this.model: yellow]
-        [model: yellow]
-      `);
-
-      runTask(() => {
-        let { model } = this.controllerFor('color');
-        set(model, 'color', 'blue');
-      });
-
-      assert.equal(this.currentURL, '/yellow');
-
-      this.assertInnerHTML(strip`
-        [@model: blue]
-        [this.model: blue]
-        [model: blue]
-      `);
-    }
-
     async ['@test interior mutations on the model with tracked properties'](assert) {
       class Model {
         @tracked color;
@@ -187,61 +131,6 @@ moduleFor(
 
       this.assertInnerHTML(strip`
         [@model: blue]
-        [this.model: blue]
-        [model: blue]
-      `);
-    }
-
-    async ['@test exterior mutations on the model with set'](assert) {
-      this.router.map(function () {
-        this.route('color', { path: '/:color' });
-      });
-
-      this.add(
-        'route:color',
-        class extends Route {
-          model({ color }) {
-            return color;
-          }
-        }
-      );
-
-      this.add(
-        'template:color',
-        precompileTemplate(
-          '[@model: {{@model}}][this.model: {{this.model}}][model: {{this.model}}]'
-        )
-      );
-
-      await this.visit('/red');
-
-      assert.equal(this.currentURL, '/red');
-
-      this.assertInnerHTML(strip`
-        [@model: red]
-        [this.model: red]
-        [model: red]
-      `);
-
-      await this.visit('/yellow');
-
-      assert.equal(this.currentURL, '/yellow');
-
-      this.assertInnerHTML(strip`
-        [@model: yellow]
-        [this.model: yellow]
-        [model: yellow]
-      `);
-
-      runTask(() => {
-        let controller = this.controllerFor('color');
-        set(controller, 'model', 'blue');
-      });
-
-      assert.equal(this.currentURL, '/yellow');
-
-      this.assertInnerHTML(strip`
-        [@model: yellow]
         [this.model: blue]
         [model: blue]
       `);
@@ -470,6 +359,14 @@ moduleFor(
     }
 
     async ['@test it emits a useful backtracking re-render assertion message'](assert) {
+      class Person {
+        @tracked name = 'Alex';
+
+        toString() {
+          return `Person (${this.name})`;
+        }
+      }
+
       this.router.map(function () {
         this.route('routeWithError');
       });
@@ -478,12 +375,7 @@ moduleFor(
         'route:routeWithError',
         class extends Route {
           model() {
-            return {
-              name: 'Alex',
-              toString() {
-                return `Person (${this.name})`;
-              },
-            };
+            return new Person();
           }
         }
       );
@@ -493,7 +385,7 @@ moduleFor(
         precompileTemplate('Hi {{@model.name}} <Foo @person={{@model}} />')
       );
 
-      let expectedBacktrackingMessage = backtrackingMessageFor('name', 'Person \\(Ben\\)', {
+      let expectedBacktrackingMessage = backtrackingMessageFor('name', 'Person \\(Alex\\)', {
         renderTree: [
           '{{outlet}} for application',
           '@Component',
@@ -512,7 +404,7 @@ moduleFor(
           class extends Component {
             constructor(owner, args) {
               super(owner, args);
-              set(this.args.person, 'name', 'Ben');
+              this.args.person.name = 'Ben';
             }
           }
         )

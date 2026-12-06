@@ -2,7 +2,7 @@ import { DEBUG } from '@glimmer/env';
 
 import { moduleFor, RenderingTestCase, runTask, defineSimpleModifier } from 'internal-test-helpers';
 
-import { set } from '@ember/object';
+import { trackedObject } from '@ember/reactive/collections';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
 
@@ -18,7 +18,7 @@ moduleFor(
 
       // In production, a retry after the error creates a new root component.
       // The state lives outside the root, so that the new root also sees it.
-      let state = { switch: true };
+      let state = trackedObject({ switch: true });
       let FooBarComponent = class extends Component {
         constructor(owner, args) {
           super(owner, args);
@@ -47,11 +47,11 @@ moduleFor(
 
       this.assertText('');
 
-      runTask(() => set(state, 'switch', false));
+      runTask(() => (state.switch = false));
 
       shouldThrow = false;
 
-      runTask(() => set(state, 'switch', true));
+      runTask(() => (state.switch = true));
 
       if (DEBUG) {
         this.assertText('', 'it does not rerender after error in development');
@@ -84,12 +84,12 @@ moduleFor(
 
       this.assertText('hello');
 
-      runTask(() => set(this.context, 'switch', false));
+      runTask(() => (this.context.switch = false));
 
       shouldThrow = true;
 
       assert.throws(() => {
-        runTask(() => set(this.context, 'switch', true));
+        runTask(() => (this.context.switch = true));
       }, /silly mistake in init/);
 
       assert.equal(
@@ -100,10 +100,10 @@ moduleFor(
 
       this.assertText('');
 
-      runTask(() => set(this.context, 'switch', false));
+      runTask(() => (this.context.switch = false));
       shouldThrow = false;
 
-      runTask(() => set(this.context, 'switch', true));
+      runTask(() => (this.context.switch = true));
 
       if (DEBUG) {
         this.assertText('', 'it does not rerender after error in development');
@@ -146,7 +146,7 @@ moduleFor(
 
       this.assertText('hello');
 
-      runTask(() => set(this.context, 'switch', false));
+      runTask(() => (this.context.switch = false));
 
       this.assertText('');
     }
@@ -174,13 +174,13 @@ moduleFor(
       this.assertText('hello');
 
       assert.throws(() => {
-        runTask(() => set(this.context, 'switch', false));
+        runTask(() => (this.context.switch = false));
       }, /silly mistake/);
 
       this.assertText('');
 
       shouldThrow = false;
-      runTask(() => set(this.context, 'switch', true));
+      runTask(() => (this.context.switch = true));
 
       this.assertText('hello');
     }

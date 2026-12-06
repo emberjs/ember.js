@@ -1,7 +1,6 @@
 import { moduleFor, RenderingTestCase, runTask } from 'internal-test-helpers';
 
 import { notifyPropertyChange } from '@ember/-internals/metal';
-import { set } from '@ember/object';
 
 class ArrayDelegate {
   constructor(content, target) {
@@ -99,7 +98,7 @@ class AbstractEachTest extends RenderingTestCase {
   }
 
   replaceList(list) {
-    runTask(() => set(this.context, 'list', this.createList(list).list));
+    runTask(() => (this.context.list = this.createList(list).list));
   }
 
   forEach(callback) {
@@ -169,7 +168,9 @@ moduleFor(
     ['@test the scoped variable is not available outside the {{#each}} block.']() {
       this.makeList(['Yehuda']);
 
-      this.render(`{{name}}-{{#each this.list as |name|}}{{name}}{{/each}}-{{name}}`);
+      this.render(`{{name}}-{{#each this.list as |name|}}{{name}}{{/each}}-{{name}}`, {
+        name: undefined,
+      });
 
       this.assertText('-Yehuda-');
 
@@ -181,11 +182,11 @@ moduleFor(
 
       this.assertText('-Yehuda Katz-');
 
-      runTask(() => set(this.context, 'name', 'Tom'));
+      runTask(() => (this.context.name = 'Tom'));
 
       this.assertText('-Yehuda Katz-');
 
-      runTask(() => set(this.context, 'name', 'Stef'));
+      runTask(() => (this.context.name = 'Stef'));
       this.replaceList(['Yehuda']);
 
       this.assertText('-Yehuda-');
@@ -225,9 +226,9 @@ moduleFor(
       this.assertText('-Limbo-D-K-D-Wrath-K-Wrath-Limbo-I-D-K-D-Wrath-K-Wrath-I-');
 
       runTask(() => {
-        set(this.context, 'first', this.createList(['Limbo']).list);
-        set(this.context, 'fifth', this.createList(['Wrath']).list);
-        set(this.context, 'ninth', this.createList(['Treachery']).list);
+        this.context.first = this.createList(['Limbo']).list;
+        this.context.fifth = this.createList(['Wrath']).list;
+        this.context.ninth = this.createList(['Treachery']).list;
       });
 
       this.assertText('-Limbo-Wrath-Treachery-Wrath-Limbo-');

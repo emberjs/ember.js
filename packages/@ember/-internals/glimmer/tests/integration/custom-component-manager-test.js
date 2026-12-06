@@ -3,7 +3,7 @@ import { moduleFor, RenderingTestCase, runTask, strip } from 'internal-test-help
 
 import { componentCapabilities, setComponentTemplate } from '@glimmer/manager';
 import EmberObject from '@ember/object';
-import { set, setProperties } from '@ember/object';
+import { trackedObject } from '@ember/reactive/collections';
 import { setComponentManager } from '@ember/-internals/glimmer';
 import { precompileTemplate } from '@ember/template-compilation';
 
@@ -15,7 +15,7 @@ class BasicComponentManager extends EmberObject {
   }
 
   updateComponent(component, args) {
-    set(component, 'args', args);
+    component.args = args;
   }
 
   getContext(component) {
@@ -74,7 +74,7 @@ class ComponentManagerTest extends RenderingTestCase {
 
       updateComponent(component, args) {
         assert.step('updateComponent');
-        set(component, 'args', args);
+        component.args = args;
       }
 
       destroyComponent(component) {
@@ -228,9 +228,9 @@ moduleFor(
     }
 
     ['@test it can customize the template context']() {
-      let customContext = {
+      let customContext = trackedObject({
         greeting: 'goodbye',
-      };
+      });
 
       let ComponentClass = setComponentManager(
         () => {
@@ -267,7 +267,7 @@ moduleFor(
 
       this.assertHTML(`<p>goodbye world </p>`);
 
-      runTask(() => set(customContext, 'greeting', 'sayonara'));
+      runTask(() => (customContext.greeting = 'sayonara'));
 
       this.assertHTML(`<p>sayonara world </p>`);
     }
@@ -314,12 +314,10 @@ moduleFor(
 
       this.assertHTML(`<p>Yehuda Katz</p>`);
 
-      runTask(() =>
-        setProperties(this.context, {
-          firstName: 'Chad',
-          lastName: 'Hietala',
-        })
-      );
+      runTask(() => {
+        this.context.firstName = 'Chad';
+        this.context.lastName = 'Hietala';
+      });
 
       this.assertHTML(`<p>Chad Hietala</p>`);
     }
@@ -360,12 +358,10 @@ moduleFor(
 
       this.assertHTML(`<p>Yehuda Katz</p>`);
 
-      runTask(() =>
-        setProperties(this.context, {
-          firstName: 'Chad',
-          lastName: 'Hietala',
-        })
-      );
+      runTask(() => {
+        this.context.firstName = 'Chad';
+        this.context.lastName = 'Hietala';
+      });
 
       this.assertHTML(`<p>Chad Hietala</p>`);
     }
@@ -413,7 +409,7 @@ moduleFor(
 
       this.assertHTML(`<p>hello world</p>`);
 
-      runTask(() => this.context.set('show', false));
+      runTask(() => (this.context.show = false));
 
       this.assertText('');
 
@@ -436,7 +432,7 @@ moduleFor(
 
             updateComponent(component, args) {
               assert.step('updateComponent');
-              set(component, 'args', args);
+              component.args = args;
             },
 
             destroyComponent(component) {
@@ -476,7 +472,7 @@ moduleFor(
       this.assertHTML(`<p>hello world</p>`);
       assert.verifySteps(['createComponent', 'getContext', 'didCreateComponent']);
 
-      runTask(() => this.context.set('name', 'max'));
+      runTask(() => (this.context.name = 'max'));
       this.assertHTML(`<p>hello max</p>`);
       assert.verifySteps(['updateComponent', 'didUpdateComponent']);
     }
@@ -503,7 +499,7 @@ moduleFor(
 
             updateComponent(component, args) {
               assert.step('updateComponent');
-              set(component, 'args', args);
+              component.args = args;
             },
 
             destroyComponent(component) {
@@ -626,12 +622,10 @@ moduleFor(
 
       this.assertHTML(`<p>Yehuda Katz</p>`);
 
-      runTask(() =>
-        setProperties(this.context, {
-          firstName: 'Chad',
-          lastName: 'Hietala',
-        })
-      );
+      runTask(() => {
+        this.context.firstName = 'Chad';
+        this.context.lastName = 'Hietala';
+      });
 
       this.assertHTML(`<p>Chad Hietala</p>`);
     }
@@ -651,7 +645,7 @@ moduleFor(
 
         updateComponent(component, args) {
           assert.step('updateComponent');
-          set(component, 'args', args);
+          component.args = args;
         }
 
         destroyComponent(component) {
@@ -697,7 +691,7 @@ moduleFor(
       this.assertHTML(`<p data-test="foo">Hello world!</p>`);
       assert.verifySteps(['createComponent', 'getContext', 'didCreateComponent']);
 
-      runTask(() => this.context.set('value', 'bar'));
+      runTask(() => (this.context.value = 'bar'));
       assert.verifySteps(['updateComponent', 'didUpdateComponent']);
     }
 
@@ -756,7 +750,7 @@ moduleFor(
         'getContext',
       ]);
 
-      runTask(() => this.context.set('value', 'bar'));
+      runTask(() => (this.context.value = 'bar'));
       assert.deepEqual(updated, [{ id: 'no-id' }, { id: 'static-id' }, { id: 'dynamic-id' }]);
       assert.verifySteps(['updateComponent', 'updateComponent', 'updateComponent']);
     }
@@ -803,7 +797,7 @@ moduleFor(
       this.assertHTML(`<p data-test="foo">Hello world!</p>`);
       assert.verifySteps(['createComponent', 'getContext']);
 
-      runTask(() => this.context.set('value', 'bar'));
+      runTask(() => (this.context.value = 'bar'));
       assert.verifySteps([]);
     }
 
@@ -829,7 +823,7 @@ moduleFor(
 
             updateComponent(component, args) {
               assert.step('updateComponent');
-              set(component, 'args', args);
+              component.args = args;
             },
 
             destroyComponent(component) {
