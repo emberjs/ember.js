@@ -10,6 +10,7 @@ import hasDOM from '@ember/-internals/browser-environment/lib/has-dom';
 import { assert } from '@ember/debug';
 import { DEBUG } from '@glimmer/env';
 import { join, once, run, schedule } from '@ember/runloop';
+import { registerDestructor } from '@glimmer/destroyable';
 import libraries from '@ember/-internals/metal/lib/libraries';
 import RSVP from '@ember/-internals/runtime/lib/ext/rsvp';
 import EventDispatcher from '@ember/-internals/views/lib/system/event_dispatcher';
@@ -380,13 +381,21 @@ class Application extends Engine {
     this._booted = false;
     this._applicationInstances = new Set();
 
+    if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+      registerDestructor(this, destroyInstances);
+    }
+
     this.autoboot = Boolean(this.autoboot);
 
     if (this.autoboot) {
       // Create subclass of Router for this Application instance.
       // This is to ensure that someone reopening `App.Router` does not
       // tamper with the default `Router`.
-      this.Router = (this.Router || Router).extend() as typeof Router;
+      this.Router = (
+        import.meta.env?.EMBER_DROP_CLASSIC_FEATURES
+          ? class extends (this.Router || Router) {}
+          : (this.Router || Router).extend()
+      ) as typeof Router;
 
       this._buildDeprecatedInstance();
       this.waitForDOMReady();
@@ -882,11 +891,7 @@ class Application extends Engine {
   // This method must be moved to the application instance object
   willDestroy() {
     super.willDestroy();
-
-    if (this._applicationInstances.size) {
-      this._applicationInstances.forEach((i) => i.destroy());
-      this._applicationInstances.clear();
-    }
+    destroyInstances(this);
   }
 
   /**
@@ -1106,6 +1111,13 @@ class Application extends Engine {
           throw error;
         });
     });
+  }
+}
+
+function destroyInstances(application: Application) {
+  if (application._applicationInstances.size) {
+    application._applicationInstances.forEach((i) => i.destroy());
+    application._applicationInstances.clear();
   }
 }
 
