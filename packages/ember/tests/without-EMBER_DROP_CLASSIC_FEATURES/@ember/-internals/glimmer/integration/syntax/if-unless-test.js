@@ -3,7 +3,7 @@ import { set } from '@ember/object';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
 import Component from '@glimmer/component';
-import { IfUnlessWithSyntaxTest } from '../../../../../../../../@ember/-internals/glimmer/tests/utils/shared-conditional-tests';
+import { IfUnlessWithSyntaxTest } from '../../utils/shared-conditional-tests';
 
 if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
