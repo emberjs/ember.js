@@ -1,6 +1,5 @@
 import { RenderingTestCase, moduleFor, strip, runTask } from 'internal-test-helpers';
 
-import { set } from '@ember/object';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
 
@@ -73,12 +72,12 @@ moduleFor(
 
       this.assertText('123');
 
-      runTask(() => set(this.context, 'cond', false));
+      runTask(() => (this.context.cond = false));
 
       this.assertText('Nothing Here!');
       assert.equal(destroyedChildrenCount, 3, 'the children were properly destroyed');
 
-      runTask(() => set(this.context, 'cond', true));
+      runTask(() => (this.context.cond = true));
 
       this.assertText('123');
     }
@@ -100,11 +99,11 @@ moduleFor(
 
       this.assertText('Nothing Here!');
 
-      runTask(() => set(this.context, 'foo', { bar: { baz: true } }));
+      runTask(() => (this.context.foo = { bar: { baz: true } }));
 
       this.assertText('Here!');
 
-      runTask(() => set(this.context, 'foo', {}));
+      runTask(() => (this.context.foo = {}));
 
       this.assertText('Nothing Here!');
     }
