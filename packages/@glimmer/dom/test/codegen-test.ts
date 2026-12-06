@@ -312,6 +312,19 @@ module('@glimmer/dom | codegen', (hooks) => {
     assert.strictEqual(html(), 'called');
   });
 
+  test('a subexpression mustache renders what the call returns', (assert) => {
+    let calls: string[] = [];
+    let start = () => {
+      calls.push('start');
+    };
+    let greet = () => 'hello';
+
+    render(compile(`{{(start)}}[{{(greet)}}]`, { start, greet }));
+
+    assert.deepEqual(calls, ['start']);
+    assert.strictEqual(html(), '[hello]');
+  });
+
   test('custom modifiers install, update, and are destroyed', async (assert) => {
     let events: string[] = [];
 
