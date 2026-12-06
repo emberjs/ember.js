@@ -33,6 +33,7 @@ Add `--json` to print one line of JSON instead of text.
 
 - "allocated" is the heap that one iteration allocates. mitata runs a full GC before each iteration and reads `used_heap_size` before and after it. A smaller number means less GC work.
 - "retained" is the heap growth per iteration over 2000 iterations, after a full GC. A number near zero means that the work keeps nothing alive. A number that grows with the iteration count is a leak.
+- "kept after minor GCs" is the heap that one iteration still holds after three minor GCs, as the median of 20 iterations. A minor GC only frees objects that died young, so anything counted here waits for a full GC. That is GC work, not a leak. It includes what the iteration leaves alive on purpose, such as the new blocks after a toggle, so compare two builds rather than reading one number. A render that is destroyed in the same iteration, as in `initial-render.js`, should keep close to zero.
 - "time" is the median time of one iteration. It is only a rough guide here. Use `pnpm bench` in the repo root for render speed.
 
 The scripts use the production build (`dist/prod`), so DEBUG-only code does not change the result.
