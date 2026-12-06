@@ -13,6 +13,7 @@ import {
 import type Owner from '@ember/owner';
 import { getOwner, setOwner } from '@ember/-internals/owner';
 import { registerDestructor } from '@glimmer/destroyable';
+import { getRouteOutletHooks } from '@ember/-internals/gxt-backend/gxt-bridge';
 import type { default as BucketCache } from './lib/cache';
 import { get } from '@ember/-internals/metal/lib/property_get';
 import { set } from '@ember/-internals/metal/lib/property_set';
@@ -30,7 +31,7 @@ import { isTesting } from '@ember/debug/lib/testing';
 import { assert } from '@ember/debug';
 import EngineInstance from '@ember/engine/instance';
 import { dependentKeyCompat } from '@ember/object/compat';
-import { once } from '@ember/runloop';
+import { once, scheduleOnce } from '@ember/runloop';
 import { untrack } from '@glimmer/validator/lib/tracking';
 import { setRouteManager } from '@ember/-internals/routing/route-managers/registry';
 import { ClassicRouteManager } from '@ember/-internals/routing/route-managers/classic/manager';
@@ -982,6 +983,11 @@ class Route<Model = unknown> extends RouteBase {
     @public
    */
   refresh(): Transition {
+    // GXT: copy the query-param values that the route template's render
+    // contexts shadow back onto the controller (gxt-backend/outlet.ts).
+    if (__GXT_MODE__) {
+      getRouteOutletHooks()?.refreshRoute(this);
+    }
     let managed = getRouteManagement(this);
     assert('Expected a classic route manager to refresh', managed !== undefined);
     return this._router._routerMicrolib.refresh(managed.bucket);
@@ -1022,6 +1028,12 @@ class Route<Model = unknown> extends RouteBase {
 
     let states = queryParams.states;
 
+    // GXT: pin the controller's meta `proto` to its class prototype
+    // (gxt-backend/outlet.ts).
+    if (__GXT_MODE__) {
+      getRouteOutletHooks()?.pinControllerMeta(controller);
+    }
+
     controller._qpDelegate = states.allowOverrides;
 
     if (transition) {
@@ -1054,7 +1066,16 @@ class Route<Model = unknown> extends RouteBase {
 
     // `_setOutlets` itself is the single `shouldRender` gate (it returns
     // early when the app was booted with `shouldRender: false`).
-    once(this._router, '_setOutlets');
+    if (__GXT_MODE__) {
+      // GXT mode: record this route's render state for GXT's outlet machinery
+      // (gxt-backend/outlet.ts), as the pre-route-manager `[RENDER]()` did.
+      // Scheduling _setOutlets via once() (actions queue) from the
+      // routerTransitions queue causes it to be skipped because backburner
+      // doesn't re-visit earlier queues. Use scheduleOnce('render', ...) to
+      // ensure it runs after routerTransitions in the same runloop iteration.
+      getRouteOutletHooks()?.renderRoute(this);
+      scheduleOnce('render', this._router, '_setOutlets');
+    } else once(this._router, '_setOutlets');
 
     // Setup can cause changes to QPs which need to be propogated immediately in
     // some situations. Eventually, we should work on making these async somehow.
@@ -1560,8 +1581,13 @@ class Route<Model = unknown> extends RouteBase {
     @method teardownViews
   */
   teardownViews() {
+    if (__GXT_MODE__) {
+      getRouteOutletHooks()?.teardownRoute(this);
+    }
     if (this._router) {
-      once(this._router, '_setOutlets');
+      if (__GXT_MODE__) {
+        scheduleOnce('render', this._router, '_setOutlets');
+      } else once(this._router, '_setOutlets');
     }
   }
 
