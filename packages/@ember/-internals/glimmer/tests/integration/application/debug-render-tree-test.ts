@@ -1,17 +1,7 @@
-import {
-  ApplicationTestCase,
-  ModuleBasedTestResolver,
-  moduleFor,
-  expectClassicComponentDeprecation,
-  testUnless,
-} from 'internal-test-helpers';
+import { ApplicationTestCase, ModuleBasedTestResolver, moduleFor } from 'internal-test-helpers';
 
 import { ENV } from '@ember/-internals/environment';
-import {
-  Component as EmberComponent,
-  renderComponent,
-  setComponentManager,
-} from '@ember/-internals/glimmer';
+import { renderComponent, setComponentManager } from '@ember/-internals/glimmer';
 import Component from '@glimmer/component';
 import type { InternalOwner } from '@ember/-internals/owner';
 import Route from '@ember/routing/route';
@@ -26,7 +16,6 @@ import type { SimpleElement, SimpleNode } from '@simple-dom/interface';
 import { precompileTemplate } from '@ember/template-compilation';
 import { runTask } from 'internal-test-helpers/lib/run';
 import templateOnly from '@ember/component/template-only';
-import { DEPRECATIONS } from '@ember/-internals/deprecations';
 import { trackedObject } from '@ember/reactive/collections';
 
 interface CapturedBounds {
@@ -1182,78 +1171,6 @@ if (ENV._DEBUG_RENDER_TREE) {
             args: { positional: [], named: { name: 'first' } },
             instance: (instance: Component<{ Args: { name: string } }>) =>
               instance.args.name === 'first',
-            bounds: this.nodeBounds(this.element!.firstChild),
-            children: [],
-          },
-        ]);
-      }
-
-      async [`${testUnless(DEPRECATIONS.DEPRECATE_EMBER_COMPONENT.isRemoved)} @test classic components`]() {
-        let state = trackedObject({ showSecond: false });
-
-        this.useApplicationModel(state);
-
-        expectClassicComponentDeprecation();
-
-        this.add(
-          'template:application',
-          precompileTemplate(
-            '<HelloWorld @name="first" />{{#if @model.showSecond}}<HelloWorld @name="second" />{{/if}}',
-            { moduleName: 'my-app/templates/application.hbs' }
-          )
-        );
-
-        this.add(
-          'component:hello-world',
-          setComponentTemplate(precompileTemplate('Hello World'), class extends EmberComponent {})
-        );
-
-        await this.visit('/');
-
-        this.assertRenderTree([
-          {
-            type: 'component',
-            name: 'hello-world',
-            args: { positional: [], named: { name: 'first' } },
-            instance: (instance: Record<string, string>) => instance['name'] === 'first',
-            bounds: this.nodeBounds(this.element!.firstChild),
-            children: [],
-          },
-        ]);
-
-        runTask(() => {
-          state.showSecond = true;
-        });
-
-        this.assertRenderTree([
-          {
-            type: 'component',
-            name: 'hello-world',
-            args: { positional: [], named: { name: 'first' } },
-            instance: (instance: Record<string, string>) => instance['name'] === 'first',
-            bounds: this.nodeBounds(this.element!.firstChild),
-            children: [],
-          },
-          {
-            type: 'component',
-            name: 'hello-world',
-            args: { positional: [], named: { name: 'second' } },
-            instance: (instance: Record<string, string>) => instance['name'] === 'second',
-            bounds: this.nodeBounds(this.element!.lastChild),
-            children: [],
-          },
-        ]);
-
-        runTask(() => {
-          state.showSecond = false;
-        });
-
-        this.assertRenderTree([
-          {
-            type: 'component',
-            name: 'hello-world',
-            args: { positional: [], named: { name: 'first' } },
-            instance: (instance: Record<string, string>) => instance['name'] === 'first',
             bounds: this.nodeBounds(this.element!.firstChild),
             children: [],
           },
