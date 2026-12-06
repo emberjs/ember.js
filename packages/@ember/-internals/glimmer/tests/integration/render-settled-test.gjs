@@ -9,6 +9,18 @@ class State {
   @tracked foo = 'bar';
 }
 
+class Failing {
+  @tracked fail = false;
+}
+
+function failWhen(fail) {
+  if (fail) {
+    throw new Error('render failed');
+  }
+
+  return 'rendered';
+}
+
 module('renderSettled', function (hooks) {
   setupRenderingTest(hooks);
 
@@ -26,6 +38,26 @@ module('renderSettled', function (hooks) {
     await renderSettled();
 
     assert.ok(true, 'resolved even without runloops');
+  });
+
+  test('rejects when an update throws, and keeps settling after it', async function (assert) {
+    let state = new Failing();
+
+    await render(<template>{{failWhen state.fail}}</template>);
+
+    assert.dom().hasText('rendered');
+
+    state.fail = true;
+
+    await assert.rejects(renderSettled(), /render failed/);
+
+    /**
+     * A tick that threw must not block the next one.
+     * If it did, this promise never resolves.
+     */
+    await renderSettled();
+
+    assert.ok(true, 'renderSettled resolves after the failed update');
   });
 
   test('does not create extraneous promises', async function (assert) {

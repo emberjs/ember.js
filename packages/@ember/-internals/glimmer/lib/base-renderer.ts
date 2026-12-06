@@ -37,6 +37,8 @@ import {
 } from './environment';
 import ResolverImpl from './resolver';
 import schedulerStrategy from '@ember/scheduler/strategy';
+import { getOnerror } from '@ember/-internals/error-handling';
+import { _setScheduledErrorHandler } from '@ember/-internals/utils/lib/microtask-scheduling';
 import { renderers } from './renderers';
 import { EvaluationContextImpl } from '@glimmer/opcode-compiler/lib/program-context';
 
@@ -459,9 +461,25 @@ export class RendererState {
     // snapshot rather than arming machinery, and clears before the
     // destroy drain, whose destructors may dirty state that genuinely
     // belongs to the next tick.
-    this.revalidate();
+    let failure: { error: unknown } | null = null;
 
+    try {
+      this.revalidate();
+    } catch (error) {
+      failure = { error };
+    }
+
+    /**
+     * Clear the flag also after an error.
+     *
+     * If it stays set, `scheduleRevalidate` returns early forever,
+     * and no later change renders.
+     */
     this.#flushScheduled = false;
+
+    if (failure !== null) {
+      _reportRenderError(failure.error);
+    }
 
     this.#microtaskWindow = true;
     queueMicrotask(this.#closeMicrotaskWindow);
@@ -769,9 +787,57 @@ schedulerStrategy._setTickRequester(() => {
 interface RenderSettledDeferred {
   promise: Promise<void>;
   resolve: () => void;
+  reject: (error: unknown) => void;
 }
 
 let renderSettledDeferred: RenderSettledDeferred | null = null;
+
+/**
+ * A render error that no `renderSettled()` call has received yet.
+ */
+let unclaimedRenderError: { error: unknown } | null = null;
+
+/**
+ * Reports an error of render work that has no caller to throw to:
+ * a scheduled tick, or the outlet render of a transition.
+ *
+ * The run loop threw such an error out of the `run` call
+ * that scheduled the work.
+ * With microtasks, nothing waits on that call.
+ *
+ * 1. A pending `renderSettled()` promise rejects with the error.
+ * 2. Else the next `renderSettled()` call rejects with it.
+ *    `visit()` makes that call after its transition resolves.
+ * 3. If no call takes it before the next task,
+ *    `Ember.onerror` gets it, or it is thrown as an uncaught error.
+ */
+export function _reportRenderError(error: unknown): void {
+  if (renderSettledDeferred !== null) {
+    let { reject } = renderSettledDeferred;
+    renderSettledDeferred = null;
+    reject(error);
+    return;
+  }
+
+  let report = { error };
+  unclaimedRenderError = report;
+
+  setTimeout(() => {
+    if (unclaimedRenderError !== report) return;
+
+    unclaimedRenderError = null;
+
+    let onerror = getOnerror();
+
+    if (onerror) {
+      onerror(error);
+    } else {
+      throw error;
+    }
+  });
+}
+
+_setScheduledErrorHandler(_reportRenderError);
 /*
   Returns a promise which will resolve when rendering has settled. Settled in
   this context is defined as when all of the tags in use are "current" (e.g.
@@ -783,10 +849,20 @@ let renderSettledDeferred: RenderSettledDeferred | null = null;
   @returns {Promise<void>} a promise which fulfills when rendering has settled
 */
 export function renderSettled() {
+  if (unclaimedRenderError !== null) {
+    let { error } = unclaimedRenderError;
+    unclaimedRenderError = null;
+    return Promise.reject(error);
+  }
+
   if (renderSettledDeferred === null) {
     let resolve!: () => void;
-    let promise = new Promise<void>((r) => (resolve = r));
-    renderSettledDeferred = { promise, resolve };
+    let reject!: (error: unknown) => void;
+    let promise = new Promise<void>((res, rej) => {
+      resolve = res;
+      reject = rej;
+    });
+    renderSettledDeferred = { promise, resolve, reject };
     // Resolution belongs to the end of a scheduler flush -- classic
     // resolved at the end of the next runloop flush, whose render queue
     // had already run. Request a tick (a no-op revalidation when

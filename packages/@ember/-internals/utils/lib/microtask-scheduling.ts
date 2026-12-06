@@ -9,6 +9,21 @@
 const SCHEDULED_METHODS = new WeakMap<object, Set<PropertyKey>>();
 
 /**
+ * Receives an error of scheduled work.
+ *
+ * A microtask has no caller to throw to,
+ * so the renderer sets a handler that gives the error
+ * to the code that waits for the render.
+ */
+let scheduledErrorHandler = (error: unknown): void => {
+  throw error;
+};
+
+export function _setScheduledErrorHandler(handler: (error: unknown) => void): void {
+  scheduledErrorHandler = handler;
+}
+
+/**
  * `once(target, method)` replacement: coalesces repeat requests for the
  * same (target, method) until the scheduled microtask runs.
  */
@@ -26,7 +41,12 @@ export function scheduleMethodOnce(target: object, method: PropertyKey): void {
 
   queueMicrotask(() => {
     methods.delete(method);
-    (target as Record<PropertyKey, () => void>)[method]!();
+
+    try {
+      (target as Record<PropertyKey, () => void>)[method]!();
+    } catch (error) {
+      scheduledErrorHandler(error);
+    }
   });
 }
 
@@ -41,8 +61,12 @@ export function scheduleCancelableMicrotask(fn: () => void): CancelableMicrotask
   const token: CancelableMicrotask = { cancelled: false };
 
   queueMicrotask(() => {
-    if (!token.cancelled) {
+    if (token.cancelled) return;
+
+    try {
       fn();
+    } catch (error) {
+      scheduledErrorHandler(error);
     }
   });
 
