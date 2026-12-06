@@ -229,7 +229,34 @@ export class RendererState {
     this.builder = data.builder;
 
     associateDestroyableChild(renderer, this);
-    registerDestructor(this, () => this.clearAllRoots());
+    registerDestructor(this, () => {
+      this.clearAllRoots();
+      this.#stopTicks();
+    });
+  }
+
+  /**
+   * Cancels a pending tick and closes the message channel.
+   *
+   * An open port with an `onmessage` handler is never garbage.
+   * Its handler holds this state, so without the close
+   * every destroyed renderer stays in memory.
+   */
+  #stopTicks(): void {
+    this.#flushScheduled = false;
+
+    if (this.#rafHandle !== null) {
+      cancelAnimationFrame(this.#rafHandle);
+      this.#rafHandle = null;
+    }
+
+    if (this.#channel !== null) {
+      this.#channel.port1.onmessage = null;
+      this.#channel.port1.close();
+      this.#channel.port2.close();
+      this.#channel = null;
+      this.#channelArmed = false;
+    }
   }
 
   get debug() {
