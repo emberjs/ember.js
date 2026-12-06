@@ -8,7 +8,7 @@ import {
   arrayContentWillChange,
   arrayContentDidChange,
 } from '@ember/-internals/metal';
-import EmberObject, { get } from '@ember/object';
+import EmberObject from '@ember/object';
 import { moduleFor, ignoreDeprecation } from 'internal-test-helpers';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
@@ -168,7 +168,7 @@ class ArrayProxyHelpers extends AbstractArrayHelper {
   }
 
   mutate(obj) {
-    obj.pushObject(get(obj, 'length') + 1);
+    obj.pushObject(obj.length + 1);
   }
 
   toArray(obj) {
