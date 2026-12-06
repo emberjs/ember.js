@@ -529,7 +529,7 @@ uppercaseReference.tag.value();     // => 2
 
 Since we can now assume that validation tickets are revision numbers, we can
 combine them much more efficiently by just returning the largest validation
-ticket. Here is the updated implementation of of `ConcatReference` (and
+ticket. Here is the updated implementation of `ConcatReference` (and
 `CompositeTag`):
 
 ```typescript
