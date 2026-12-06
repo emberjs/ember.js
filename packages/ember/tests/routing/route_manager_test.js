@@ -1078,3 +1078,59 @@ moduleFor(
     }
   }
 );
+
+moduleFor(
+  'Route manager - non-classic route in an engine',
+  class extends ApplicationTestCase {
+    constructor() {
+      super(...arguments);
+
+      let Post = setComponentTemplate(precompileTemplate('post'), templateOnly());
+      let test = this;
+
+      this.manage = (definition) =>
+        setRouteManager(() => new PlainRouteManager({ post: Post }), definition);
+      this.postRoute = this.manage(class PlainRoute {});
+
+      this.add('template:application', precompileTemplate('app:{{outlet}}'));
+      this.add(
+        'engine:blog',
+        class extends Engine {
+          Resolver = ModuleBasedTestResolver;
+
+          init() {
+            super.init(...arguments);
+            this.register('template:application', precompileTemplate('blog:{{outlet}}'));
+            this.register('route:post', test.postRoute);
+          }
+        }
+      );
+      this.add('route-map:blog', function () {
+        this.route('post', { path: '/post/:post_id' });
+      });
+
+      this.router.map(function () {
+        this.mount('blog');
+      });
+    }
+
+    async ['@test a route without serialize renders and generates URLs'](assert) {
+      await this.visit('/blog/post/1');
+      assert.strictEqual(this.element.textContent, 'app:blog:post', 'the engine route rendered');
+
+      let router = this.applicationInstance.lookup('service:router');
+      assert.strictEqual(
+        router.urlFor('blog.post', { id: 2 }),
+        '/blog/post/2',
+        "the engine's serializer built the URL"
+      );
+    }
+
+    async ['@test a route definition without a prototype renders'](assert) {
+      this.postRoute = this.manage({});
+
+      await this.visit('/blog/post/1');
+      assert.strictEqual(this.element.textContent, 'app:blog:post', 'the engine route rendered');
+    }
+  }
+);

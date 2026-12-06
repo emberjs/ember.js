@@ -435,7 +435,15 @@ class EmberRouter extends EmberObject {
       assert('BUG: Missing factory for route', factoryManager);
       const RouteClass = factoryManager.class as object;
 
-      if (routeOwner !== mainOwner && !hasDefaultSerialize((RouteClass as any).prototype)) {
+      // Engine routes serialize with the engine's `serializeMethod`, so a route's
+      // own `serialize` would be ignored. A route from another manager may not
+      // have one at all.
+      const prototype = (RouteClass as any).prototype;
+      if (
+        routeOwner !== mainOwner &&
+        prototype?.serialize !== undefined &&
+        !hasDefaultSerialize(prototype)
+      ) {
         throw new Error('Defining a custom serialize method on an Engine route is not supported.');
       }
 
