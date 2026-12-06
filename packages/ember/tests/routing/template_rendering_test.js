@@ -2,7 +2,7 @@
 import Route from '@ember/routing/route';
 import Controller from '@ember/controller';
 import { tracked } from '@glimmer/tracking';
-import EmberObject from '@ember/object';
+import EmberObject from '@ember/object/lib/ember-object';
 import {
   moduleFor,
   ApplicationTestCase,
