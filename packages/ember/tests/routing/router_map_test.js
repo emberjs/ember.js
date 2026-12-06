@@ -12,7 +12,7 @@ moduleFor(
         this.route('hello');
       });
 
-      assert.ok(Router.detect(ret));
+      assert.ok(ret.prototype instanceof Router);
     }
 
     async ['@test Router.map can be called multiple times'](assert) {

@@ -17,7 +17,6 @@ import {
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 import { run } from '@ember/runloop';
 import { destroy } from '@ember/destroyable';
-import { addObserver } from '@ember/-internals/metal';
 import { service } from '@ember/service';
 import Engine from '@ember/engine';
 import { InternalTransition as Transition } from 'router_js';
@@ -347,9 +346,7 @@ moduleFor(
       });
     }
 
-    ['@test navigating away triggers a url property change'](assert) {
-      assert.expect(3);
-
+    ['@test navigating away changes the url'](assert) {
       this.router.map(function () {
         this.route('root', { path: '/' });
         this.route('foo', { path: '/foo' });
@@ -358,11 +355,16 @@ moduleFor(
 
       return this.visit('/').then(() => {
         let router = this.applicationInstance.lookup('router:main');
+        let url = createCache(() => assert.step(router.url));
 
-        addObserver(router, 'url', function () {
-          assert.ok(true, 'url change event was fired');
-        });
-        ['foo', 'bar', '/foo'].forEach((destination) => run(router, 'transitionTo', destination));
+        getValue(url);
+
+        for (let destination of ['foo', 'bar', '/foo']) {
+          run(router, 'transitionTo', destination);
+          getValue(url);
+        }
+
+        assert.verifySteps(['/', '/foo', '/bar', '/foo']);
       });
     }
 
@@ -1650,7 +1652,7 @@ moduleFor(
           let route = engineInstance.lookup('route:index');
           let router = this.applicationInstance.lookup('router:main');
 
-          run(router, 'destroy');
+          run(() => destroy(router));
           assert.equal(router._updatableRootOutletState, null, 'the root outlet state was cleared');
 
           run(() => destroy(route));
