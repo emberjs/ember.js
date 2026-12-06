@@ -1,6 +1,6 @@
 import { RenderingTestCase, moduleFor, runTask } from 'internal-test-helpers';
 
-import { set } from '@ember/object';
+import { trackedObject } from '@ember/reactive/collections';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
 
@@ -19,16 +19,16 @@ moduleFor(
       );
 
       this.render('{{#yield-comp}}[In Block:] {{this.object.title}}{{/yield-comp}}', {
-        object: { title: 'Seattle' },
+        object: trackedObject({ title: 'Seattle' }),
       });
       this.assertText('[In layout:] [In Block:] Seattle');
 
       this.assertStableRerender();
 
-      runTask(() => set(this.context, 'object.title', 'Vancouver'));
+      runTask(() => (this.context.object.title = 'Vancouver'));
       this.assertText('[In layout:] [In Block:] Vancouver');
 
-      runTask(() => set(this.context, 'object', { title: 'Seattle' }));
+      runTask(() => (this.context.object = { title: 'Seattle' }));
       this.assertText('[In layout:] [In Block:] Seattle');
     }
 
@@ -43,17 +43,17 @@ moduleFor(
       );
 
       this.render('<YieldComp><:block>[In block:] {{this.object.title}}</:block></YieldComp>', {
-        object: { title: 'Seattle' },
+        object: trackedObject({ title: 'Seattle' }),
       });
 
       this.assertText('[In layout:] [In block:] Seattle');
 
       this.assertStableRerender();
 
-      runTask(() => set(this.context, 'object.title', 'Vancouver'));
+      runTask(() => (this.context.object.title = 'Vancouver'));
       this.assertText('[In layout:] [In block:] Vancouver');
 
-      runTask(() => set(this.context, 'object', { title: 'Seattle' }));
+      runTask(() => (this.context.object = { title: 'Seattle' }));
       this.assertText('[In layout:] [In block:] Seattle');
     }
 
@@ -100,16 +100,16 @@ moduleFor(
       );
 
       this.render('{{inner-comp object=this.object}}', {
-        object: { title: 'Seattle' },
+        object: trackedObject({ title: 'Seattle' }),
       });
       this.assertText('[In layout:] [In Block:] Seattle');
 
       this.assertStableRerender();
 
-      runTask(() => set(this.context, 'object.title', 'Vancouver'));
+      runTask(() => (this.context.object.title = 'Vancouver'));
       this.assertText('[In layout:] [In Block:] Vancouver');
 
-      runTask(() => set(this.context, 'object', { title: 'Seattle' }));
+      runTask(() => (this.context.object = { title: 'Seattle' }));
       this.assertText('[In layout:] [In Block:] Seattle');
     }
 
@@ -131,10 +131,10 @@ moduleFor(
 
       this.assertStableRerender();
 
-      runTask(() => set(this.context, 'list', [4, 5]));
+      runTask(() => (this.context.list = [4, 5]));
       this.assertText('HelloHello');
 
-      runTask(() => set(this.context, 'list', list));
+      runTask(() => (this.context.list = list));
       this.assertText('HelloHelloHello');
     }
 
@@ -154,10 +154,10 @@ moduleFor(
 
       this.assertStableRerender();
 
-      runTask(() => set(this.context, 'boolean', false));
+      runTask(() => (this.context.boolean = false));
       this.assertText('');
 
-      runTask(() => set(this.context, 'boolean', true));
+      runTask(() => (this.context.boolean = true));
       this.assertText('Hello');
     }
 
@@ -175,10 +175,10 @@ moduleFor(
 
       this.assertStableRerender();
 
-      runTask(() => set(this.context, 'text', 'portland'));
+      runTask(() => (this.context.text = 'portland'));
       this.assertText('portland');
 
-      runTask(() => set(this.context, 'text', 'ohai'));
+      runTask(() => (this.context.text = 'ohai'));
       this.assertText('ohai');
     }
 
@@ -205,10 +205,10 @@ moduleFor(
 
       this.assertStableRerender();
 
-      runTask(() => set(this.context, 'text', 'portland'));
+      runTask(() => (this.context.text = 'portland'));
       this.assertText('portland');
 
-      runTask(() => set(this.context, 'text', 'ohai'));
+      runTask(() => (this.context.text = 'ohai'));
       this.assertText('ohai');
     }
 
@@ -231,10 +231,10 @@ moduleFor(
 
       this.assertStableRerender();
 
-      runTask(() => set(this.context, 'title', 'Mr. Chag'));
+      runTask(() => (this.context.title = 'Mr. Chag'));
       this.assertText('Hello: Mr. Chag');
 
-      runTask(() => set(this.context, 'title', 'Mr. Selden'));
+      runTask(() => (this.context.title = 'Mr. Selden'));
       this.assertText('Hello: Mr. Selden');
     }
 
@@ -258,10 +258,10 @@ moduleFor(
 
       this.assertStableRerender();
 
-      runTask(() => set(this.context, 'boundText', 'Otherworld'));
+      runTask(() => (this.context.boundText = 'Otherworld'));
       this.assertText('InnerOtherworld');
 
-      runTask(() => set(this.context, 'boundText', 'Original'));
+      runTask(() => (this.context.boundText = 'Original'));
       this.assertText('InnerOriginal');
     }
 
@@ -285,10 +285,10 @@ moduleFor(
 
       this.assertStableRerender();
 
-      runTask(() => set(this.context, 'boundText', 'Otherworld'));
+      runTask(() => (this.context.boundText = 'Otherworld'));
       this.assertText('InnerOtherworld');
 
-      runTask(() => set(this.context, 'boundText', 'Outer'));
+      runTask(() => (this.context.boundText = 'Outer'));
       this.assertText('InnerOuter');
     }
 
@@ -312,10 +312,10 @@ moduleFor(
 
       this.assertStableRerender();
 
-      runTask(() => set(this.context, 'item', 'Otherworld'));
+      runTask(() => (this.context.item = 'Otherworld'));
       this.assertText('InnerOtherworld');
 
-      runTask(() => set(this.context, 'item', 'Outer'));
+      runTask(() => (this.context.item = 'Outer'));
       this.assertText('InnerOuter');
     }
 
@@ -336,10 +336,10 @@ moduleFor(
 
       this.assertStableRerender();
 
-      runTask(() => set(this.context, 'boundText', 'Update'));
+      runTask(() => (this.context.boundText = 'Update'));
       this.assertText('UpdateUpdate');
 
-      runTask(() => set(this.context, 'boundText', 'Outer'));
+      runTask(() => (this.context.boundText = 'Outer'));
       this.assertText('OuterOuter');
     }
 
@@ -363,10 +363,10 @@ moduleFor(
 
       this.assertStableRerender();
 
-      runTask(() => set(this.context, 'boundText', 'update'));
+      runTask(() => (this.context.boundText = 'update'));
       this.assertText('Hello update');
 
-      runTask(() => set(this.context, 'boundText', 'world'));
+      runTask(() => (this.context.boundText = 'world'));
       this.assertText('Hello world');
     }
   }

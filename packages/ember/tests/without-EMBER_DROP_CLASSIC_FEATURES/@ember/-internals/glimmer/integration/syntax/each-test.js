@@ -23,8 +23,8 @@ import {
   TogglingSyntaxConditionalsTest,
   TruthyGenerator,
   FalsyGenerator,
-  ArrayTestCases,
 } from '../../../../../../../../@ember/-internals/glimmer/tests/utils/shared-conditional-tests';
+import { ArrayTestCases } from '../../utils/shared-conditional-tests';
 
 if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   class ArrayDelegate {

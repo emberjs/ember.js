@@ -2,7 +2,6 @@ import { DEBUG } from '@glimmer/env';
 import { helperCapabilities, setHelperManager, setModifierManager } from '@glimmer/manager';
 import { RenderingTestCase, moduleFor, runTask } from 'internal-test-helpers';
 import { tracked } from '@ember/-internals/metal';
-import { set } from '@ember/object';
 import { setOwner } from '@ember/-internals/owner';
 import Service, { service } from '@ember/service';
 import { registerDestructor } from '@glimmer/destroyable';
@@ -99,7 +98,7 @@ moduleFor(
       assert.equal(count, 1, 'rendered once');
       this.assertText('123');
 
-      runTask(() => set(this.context, 'foo', 456));
+      runTask(() => (this.context.foo = 456));
 
       assert.equal(count, 2, 'rendered twice');
       this.assertText('456');
@@ -130,7 +129,7 @@ moduleFor(
       assert.equal(count, 1, 'rendered once');
       this.assertText('123');
 
-      runTask(() => set(this.context, 'foo', 456));
+      runTask(() => (this.context.foo = 456));
 
       assert.equal(count, 2, 'rendered twice');
       this.assertText('456');

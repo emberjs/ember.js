@@ -1,5 +1,4 @@
 import { run } from '@ember/runloop';
-import { get } from '@ember/object';
 import HashLocation from '@ember/routing/hash-location';
 import { moduleFor, AbstractTestCase } from 'internal-test-helpers';
 
@@ -113,8 +112,8 @@ moduleFor(
 
       location.setURL('/bar');
 
-      assert.equal(get(location, 'location.hash'), '/bar');
-      assert.equal(get(location, 'lastSetURL'), '/bar');
+      assert.equal(location.location.hash, '/bar');
+      assert.equal(location.lastSetURL, '/bar');
     }
 
     ['@test HashLocation.replaceURL() correctly replaces to the path with a page reload'](assert) {
@@ -133,7 +132,7 @@ moduleFor(
 
       location.replaceURL('/foo');
 
-      assert.equal(get(location, 'lastSetURL'), '/foo');
+      assert.equal(location.lastSetURL, '/foo');
     }
 
     ['@test HashLocation.onUpdateURL callback executes as expected'](assert) {

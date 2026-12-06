@@ -8,7 +8,7 @@ import {
 import Router from '@ember/routing/router';
 import Route from '@ember/routing/route';
 import Controller from '@ember/controller';
-import { set } from '@ember/object';
+import { tracked } from '@glimmer/tracking';
 import { precompileTemplate } from '@ember/template-compilation';
 import { DEBUG } from '@glimmer/env';
 
@@ -67,7 +67,7 @@ moduleFor(
             controller = this;
           }
 
-          title = 'foo';
+          @tracked title = 'foo';
         }
       );
 
@@ -75,7 +75,7 @@ moduleFor(
 
       this.assertText('foo');
 
-      runTask(() => set(controller, 'title', 'bar'));
+      runTask(() => (controller.title = 'bar'));
 
       this.assertText('bar');
     }
@@ -96,7 +96,7 @@ moduleFor(
             controller = this;
           }
 
-          routeName = 'index';
+          @tracked routeName = 'index';
         }
       );
 
@@ -108,7 +108,7 @@ moduleFor(
 
       assert.equal(this.firstChild.classList.contains('active'), false);
 
-      runTask(() => set(controller, 'routeName', 'bar'));
+      runTask(() => (controller.routeName = 'bar'));
 
       assert.equal(this.firstChild.classList.contains('active'), true);
     }

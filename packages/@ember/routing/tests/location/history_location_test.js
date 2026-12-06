@@ -1,5 +1,4 @@
 import { run } from '@ember/runloop';
-import { set } from '@ember/object';
 import HistoryLocation from '@ember/routing/history-location';
 import { moduleFor, AbstractTestCase } from 'internal-test-helpers';
 
@@ -125,8 +124,8 @@ moduleFor(
         init() {
           super.init(...arguments);
 
-          set(this, 'location', mockBrowserLocation('/base/foo/bar'));
-          set(this, 'baseURL', '/base/');
+          this.location = mockBrowserLocation('/base/foo/bar');
+          this.baseURL = '/base/';
         }
 
         initState() {
@@ -147,8 +146,8 @@ moduleFor(
         init() {
           super.init(...arguments);
 
-          set(this, 'location', mockBrowserLocation('/base/foo/bar'));
-          set(this, 'baseURL', '/base/');
+          this.location = mockBrowserLocation('/base/foo/bar');
+          this.baseURL = '/base/';
         }
       };
 
@@ -189,9 +188,9 @@ moduleFor(
         init() {
           super.init(...arguments);
 
-          set(this, 'location', mockBrowserLocation('/base/foo/bar'));
-          set(this, 'rootURL', '/app/');
-          set(this, 'baseURL', '/base/');
+          this.location = mockBrowserLocation('/base/foo/bar');
+          this.rootURL = '/app/';
+          this.baseURL = '/base/';
         }
       };
 
@@ -207,8 +206,8 @@ moduleFor(
         init() {
           super.init(...arguments);
 
-          set(this, 'location', mockBrowserLocation('/foo/bar/baz'));
-          set(this, 'rootURL', '/bar/');
+          this.location = mockBrowserLocation('/foo/bar/baz');
+          this.rootURL = '/bar/';
         }
       };
 
@@ -223,8 +222,8 @@ moduleFor(
       HistoryTestLocation = class extends HistoryTestLocation {
         init() {
           super.init(...arguments);
-          set(this, 'location', mockBrowserLocation('/bars/baz'));
-          set(this, 'rootURL', '/bar/');
+          this.location = mockBrowserLocation('/bars/baz');
+          this.rootURL = '/bar/';
         }
       };
 
@@ -240,8 +239,8 @@ moduleFor(
         init() {
           super.init(...arguments);
 
-          set(this, 'location', mockBrowserLocation('/foo/bar/baz'));
-          set(this, 'baseURL', '/bar/');
+          this.location = mockBrowserLocation('/foo/bar/baz');
+          this.baseURL = '/bar/';
         }
       };
 
@@ -256,8 +255,8 @@ moduleFor(
       HistoryTestLocation = class extends HistoryTestLocation {
         init() {
           super.init(...arguments);
-          set(this, 'location', mockBrowserLocation('/bars/baz'));
-          set(this, 'baseURL', '/bar/');
+          this.location = mockBrowserLocation('/bars/baz');
+          this.baseURL = '/bar/';
         }
       };
 
@@ -270,7 +269,7 @@ moduleFor(
       HistoryTestLocation = class extends HistoryTestLocation {
         init() {
           super.init(...arguments);
-          set(this, 'location', mockBrowserLocation('/foo/bar?time=morphin'));
+          this.location = mockBrowserLocation('/foo/bar?time=morphin');
         }
       };
 
@@ -283,7 +282,7 @@ moduleFor(
       HistoryTestLocation = class extends HistoryTestLocation {
         init() {
           super.init(...arguments);
-          set(this, 'location', mockBrowserLocation('/foo/bar#pink-power-ranger'));
+          this.location = mockBrowserLocation('/foo/bar#pink-power-ranger');
         }
       };
 
@@ -296,7 +295,7 @@ moduleFor(
       HistoryTestLocation = class extends HistoryTestLocation {
         init() {
           super.init(...arguments);
-          set(this, 'location', mockBrowserLocation('/foo/bar?time=morphin#pink-power-ranger'));
+          this.location = mockBrowserLocation('/foo/bar?time=morphin#pink-power-ranger');
         }
       };
 
@@ -311,7 +310,7 @@ moduleFor(
           super.init(...arguments);
           let location = mockBrowserLocation('//admin//profile//');
           location.pathname = '//admin//profile//'; // mockBrowserLocation does not allow for `//`, so force it
-          set(this, 'location', location);
+          this.location = location;
         }
       };
 
@@ -326,9 +325,9 @@ moduleFor(
       HistoryTestLocation = class extends HistoryTestLocation {
         init() {
           super.init(...arguments);
-          set(this, 'location', mockBrowserLocation('/axc/secret'));
-          set(this, 'rootURL', '/a.c/');
-          set(this, 'baseURL', '/a.c/');
+          this.location = mockBrowserLocation('/axc/secret');
+          this.rootURL = '/a.c/';
+          this.baseURL = '/a.c/';
         }
       };
 
@@ -348,7 +347,7 @@ moduleFor(
       HistoryTestLocation = class extends HistoryTestLocation {
         init() {
           super.init(...arguments);
-          set(this, 'location', mockBrowserLocation('/route/path'));
+          this.location = mockBrowserLocation('/route/path');
         }
       };
 

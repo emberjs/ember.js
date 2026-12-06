@@ -9,7 +9,7 @@ import {
 } from 'internal-test-helpers';
 import { Helper } from '@ember/-internals/glimmer';
 import Component from '@glimmer/component';
-import { set } from '@ember/object';
+import { trackedObject } from '@ember/reactive/collections';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
 import { registerDestructor } from '@ember/destroyable';
@@ -157,7 +157,7 @@ moduleFor(
 
       assert.verifySteps(['compute']);
 
-      runTask(() => set(this.context, 'show', false));
+      runTask(() => (this.context.show = false));
 
       assert.verifySteps(['destructor']);
     }
@@ -274,7 +274,7 @@ moduleFor(
       });
 
       this.render('{{hello-world this.model.name}}', {
-        model: { name: 'bob' },
+        model: trackedObject({ name: 'bob' }),
       });
 
       this.assertText('bob-value');
@@ -287,13 +287,13 @@ moduleFor(
 
       assert.strictEqual(computeCount, 1, 'compute is called exactly 1 time');
 
-      runTask(() => set(this.context, 'model.name', 'sal'));
+      runTask(() => (this.context.model.name = 'sal'));
 
       this.assertText('sal-value');
 
       assert.strictEqual(computeCount, 2, 'compute is called exactly 2 times');
 
-      runTask(() => set(this.context, 'model', { name: 'bob' }));
+      runTask(() => (this.context.model = { name: 'bob' }));
 
       this.assertText('bob-value');
 
@@ -320,7 +320,7 @@ moduleFor(
       );
 
       this.render('{{hello-world this.model.name}}', {
-        model: { name: 'bob' },
+        model: trackedObject({ name: 'bob' }),
       });
 
       this.assertText('bob-value');
@@ -333,13 +333,13 @@ moduleFor(
 
       assert.strictEqual(computeCount, 1, 'compute is called exactly 1 time');
 
-      runTask(() => set(this.context, 'model.name', 'sal'));
+      runTask(() => (this.context.model.name = 'sal'));
 
       this.assertText('sal-value');
 
       assert.strictEqual(computeCount, 2, 'compute is called exactly 2 times');
 
-      runTask(() => set(this.context, 'model', { name: 'bob' }));
+      runTask(() => (this.context.model = { name: 'bob' }));
 
       this.assertText('bob-value');
 
@@ -353,10 +353,10 @@ moduleFor(
       });
 
       this.render('{{hello-world this.model.name "rich" first=this.model.age last="sam"}}', {
-        model: {
+        model: trackedObject({
           name: 'bob',
           age: 42,
-        },
+        }),
       });
 
       this.assertText('params: ["bob","rich"], hash: {"first":42,"last":"sam"}');
@@ -365,15 +365,15 @@ moduleFor(
 
       this.assertText('params: ["bob","rich"], hash: {"first":42,"last":"sam"}');
 
-      runTask(() => set(this.context, 'model.name', 'sal'));
+      runTask(() => (this.context.model.name = 'sal'));
 
       this.assertText('params: ["sal","rich"], hash: {"first":42,"last":"sam"}');
 
-      runTask(() => set(this.context, 'model.age', 28));
+      runTask(() => (this.context.model.age = 28));
 
       this.assertText('params: ["sal","rich"], hash: {"first":28,"last":"sam"}');
 
-      runTask(() => set(this.context, 'model', { name: 'bob', age: 42 }));
+      runTask(() => (this.context.model = { name: 'bob', age: 42 }));
 
       this.assertText('params: ["bob","rich"], hash: {"first":42,"last":"sam"}');
     }
@@ -389,10 +389,10 @@ moduleFor(
       );
 
       this.render('{{hello-world this.model.name "rich" first=this.model.age last="sam"}}', {
-        model: {
+        model: trackedObject({
           name: 'bob',
           age: 42,
-        },
+        }),
       });
 
       this.assertText('params: ["bob","rich"], hash: {"first":42,"last":"sam"}');
@@ -401,15 +401,15 @@ moduleFor(
 
       this.assertText('params: ["bob","rich"], hash: {"first":42,"last":"sam"}');
 
-      runTask(() => set(this.context, 'model.name', 'sal'));
+      runTask(() => (this.context.model.name = 'sal'));
 
       this.assertText('params: ["sal","rich"], hash: {"first":42,"last":"sam"}');
 
-      runTask(() => set(this.context, 'model.age', 28));
+      runTask(() => (this.context.model.age = 28));
 
       this.assertText('params: ["sal","rich"], hash: {"first":28,"last":"sam"}');
 
-      runTask(() => set(this.context, 'model', { name: 'bob', age: 42 }));
+      runTask(() => (this.context.model = { name: 'bob', age: 42 }));
 
       this.assertText('params: ["bob","rich"], hash: {"first":42,"last":"sam"}');
     }
@@ -430,7 +430,7 @@ moduleFor(
                    this.model.reason
                    (join-words (join-words "hath overcome but" "half"))
                    (join-words "his" (join-words "foe"))}}`,
-        { model: { reason: 'force' } }
+        { model: trackedObject({ reason: 'force' }) }
       );
 
       this.assertText('Who overcomes by force hath overcome but half his foe');
@@ -439,11 +439,11 @@ moduleFor(
 
       this.assertText('Who overcomes by force hath overcome but half his foe');
 
-      runTask(() => set(this.context, 'model.reason', 'Nickleback'));
+      runTask(() => (this.context.model.reason = 'Nickleback'));
 
       this.assertText('Who overcomes by Nickleback hath overcome but half his foe');
 
-      runTask(() => set(this.context, 'model', { reason: 'force' }));
+      runTask(() => (this.context.model = { reason: 'force' }));
 
       this.assertText('Who overcomes by force hath overcome but half his foe');
     }
