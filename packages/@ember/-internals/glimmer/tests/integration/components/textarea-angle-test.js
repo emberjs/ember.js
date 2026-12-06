@@ -1,6 +1,6 @@
 import { RenderingTestCase, moduleFor, classes, applyMixins, runTask } from 'internal-test-helpers';
 
-import { set } from '@ember/object';
+import { trackedObject } from '@ember/reactive/collections';
 
 class TextAreaRenderingTest extends RenderingTestCase {
   assertTextArea({ attrs, value } = {}) {
@@ -38,10 +38,10 @@ class BoundTextAreaAttributes {
 
         this.assertStableRerender();
 
-        runTask(() => set(this.context, 'value', second));
+        runTask(() => (this.context.value = second));
         this.assertTextArea({ attrs: { [attribute]: second } });
 
-        runTask(() => set(this.context, 'value', first));
+        runTask(() => (this.context.value = first));
         this.assertTextArea({ attrs: { [attribute]: first } });
       },
     };
@@ -94,30 +94,30 @@ moduleFor(
     }
 
     ['@test Should become disabled (HTML attribute) when the context changes'](assert) {
-      this.render('<Textarea disabled={{this.disabled}} />');
+      this.render('<Textarea disabled={{this.disabled}} />', { disabled: undefined });
       assert.ok(this.$('textarea').is(':not(:disabled)'));
 
       this.assertStableRerender();
 
-      runTask(() => set(this.context, 'disabled', true));
+      runTask(() => (this.context.disabled = true));
       assert.ok(this.$('textarea').is(':disabled'));
 
-      runTask(() => set(this.context, 'disabled', false));
+      runTask(() => (this.context.disabled = false));
       assert.ok(this.$('textarea').is(':not(:disabled)'));
     }
 
     ['@test Should bind its contents to the specified @value']() {
       this.render('<Textarea @value={{this.model.val}} />', {
-        model: { val: 'A beautiful day in Seattle' },
+        model: trackedObject({ val: 'A beautiful day in Seattle' }),
       });
       this.assertTextArea({ value: 'A beautiful day in Seattle' });
 
       this.assertStableRerender();
 
-      runTask(() => set(this.context, 'model.val', 'Auckland'));
+      runTask(() => (this.context.model.val = 'Auckland'));
       this.assertTextArea({ value: 'Auckland' });
 
-      runTask(() => set(this.context, 'model', { val: 'A beautiful day in Seattle' }));
+      runTask(() => (this.context.model = { val: 'A beautiful day in Seattle' }));
       this.assertTextArea({ value: 'A beautiful day in Seattle' });
     }
 
@@ -128,11 +128,11 @@ moduleFor(
 
       this.assertStableRerender();
 
-      runTask(() => set(this.context, 'message', 'hello'));
+      runTask(() => (this.context.message = 'hello'));
 
       this.assert.strictEqual(this.firstChild.value, 'hello');
 
-      runTask(() => set(this.context, 'message', ''));
+      runTask(() => (this.context.message = ''));
 
       this.assert.strictEqual(this.firstChild.value, '');
     }
@@ -163,7 +163,7 @@ moduleFor(
       });
       this.assertTextArea({ value: 'Boston' });
 
-      runTask(() => set(this.context, 'model', { val: 'A beautiful day in Seattle' }));
+      runTask(() => (this.context.model = { val: 'A beautiful day in Seattle' }));
       this.assertTextArea({ value: 'A beautiful day in Seattle' });
     }
   }

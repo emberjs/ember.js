@@ -7,7 +7,6 @@ import {
 } from 'internal-test-helpers';
 
 import { DEBUG } from '@glimmer/env';
-import { set } from '@ember/object';
 import { helper } from '@ember/component/helper';
 import { getOwner } from '@ember/-internals/owner';
 import Controller from '@ember/controller';
@@ -132,19 +131,22 @@ moduleFor(
       this.engineRegistrations['template:application'] = precompileTemplate(
         'hi {{this.person.name}} [{{component-with-backtracking-set person=this.person}}]'
       );
+      class Person {
+        @tracked name = 'Alex';
+
+        toString() {
+          return `Person (${this.name})`;
+        }
+      }
+
       this.engineRegistrations['controller:application'] = class extends Controller {
-        person = {
-          name: 'Alex',
-          toString() {
-            return `Person (${this.name})`;
-          },
-        };
+        person = new Person();
       };
 
       let ComponentWithBacktrackingSet = class extends Component {
         constructor(owner, args) {
           super(owner, args);
-          set(this.args.person, 'name', 'Ben');
+          this.args.person.name = 'Ben';
         }
       };
 
@@ -156,7 +158,7 @@ moduleFor(
       this.engineRegistrations['component:component-with-backtracking-set'] =
         ComponentWithBacktrackingSet;
 
-      let expectedBacktrackingMessage = backtrackingMessageFor('name', 'Person \\(Ben\\)', {
+      let expectedBacktrackingMessage = backtrackingMessageFor('name', 'Person \\(Alex\\)', {
         renderTree: [
           '{{outlet}} for application',
           '@Component',

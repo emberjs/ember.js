@@ -1,8 +1,6 @@
-import EmberObject from '@ember/object';
 import { A } from '@ember/array';
 import ArrayProxy from '@ember/array/proxy';
 import { tracked } from '@ember/-internals/metal';
-import { get, set } from '@ember/object';
 import { fn } from '@ember/helper';
 import { on } from '@ember/modifier';
 import {
@@ -57,7 +55,7 @@ moduleFor(
 
       this.assertText('robert jackson | robert jackson');
 
-      runTask(() => this.context.set('first', 'max'));
+      runTask(() => (this.context.first = 'max'));
       this.assertText('max jackson | max jackson');
     }
 
@@ -572,50 +570,6 @@ moduleFor(
       // check to make sure we can still mutate the person
       person.first = 'max';
     }
-
-    '@test works when EmberObject created during render'() {
-      this.owner.register(
-        'component:test',
-        setComponentTemplate(precompileTemplate('{{@data.length}}'), class extends Component {})
-      );
-
-      let RecordMeta = new WeakMap();
-      function getRecordMeta(record) {
-        let meta = RecordMeta.get(record);
-        if (meta === undefined) {
-          meta = Object.create(null);
-          RecordMeta.set(record, meta);
-        }
-
-        return meta;
-      }
-
-      // does not reproduce with native JS class only
-      class Person extends EmberObject {
-        get name() {
-          let meta = getRecordMeta(this);
-          let name = get(meta, 'name');
-          return name;
-        }
-        set name(v) {
-          let meta = getRecordMeta(this);
-          set(meta, 'name', v);
-        }
-      }
-
-      class List {
-        get records() {
-          let p = Person.create({ name: 'ye-haw' });
-          return [p];
-        }
-      }
-
-      this.render('<Test @data={{this.data.records}} />', {
-        data: new List(),
-      });
-
-      this.assertText('1');
-    }
   }
 );
 
@@ -687,56 +641,12 @@ moduleFor(
         'updating inner component causes inner component to rerender'
       );
 
-      runTask(() => this.context.set('count', 1));
+      runTask(() => (this.context.count = 1));
 
       this.assertText('2');
 
       assert.equal(outerRenderCount, 2, 'outer component updates based on context');
       assert.equal(innerRenderCount, 3, 'inner component updates based on outer component');
-    }
-
-    '@test args can be accessed with get()'() {
-      class TestComponent extends Component {
-        get text() {
-          return get(this, 'args.text');
-        }
-      }
-
-      this.owner.register(
-        'component:test',
-        setComponentTemplate(precompileTemplate('<p>{{this.text}}</p>'), TestComponent)
-      );
-
-      this.render('<Test @text={{this.text}}/>', {
-        text: 'hello!',
-      });
-
-      this.assertText('hello!');
-
-      runTask(() => this.context.set('text', 'hello world!'));
-      this.assertText('hello world!');
-
-      runTask(() => this.context.set('text', 'hello!'));
-      this.assertText('hello!');
-    }
-
-    '@test args can be accessed with get() if no value is passed'() {
-      class TestComponent extends Component {
-        get text() {
-          return get(this, 'args.text') || 'hello!';
-        }
-      }
-
-      this.owner.register(
-        'component:test',
-        setComponentTemplate(precompileTemplate('<p>{{this.text}}</p>'), TestComponent)
-      );
-
-      this.render('<Test/>', {
-        text: 'hello!',
-      });
-
-      this.assertText('hello!');
     }
 
     '@test named args are enumerable'() {

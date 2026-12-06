@@ -2,7 +2,7 @@ import { moduleFor, RenderingTestCase, strip, classes, runTask } from 'internal-
 import { setModifierManager, modifierCapabilities, setComponentTemplate } from '@glimmer/manager';
 import EmberObject from '@ember/object';
 
-import { set, setProperties } from '@ember/object';
+import { trackedObject } from '@ember/reactive/collections';
 
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
@@ -150,9 +150,9 @@ moduleFor(
       );
 
       this.render('<FooBar @foo={{this.model.bar}} />', {
-        model: {
+        model: trackedObject({
           bar: 'Hola',
-        },
+        }),
       });
 
       this.assertText('Hola');
@@ -161,11 +161,11 @@ moduleFor(
 
       this.assertText('Hola');
 
-      runTask(() => this.context.set('model.bar', 'Hello'));
+      runTask(() => (this.context.model.bar = 'Hello'));
 
       this.assertText('Hello');
 
-      runTask(() => this.context.set('model', { bar: 'Hola' }));
+      runTask(() => (this.context.model = { bar: 'Hola' }));
 
       this.assertText('Hola');
     }
@@ -191,7 +191,7 @@ moduleFor(
 
       this.assertStableRerender();
 
-      runTask(() => set(this.context, 'customId', 'bar'));
+      runTask(() => (this.context.customId = 'bar'));
 
       this.assertElement(this.firstChild, {
         tagName: 'div',
@@ -199,7 +199,7 @@ moduleFor(
         content: 'hello',
       });
 
-      runTask(() => set(this.context, 'customId', 'bizz'));
+      runTask(() => (this.context.customId = 'bizz'));
 
       this.assertElement(this.firstChild, {
         tagName: 'div',
@@ -215,9 +215,9 @@ moduleFor(
       );
 
       this.render('<FooBar @foo={{this.model.bar}} />', {
-        model: {
+        model: trackedObject({
           bar: 'Hola',
-        },
+        }),
       });
 
       this.assertText('Hola');
@@ -226,11 +226,11 @@ moduleFor(
 
       this.assertText('Hola');
 
-      runTask(() => this.context.set('model.bar', 'Hello'));
+      runTask(() => (this.context.model.bar = 'Hello'));
 
       this.assertText('Hello');
 
-      runTask(() => this.context.set('model', { bar: 'Hola' }));
+      runTask(() => (this.context.model = { bar: 'Hola' }));
 
       this.assertText('Hola');
     }
@@ -288,11 +288,12 @@ moduleFor(
 
       this.assertText('Joel Kang, hello');
 
-      runTask(() =>
-        set(this.context, 'person', {
-          firstName: 'Dora',
-          lastName: 'the Explorer',
-        })
+      runTask(
+        () =>
+          (this.context.person = {
+            firstName: 'Dora',
+            lastName: 'the Explorer',
+          })
       );
 
       this.assertText('Dora the Explorer, hello');
@@ -303,10 +304,10 @@ moduleFor(
 
       runTask(() => {
         instance.greeting = 'hello';
-        set(this.context, 'person', {
+        this.context.person = {
           firstName: 'Joel',
           lastName: 'Kang',
-        });
+        };
       });
 
       this.assertText('Joel Kang, hello');
@@ -483,8 +484,8 @@ moduleFor(
       });
 
       runTask(() => {
-        set(this.context, 'foo', 'FOO');
-        set(this.context, 'bar', undefined);
+        this.context.foo = 'FOO';
+        this.context.bar = undefined;
       });
 
       this.assertElement(this.firstChild, {
@@ -494,8 +495,8 @@ moduleFor(
       });
 
       runTask(() => {
-        set(this.context, 'foo', 'foo');
-        set(this.context, 'bar', 'bar');
+        this.context.foo = 'foo';
+        this.context.bar = 'bar';
       });
 
       this.assertElement(this.firstChild, {
@@ -541,8 +542,8 @@ moduleFor(
       });
 
       runTask(() => {
-        set(this.context, 'foo', 'FOO');
-        set(this.context, 'bar', undefined);
+        this.context.foo = 'FOO';
+        this.context.bar = undefined;
         instance.localProp = 'QUZ';
       });
 
@@ -553,8 +554,8 @@ moduleFor(
       });
 
       runTask(() => {
-        set(this.context, 'foo', 'foo');
-        set(this.context, 'bar', 'bar');
+        this.context.foo = 'foo';
+        this.context.bar = 'bar';
         instance.localProp = 'qux';
       });
 
@@ -598,7 +599,7 @@ moduleFor(
       });
 
       runTask(() => {
-        set(this.context, 'bar', undefined);
+        this.context.bar = undefined;
         instance.localProp = 'QUZ';
       });
 
@@ -609,7 +610,7 @@ moduleFor(
       });
 
       runTask(() => {
-        set(this.context, 'bar', 'bar');
+        this.context.bar = 'bar';
         instance.localProp = 'qux';
       });
 
@@ -653,7 +654,7 @@ moduleFor(
       });
 
       runTask(() => {
-        set(this.context, 'bar', undefined);
+        this.context.bar = undefined;
         instance.localProp = 'QUZ';
       });
 
@@ -664,7 +665,7 @@ moduleFor(
       });
 
       runTask(() => {
-        set(this.context, 'bar', 'bar');
+        this.context.bar = 'bar';
         instance.localProp = 'qux';
       });
 
@@ -873,8 +874,8 @@ moduleFor(
       });
 
       runTask(() => {
-        set(this.context, 'foo', 'FOO');
-        set(this.context, 'bar', undefined);
+        this.context.foo = 'FOO';
+        this.context.bar = undefined;
       });
 
       this.assertElement(this.firstChild, {
@@ -889,8 +890,8 @@ moduleFor(
       });
 
       runTask(() => {
-        set(this.context, 'foo', 'foo');
-        set(this.context, 'bar', 'bar');
+        this.context.foo = 'foo';
+        this.context.bar = 'bar';
       });
 
       this.assertElement(this.firstChild, {
@@ -1226,7 +1227,10 @@ moduleFor(
         'inner-div',
         'Modifier is called on the element receiving the splattributes'
       );
-      runTask(() => setProperties(this.context, { something: 'another', foo: 'thingy' }));
+      runTask(() => {
+        this.context.something = 'another';
+        this.context.foo = 'thingy';
+      });
       assert.deepEqual(modifierParams, ['another']);
       this.assertNamedArgs(modifierNamedArgs, { foo: 'thingy' });
       assert.equal(
@@ -1274,7 +1278,7 @@ moduleFor(
         'inner-div',
         'Modifier is called on the element receiving the splattributes'
       );
-      runTask(() => setProperties(this.context, context2));
+      runTask(() => Object.assign(this.context, context2));
       assert.equal(modifierParams[1].id, 2);
       assert.equal(modifierNamedArgs.foo.id, 2);
       assert.equal(
@@ -1326,7 +1330,7 @@ moduleFor(
         'inner-div',
         'Modifier is called on the element receiving the splattributes'
       );
-      runTask(() => setProperties(this.context, { foo: 'qux' }));
+      runTask(() => (this.context.foo = 'qux'));
       assert.deepEqual(modifierParams, ['qux']);
       this.assertNamedArgs(modifierNamedArgs, { foo: 'qux' });
       assert.equal(

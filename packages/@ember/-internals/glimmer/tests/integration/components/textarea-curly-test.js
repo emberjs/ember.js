@@ -1,6 +1,6 @@
 import { RenderingTestCase, moduleFor, classes, runTask } from 'internal-test-helpers';
 
-import { set } from '@ember/object';
+import { trackedObject } from '@ember/reactive/collections';
 
 class TextAreaRenderingTest extends RenderingTestCase {
   assertTextArea({ attrs, value } = {}) {
@@ -36,16 +36,16 @@ moduleFor(
 
     ['@test Should bind its contents to the specified value']() {
       this.render('{{textarea value=this.model.val}}', {
-        model: { val: 'A beautiful day in Seattle' },
+        model: trackedObject({ val: 'A beautiful day in Seattle' }),
       });
       this.assertTextArea({ value: 'A beautiful day in Seattle' });
 
       this.assertStableRerender();
 
-      runTask(() => set(this.context, 'model.val', 'Auckland'));
+      runTask(() => (this.context.model.val = 'Auckland'));
       this.assertTextArea({ value: 'Auckland' });
 
-      runTask(() => set(this.context, 'model', { val: 'A beautiful day in Seattle' }));
+      runTask(() => (this.context.model = { val: 'A beautiful day in Seattle' }));
       this.assertTextArea({ value: 'A beautiful day in Seattle' });
     }
 
@@ -56,11 +56,11 @@ moduleFor(
 
       this.assertStableRerender();
 
-      runTask(() => set(this.context, 'message', 'hello'));
+      runTask(() => (this.context.message = 'hello'));
 
       this.assert.strictEqual(this.firstChild.value, 'hello');
 
-      runTask(() => set(this.context, 'message', ''));
+      runTask(() => (this.context.message = ''));
 
       this.assert.strictEqual(this.firstChild.value, '');
     }
@@ -91,7 +91,7 @@ moduleFor(
       });
       this.assertTextArea({ value: 'Boston' });
 
-      runTask(() => set(this.context, 'model', { val: 'A beautiful day in Seattle' }));
+      runTask(() => (this.context.model = { val: 'A beautiful day in Seattle' }));
       this.assertTextArea({ value: 'A beautiful day in Seattle' });
     }
   }
