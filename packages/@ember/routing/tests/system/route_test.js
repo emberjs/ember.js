@@ -9,6 +9,7 @@ import {
 } from 'internal-test-helpers';
 import Service, { service } from '@ember/service';
 import EmberRoute from '@ember/routing/route';
+import EmberRouter from '@ember/routing/router';
 import ObjectProxy from '@ember/object/proxy';
 import { getDebugFunction, setDebugFunction } from '@ember/debug';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
@@ -34,6 +35,18 @@ moduleFor(
       super.teardown();
       runDestroy(route);
       route = routeOne = routeTwo = lookupHash = undefined;
+    }
+
+    ['@test a route can be destroyed before its router is set up'](assert) {
+      let owner = buildOwner();
+      owner.register('router:main', EmberRouter);
+      owner.register('route:index', EmberRoute);
+      let indexRoute = owner.lookup('route:index');
+
+      runDestroy(indexRoute);
+      assert.ok(indexRoute.isDestroyed);
+
+      runDestroy(owner);
     }
 
     ['@test default store can be overridden'](assert) {
