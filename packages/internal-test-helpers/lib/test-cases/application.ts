@@ -1,6 +1,6 @@
 import TestResolverApplicationTestCase from './test-resolver-application';
 import Application from '@ember/application';
-import Router from '@ember/routing/router';
+import type Router from '@ember/routing/router';
 
 import { runTask, runLoopSettled } from '../run';
 import Resolver from '../test-resolver';
@@ -24,7 +24,7 @@ export default abstract class ApplicationTestCase extends TestResolverApplicatio
     emberAssert('expected a resolver', resolver instanceof Resolver);
     this.resolver = resolver;
 
-    resolver.add('router:main', Router.extend(this.routerOptions));
+    resolver.add('router:main', this.routerClass);
   }
 
   createApplication(myOptions = {}, MyApplication = Application) {
@@ -42,7 +42,7 @@ export default abstract class ApplicationTestCase extends TestResolverApplicatio
   }
 
   get currentURL() {
-    return this.appRouter.get('currentURL');
+    return this.appRouter.currentURL;
   }
 
   async transitionTo() {

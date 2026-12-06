@@ -4,6 +4,7 @@ import Component from '@glimmer/component';
 import { RSVP } from '@ember/-internals/runtime';
 import Controller from '@ember/controller';
 import Engine from '@ember/engine';
+import Router from '@ember/routing/router';
 
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
@@ -12,11 +13,12 @@ import templateOnlyComponent from '@ember/component/template-only';
 moduleFor(
   'non-strict-mode-templates: Application test: engine rendering',
   class extends ApplicationTestCase {
-    get routerOptions() {
-      return {
-        location: 'none',
+    get routerClass() {
+      return class extends Router {
+        location = 'none';
+
         setupRouter() {
-          this._super(...arguments);
+          super.setupRouter(...arguments);
           let getRoute = this._routerMicrolib.getRoute;
           this._enginePromises = Object.create(null);
           this._resolvedEngines = Object.create(null);
@@ -47,7 +49,7 @@ moduleFor(
 
             return enginePromise.then(() => getRoute(name));
           };
-        },
+        }
       };
     }
 

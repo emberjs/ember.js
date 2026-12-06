@@ -7,6 +7,7 @@ import { consumeTag } from '@glimmer/validator/lib/tracking';
 import { tagFor } from '@glimmer/validator/lib/meta';
 import type Owner from '@ember/owner';
 import { getOwner } from '@ember/owner';
+import { setOwner } from '@ember/-internals/owner';
 import { getRouteManager } from '@ember/-internals/routing/route-managers/registry';
 import type { RouteManager } from '@ember/-internals/routing/route-managers/api';
 import type { RouteManagement } from 'router_js';
@@ -33,7 +34,12 @@ import Evented from '@ember/object/evented';
 import { queryParamArray } from '@ember/-internals/routing/route-managers/classic/query-params';
 import { assert, info } from '@ember/debug';
 import { cancel, later, once, run } from '@ember/runloop';
-import { associateDestroyableChild } from '@glimmer/destroyable';
+import {
+  associateDestroyableChild,
+  isDestroyed,
+  isDestroying,
+  registerDestructor,
+} from '@glimmer/destroyable';
 import { DEBUG } from '@glimmer/env';
 import {
   type default as Route,
@@ -79,7 +85,9 @@ import {
 function defaultDidTransition(this: EmberRouter, infos: InternalRouteInfo[]) {
   updatePaths(this);
 
-  notifyPropertyChange(this, 'url');
+  if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+    notifyPropertyChange(this, 'url');
+  }
   this.currentState = this.targetState;
 
   if (DEBUG) {
@@ -133,6 +141,66 @@ function K(this: Router) {
 
 const { slice } = Array.prototype;
 
+function teardownRouter(router: EmberRouter) {
+  // A deferred incremental outlet pass must not fire into a tearing-down
+  // renderer.
+  (router._routerMicrolib as { cancelPendingOutletUpdate?(): void })?.cancelPendingOutletUpdate?.();
+
+  router._updatableRootOutletState = null;
+
+  router.reset();
+
+  let instances = router._engineInstances;
+  for (let name in instances) {
+    let instanceMap = instances[name];
+    assert('has instanceMap', instanceMap);
+    for (let id in instanceMap) {
+      let instance: EngineInstance | undefined = instanceMap[id];
+      assert('has instance', instance);
+      run(instance, 'destroy');
+    }
+  }
+}
+
+/** Prototype values, so that subclasses can override them. */
+const ROUTER_DEFAULTS = {
+  didTransition: defaultDidTransition,
+  willTransition: defaultWillTransition,
+  rootURL: '/',
+  location: 'hash',
+};
+
+/** The plain `EmberRouter` of the `EMBER_DROP_CLASSIC_FEATURES` build has none of these. */
+const CLASSIC_ROUTER_DEFAULTS = {
+  willDestroy(this: EmberRouter) {
+    teardownRouter(this);
+  },
+};
+
+/**
+  The base class of `EmberRouter` when the `EMBER_DROP_CLASSIC_FEATURES` build
+  flag is set. It extends no other class.
+
+  The container destroys the router with `@ember/destroyable`. Teardown in
+  subclasses goes in a destructor that `registerDestructor` adds.
+*/
+class PlainRouterBase {
+  /** The container creates instances only through `create`. */
+  static create<T extends PlainRouterBase>(this: new (owner?: Owner) => T, props?: object): T {
+    return new this(props === undefined ? undefined : getOwner(props));
+  }
+
+  constructor(owner?: Owner) {
+    if (owner !== undefined) {
+      setOwner(this, owner);
+    }
+  }
+}
+
+const RouterBase = (
+  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? PlainRouterBase : EmberObject
+) as typeof EmberObject;
+
 /**
   The `EmberRouter` class manages the application state and URLs. Refer to
   the [routing guide](https://guides.emberjs.com/release/routing/) for documentation.
@@ -142,12 +210,15 @@ const { slice } = Array.prototype;
   @uses Evented
   @public
 */
-class EmberRouter extends EmberObject {
+class EmberRouter extends RouterBase {
   static {
-    // The deprecated Evented mixin is no longer applied, but instances still
-    // provide its methods, so `Evented.detect` must keep returning true.
-    if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+    if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+      Object.assign(this.prototype, ROUTER_DEFAULTS);
+    } else {
+      // The deprecated Evented mixin is no longer applied, but instances still
+      // provide its methods, so `Evented.detect` must keep returning true.
       metaFor(this.prototype).addMixin(Evented);
+      this.reopen(ROUTER_DEFAULTS, CLASSIC_ROUTER_DEFAULTS);
     }
   }
 
@@ -310,8 +381,10 @@ class EmberRouter extends EmberObject {
   static map(callback: DSLCallback) {
     if (!this.dslCallbacks) {
       this.dslCallbacks = [];
-      // FIXME: Can we remove this?
-      this.reopenClass({ dslCallbacks: this.dslCallbacks });
+      if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+        // FIXME: Can we remove this?
+        this.reopenClass({ dslCallbacks: this.dslCallbacks });
+      }
     }
 
     this.dslCallbacks.push(callback);
@@ -373,6 +446,10 @@ class EmberRouter extends EmberObject {
     let routerService = owner.lookup('service:router') as RouterService | undefined;
     assert('BUG: RouterService should always be present', routerService !== undefined);
     this._routerService = routerService;
+
+    if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+      registerDestructor(this, () => teardownRouter(this));
+    }
   }
 
   /**
@@ -620,7 +697,7 @@ class EmberRouter extends EmberObject {
       // Ember-specific hooks are provided here.
 
       protected override isRouterDestroyed(): boolean {
-        return router.isDestroying || router.isDestroyed;
+        return isDestroying(router) || isDestroyed(router);
       }
 
       #pendingOutletFlush: ReturnType<typeof later> | null = null;
@@ -654,7 +731,7 @@ class EmberRouter extends EmberObject {
         }
         this.#pendingOutletFlush = later(() => {
           this.#pendingOutletFlush = null;
-          if (router.isDestroying || router.isDestroyed) {
+          if (isDestroying(router) || isDestroyed(router)) {
             return;
           }
           updatePaths(router);
@@ -781,7 +858,7 @@ class EmberRouter extends EmberObject {
     // This is triggered async during Route#willDestroy.
     // If the router is also being destroyed we do not want to
     // render another root outlet (and leak the renderer)
-    if (this.isDestroying || this.isDestroyed) {
+    if (isDestroying(this) || isDestroyed(this)) {
       return;
     }
 
@@ -880,14 +957,14 @@ class EmberRouter extends EmberObject {
     if (resemblesURL(args[0])) {
       assert(
         `A transition was attempted from '${this.currentRouteName}' to '${args[0]}' but the application instance has already been destroyed.`,
-        !this.isDestroying && !this.isDestroyed
+        !isDestroying(this) && !isDestroyed(this)
       );
       return this._doURLTransition('transitionTo', args[0]);
     }
     let { routeName, models, queryParams } = extractRouteArgs(args);
     assert(
       `A transition was attempted from '${this.currentRouteName}' to '${routeName}' but the application instance has already been destroyed.`,
-      !this.isDestroying && !this.isDestroyed
+      !isDestroying(this) && !isDestroyed(this)
     );
     return this._doTransition(routeName, models, queryParams);
   }
@@ -995,29 +1072,6 @@ class EmberRouter extends EmberObject {
     this._initialTransitionStarted = false;
     if (this._routerMicrolib) {
       this._routerMicrolib.reset();
-    }
-  }
-
-  willDestroy() {
-    // A deferred incremental outlet pass must not fire into a tearing-down
-    // renderer.
-    (this._routerMicrolib as { cancelPendingOutletUpdate?(): void })?.cancelPendingOutletUpdate?.();
-
-    this._updatableRootOutletState = null;
-
-    super.willDestroy();
-
-    this.reset();
-
-    let instances = this._engineInstances;
-    for (let name in instances) {
-      let instanceMap = instances[name];
-      assert('has instanceMap', instanceMap);
-      for (let id in instanceMap) {
-        let instance: EngineInstance | undefined = instanceMap[id];
-        assert('has instance', instance);
-        run(instance, 'destroy');
-      }
     }
   }
 
@@ -1608,10 +1662,15 @@ class EmberRouter extends EmberObject {
   */
   get url(): string | undefined {
     /**
-      The location is not reactive, so `didTransition` reports a change of
-      this property.
+      The location is not reactive. The router sets the tracked `currentURL`
+      when the location URL changes. The classic build also reports a change
+      of `url` in `didTransition`.
     */
-    consumeTag(tagFor(this, 'url'));
+    if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+      consumeTag(tagFor(this, 'currentURL'));
+    } else {
+      consumeTag(tagFor(this, 'url'));
+    }
 
     let location = this.location;
 
@@ -1849,12 +1908,5 @@ function forEachQueryParam(
     callback(key, value, qp);
   }
 }
-
-EmberRouter.reopen({
-  didTransition: defaultDidTransition,
-  willTransition: defaultWillTransition,
-  rootURL: '/',
-  location: 'hash',
-});
 
 export default EmberRouter;

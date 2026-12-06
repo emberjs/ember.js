@@ -1,6 +1,5 @@
 import TestResolverApplicationTestCase from './test-resolver-application';
 import Application from '@ember/application';
-import Router from '@ember/routing/router';
 import Resolver from '../test-resolver';
 import { assert } from '@ember/debug';
 import type ApplicationInstance from '@ember/application/instance';
@@ -18,7 +17,7 @@ export default abstract class AutobootApplicationTestCase extends TestResolverAp
     assert('expected a resolver', resolver instanceof Resolver);
     this.resolver = resolver;
 
-    resolver.add('router:main', Router.extend(this.routerOptions));
+    resolver.add('router:main', this.routerClass);
 
     return application;
   }
