@@ -44,5 +44,6 @@ The scripts use the production build (`dist/prod`), so DEBUG-only code does not 
 - `each.js`: `{{#each}}` lists that gain, lose and replace items.
 - `block-rerender.js`: each kind of update that renders a block again (`{{#if}}`, dynamic component, content type, new `{{#each}}` items), with text-only blocks. Its control changes text in place.
 - `initial-render.js`: a first render and its destruction. No block renders again here, so this is the control.
+- `cached-render.js`: the same with class component rows that have a `@cached` getter, through a small custom component manager.
 
 Each iteration must leave the app as it found it, so that the iterations can repeat. Add a new script with `measure(name, fn)` and `runBenches()` from `lib/bench.js`.
