@@ -90,6 +90,13 @@ let chrome = spawn(
     '--no-first-run',
     /** The heap does not need a GPU, and a failed GPU process stops Chrome. */
     '--disable-gpu',
+    /**
+     * Headless Chrome treats the page as in the background and delays its
+     * timers. Tests that wait for a timer then take seconds each.
+     */
+    '--disable-background-timer-throttling',
+    '--disable-renderer-backgrounding',
+    '--disable-backgrounding-occluded-windows',
     '--js-flags=--expose-gc',
     '--enable-precise-memory-info',
     'about:blank',
