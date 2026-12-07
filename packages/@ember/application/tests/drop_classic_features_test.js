@@ -1,7 +1,7 @@
 import Application from '@ember/application';
 import ApplicationInstance from '@ember/application/instance';
 import EngineInstance from '@ember/engine/instance';
-import EmberObject from '@ember/object';
+import EmberObject from '@ember/object/lib/ember-object';
 import { run } from '@ember/runloop';
 import {
   moduleFor,

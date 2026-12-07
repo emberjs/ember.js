@@ -1,6 +1,6 @@
 import Engine from '@ember/engine';
 import EngineInstance from '@ember/engine/instance';
-import EmberObject from '@ember/object';
+import EmberObject from '@ember/object/lib/ember-object';
 import { isDestroyed, registerDestructor } from '@ember/destroyable';
 import { run } from '@ember/runloop';
 import {

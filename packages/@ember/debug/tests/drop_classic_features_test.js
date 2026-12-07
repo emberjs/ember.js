@@ -1,6 +1,6 @@
 import DataAdapter from '@ember/debug/data-adapter';
 import ContainerDebugAdapter from '@ember/debug/container-debug-adapter';
-import EmberObject from '@ember/object';
+import EmberObject from '@ember/object/lib/ember-object';
 import { getOwner } from '@ember/owner';
 import { isDestroyed, registerDestructor } from '@ember/destroyable';
 import { buildOwner, moduleFor, runDestroy, AbstractTestCase } from 'internal-test-helpers';
