@@ -12,6 +12,11 @@ class RecordingRouter extends TestRouter {
     return managementFor(this.routes[name] ?? (this.routes[name] = createHandler(name)));
   }
 
+  // No custom serializers, so a model serializes by the `_id` convention.
+  getSerializer() {
+    return undefined;
+  }
+
   protected override scheduleOutletUpdate(immediate = false): void {
     if (!immediate) {
       this.published.push((this.currentRouteInfos ?? []).map((routeInfo) => routeInfo.name));
@@ -233,6 +238,104 @@ QUnit.module('Router - rendering before a transition settles', function (hooks) 
 
       pending.resolve();
       await transition;
+    }
+  );
+
+  QUnit.test(
+    'generate takes implicit params from routes that rendered early',
+    async function (assert) {
+      router.routes = {
+        app: classicRoute('app'),
+        other: classicRoute('other'),
+        parent: nonClassicRoute('parent'),
+        child: nonClassicRoute('child'),
+        grandchild: nonClassicRoute('grandchild', () => pending.promise),
+      };
+
+      await router.handleURL('/other');
+
+      let { transition } = await transitionWithPendingGrandchild('/parent/7/child/grandchild');
+      assert.strictEqual(
+        router.generate('grandchild'),
+        '/parent/7/child/grandchild',
+        'while grandchild is pending'
+      );
+
+      pending.resolve();
+      await transition;
+
+      assert.strictEqual(
+        router.generate('grandchild'),
+        '/parent/7/child/grandchild',
+        'once settled'
+      );
+    }
+  );
+
+  QUnit.test(
+    'generate takes params for levels that have not rendered from the transition',
+    async function (assert) {
+      let parentLoad = defer();
+      router.routes = {
+        app: nonClassicRoute('app'),
+        parent: nonClassicRoute('parent', () => parentLoad.promise),
+        child: nonClassicRoute('child'),
+        grandchild: nonClassicRoute('grandchild'),
+      };
+
+      let transition = router.handleURL('/parent/7/child/grandchild');
+      await waitUntil(() => router.published.length === 1);
+
+      assert.deepEqual(router.published, [['app']], 'only app has rendered');
+      assert.strictEqual(router.generate('grandchild'), '/parent/7/child/grandchild');
+
+      parentLoad.resolve();
+      await transition;
+    }
+  );
+
+  QUnit.test(
+    'generate serializes a model the transition is entering a level with',
+    async function (assert) {
+      let parentLoad = defer();
+      router.routes = {
+        app: nonClassicRoute('app'),
+        parent: nonClassicRoute('parent', () => parentLoad.promise),
+        child: nonClassicRoute('child'),
+        grandchild: nonClassicRoute('grandchild'),
+      };
+
+      let transition = router.transitionTo('grandchild', { id: 9 });
+      await waitUntil(() => router.published.length === 1);
+
+      assert.deepEqual(router.published, [['app']], 'only app has rendered');
+      assert.strictEqual(router.generate('grandchild'), '/parent/9/child/grandchild');
+
+      parentLoad.resolve();
+      await transition;
+    }
+  );
+
+  QUnit.test(
+    'generate uses the settled state once a new transition settles',
+    async function (assert) {
+      router.routes = {
+        app: classicRoute('app'),
+        other: classicRoute('other'),
+        parent: nonClassicRoute('parent'),
+        child: nonClassicRoute('child'),
+        grandchild: nonClassicRoute('grandchild', () => pending.promise),
+      };
+
+      await router.handleURL('/other');
+      let { transition } = await transitionWithPendingGrandchild('/parent/7/child/grandchild');
+      pending.resolve();
+      await transition;
+
+      router.routes['grandchild'] = nonClassicRoute('grandchild', () => Promise.resolve());
+      await router.handleURL('/parent/8/child/grandchild');
+
+      assert.strictEqual(router.generate('grandchild'), '/parent/8/child/grandchild');
     }
   );
 

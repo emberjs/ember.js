@@ -5,6 +5,7 @@ import { resetOnerror, settled, setupOnerror, visit, waitUntil } from '@ember/te
 import { LinkTo } from '@ember/routing';
 import Route from '@ember/routing/route';
 import Router from '@ember/routing/router';
+import { service } from '@ember/service';
 
 class TestRouter extends Router {
   location = 'none';
@@ -192,6 +193,26 @@ module('Route - classic routes render when the transition settles', function (ho
 
     assert.strictEqual(router.currentRouteName, 'projects.item');
     assert.strictEqual(router.currentURL, '/projects/1/item/2');
+  });
+
+  test('urlFor in a hook takes implicit params from the settled routes', async function (assert) {
+    let url;
+    this.owner.register(
+      'route:other',
+      class extends Route {
+        @service router;
+
+        model() {
+          url = this.router.urlFor('projects.list');
+        }
+      }
+    );
+
+    item.resolve();
+    await visit('/projects/1/item/2');
+    await visit('/other');
+
+    assert.strictEqual(url, '/projects/1/list');
   });
 
   // https://github.com/emberjs/ember.js/issues/21841

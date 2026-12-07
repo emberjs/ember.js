@@ -5,7 +5,11 @@ import { Promise } from 'rsvp';
 import type { Dict, Maybe, Option } from './core';
 import type { RouteInfo, RouteInfoWithAttributes } from './route-info';
 import type InternalRouteInfo from './route-info';
-import { toReadOnlyRouteInfo } from './route-info';
+import {
+  toReadOnlyRouteInfo,
+  UnresolvedRouteInfoByObject,
+  UnresolvedRouteInfoByParam,
+} from './route-info';
 import type { OpaqueTransition, PublicTransition as Transition } from './transition';
 import InternalTransition, { logAbort, QUERY_PARAMS_SYMBOL, STATE_SYMBOL } from './transition';
 import type {
@@ -22,7 +26,15 @@ import URLTransitionIntent from './transition-intent/url-transition-intent';
 import type { TransitionError } from './transition-state';
 import TransitionState from './transition-state';
 import type { ChangeList, ModelsAndQueryParams } from './utils';
-import { extractQueryParams, forEach, getChangelist, log, merge, promiseLabel } from './utils';
+import {
+  extractQueryParams,
+  forEach,
+  getChangelist,
+  isPromise,
+  log,
+  merge,
+  promiseLabel,
+} from './utils';
 
 export interface SerializerFunc<T> {
   (model: T, params: string[]): Dict<unknown>;
@@ -40,6 +52,10 @@ export default abstract class Router<R = unknown> {
   oldState: Maybe<TransitionState<R>> = undefined;
   activeTransition?: InternalTransition<R> = undefined;
   currentRouteInfos?: InternalRouteInfo<R>[] = undefined;
+  // The routes rendered by `onRouteResolved` that `state` doesn't have yet,
+  // from the root down. `generate` reads them. Cleared whenever `state` is
+  // updated.
+  private routesRenderedBeforeSettled?: InternalRouteInfo<R>[] = undefined;
   _changedQueryParams?: Dict<unknown> = undefined;
   currentSequence = 0;
   recognizer: RouteRecognizer;
@@ -122,6 +138,7 @@ export default abstract class Router<R = unknown> {
     const currentRouteInfos = (this.currentRouteInfos ?? []).slice(0, routeIndex);
     currentRouteInfos[routeIndex] = routeInfo;
     this.currentRouteInfos = currentRouteInfos;
+    this.routesRenderedBeforeSettled = currentRouteInfos.slice();
     this.scheduleOutletUpdate(false);
   }
 
@@ -201,6 +218,7 @@ export default abstract class Router<R = unknown> {
 
     this.oldState = this.state;
     this.state = newState;
+    this.routesRenderedBeforeSettled = undefined;
 
     const navFrom = (transition.from ?? undefined) as RouteInfo | undefined;
     const navTo = transition.to as RouteInfo;
@@ -249,6 +267,7 @@ export default abstract class Router<R = unknown> {
 
     this.oldState = this.state;
     this.state = newState;
+    this.routesRenderedBeforeSettled = undefined;
 
     const navFrom = (activeTransition.from ?? undefined) as RouteInfo | undefined;
     const navTo = activeTransition.to as RouteInfo;
@@ -1000,6 +1019,7 @@ export default abstract class Router<R = unknown> {
     this.oldState = undefined;
     this.state = new TransitionState<R>();
     this.currentRouteInfos = undefined;
+    this.routesRenderedBeforeSettled = undefined;
   }
 
   /**
@@ -1107,9 +1127,9 @@ export default abstract class Router<R = unknown> {
       queryParams = partitionedArgs[1];
 
     // Construct a TransitionIntent with the provided params
-    // and apply it to the present state of the router.
+    // and apply it to the routes the router has rendered.
     let intent = new NamedTransitionIntent<R>(this, routeName, undefined, suppliedParams);
-    let state = intent.applyToState(this.state!, false);
+    let state = intent.applyToState(this.stateToGenerateFrom(routeName), false);
 
     let params: Params = {};
     for (let i = 0, len = state.routeInfos.length; i < len; ++i) {
@@ -1120,6 +1140,83 @@ export default abstract class Router<R = unknown> {
     params.queryParams = queryParams;
 
     return this.recognizer.generate(routeName, params);
+  }
+
+  // A route rendered before its transition settled has a template that can
+  // generate URLs before `state` has that route. For each leading level of
+  // `routeName`, take the rendered route while the names match, then the route
+  // the transition is entering at that level, as `transitionTo` would. Any
+  // level after them comes from `state`.
+  private stateToGenerateFrom(routeName: string): TransitionState<R> {
+    const rendered = this.routesRenderedBeforeSettled;
+    if (rendered === undefined) {
+      return this.state!;
+    }
+
+    const transition = this.activeTransition;
+    const entering = transition?.[STATE_SYMBOL]?.routeInfos ?? [];
+    const routeInfos = this.state!.routeInfos.slice();
+    const handlers = this.recognizer.handlersFor(routeName);
+
+    for (let i = 0; i < handlers.length; i++) {
+      const name = handlers[i]!.handler;
+
+      if (i < rendered.length) {
+        if (rendered[i]!.name !== name) {
+          break;
+        }
+        routeInfos[i] = rendered[i]!;
+        continue;
+      }
+
+      const enteringRouteInfo =
+        transition === undefined
+          ? undefined
+          : this.getEnteringRouteInfoWithParams(entering[i], name, transition);
+      if (enteringRouteInfo === undefined) {
+        break;
+      }
+      routeInfos[i] = enteringRouteInfo;
+    }
+
+    const state = new TransitionState<R>();
+    state.routeInfos = routeInfos;
+    return state;
+  }
+
+  // Returns a route info with the params of a route the transition is
+  // entering, or `undefined` if it isn't the named route or its params aren't
+  // known yet.
+  private getEnteringRouteInfoWithParams(
+    routeInfo: InternalRouteInfo<R> | undefined,
+    name: string,
+    transition: InternalTransition<R>
+  ): InternalRouteInfo<R> | undefined {
+    if (routeInfo === undefined || routeInfo.name !== name) {
+      return undefined;
+    }
+
+    if (!(routeInfo instanceof UnresolvedRouteInfoByObject)) {
+      return routeInfo;
+    }
+
+    // A route entered with a model has no params until it resolves, so
+    // serialize the model. Once it has resolved the transition holds it, so a
+    // model given as a promise can be serialized from then on.
+    let model = routeInfo.context;
+    if (Object.prototype.hasOwnProperty.call(transition.resolvedModels, name)) {
+      model = transition.resolvedModels[name];
+    }
+    if (model === undefined || isPromise(model)) {
+      return undefined;
+    }
+
+    return new UnresolvedRouteInfoByParam<R>(
+      this,
+      name,
+      routeInfo.paramNames,
+      routeInfo.serialize(model as R)
+    );
   }
 
   applyIntent(routeName: string, contexts: R[]): TransitionState<R> {
