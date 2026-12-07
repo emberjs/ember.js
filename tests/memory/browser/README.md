@@ -35,7 +35,12 @@ To print root paths for other classes, give a comma-separated list as the second
 node --max-old-space-size=12000 retainers.js /tmp/heap 'Router,Container'
 ```
 
-Set `CHROME` to use a Chrome binary other than `google-chrome`.
+Set `CHROME` to use a Chrome binary other than `google-chrome`. On macOS:
+
+```sh
+CHROME='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' node snapshot-tests.js /tmp/heap
+```
+
 The scripts need Node 22.4 or later, for the global `WebSocket`.
 
 ## Read the output

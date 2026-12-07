@@ -70,15 +70,34 @@ let server = createServer(async (request, response) => {
 }).listen(SERVER_PORT, '127.0.0.1');
 
 let profile = await mkdtemp(join(tmpdir(), 'ember-heap-'));
-let chrome = spawn(CHROME, [
-  '--headless',
-  `--remote-debugging-port=${DEBUG_PORT}`,
-  `--user-data-dir=${profile}`,
-  '--no-first-run',
-  '--js-flags=--expose-gc',
-  '--enable-precise-memory-info',
-  'about:blank',
-]);
+let chrome = spawn(
+  CHROME,
+  [
+    '--headless',
+    `--remote-debugging-port=${DEBUG_PORT}`,
+    `--user-data-dir=${profile}`,
+    '--no-first-run',
+    '--js-flags=--expose-gc',
+    '--enable-precise-memory-info',
+    'about:blank',
+  ],
+  { stdio: ['ignore', 'ignore', 'pipe'] }
+);
+
+/**
+ * Chrome stops when its stderr pipe is full, so the script reads it.
+ * The last lines go into the error message if Chrome exits.
+ */
+let chromeLog = [];
+chrome.stderr.setEncoding('utf8').on('data', (text) => {
+  for (let line of text.split('\n')) {
+    if (line.trim()) {
+      chromeLog.push(line);
+    }
+  }
+
+  chromeLog = chromeLog.slice(-20);
+});
 
 /** Without these, a Chrome that does not start leaves the script waiting. */
 let chromeExited = new Promise((resolve, reject) => {
@@ -89,8 +108,13 @@ let chromeExited = new Promise((resolve, reject) => {
       )
     )
   );
-  chrome.once('exit', (code) =>
-    reject(new Error(`${CHROME} exited with code ${code} before the snapshots were done.`))
+  chrome.once('exit', (code, signal) =>
+    reject(
+      new Error(
+        `${CHROME} exited (code ${code}, signal ${signal}) before the snapshots were done. ` +
+          `Last Chrome output:\n${chromeLog.join('\n')}`
+      )
+    )
   );
 });
 chromeExited.catch(fail);
