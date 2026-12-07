@@ -1086,8 +1086,9 @@ export default abstract class Router<R = unknown> {
   // `transitionTo` would, and any level after them from `state`.
   private stateToGenerateFrom(routeName: string): TransitionState<R> {
     let state = this.state!;
-    let pending = this.activeTransition?.[STATE_SYMBOL];
-    if (pending === undefined) {
+    let transition = this.activeTransition;
+    let pending = transition?.[STATE_SYMBOL];
+    if (transition === undefined || pending === undefined) {
       return state;
     }
 
@@ -1099,8 +1100,14 @@ export default abstract class Router<R = unknown> {
         break;
       }
       if (pendingRouteInfo instanceof UnresolvedRouteInfoByObject) {
-        // A model passed as a promise can't be serialized until it resolves.
-        if (isPromise(pendingRouteInfo.context)) {
+        // Once the route's model has resolved (in `afterModel`), the
+        // transition holds it, so a promise can be serialized from then on.
+        let model = pendingRouteInfo.context;
+        if (pendingRouteInfo.name in transition.resolvedModels) {
+          model = transition.resolvedModels[pendingRouteInfo.name];
+        }
+        // A model that is still a promise can't be serialized yet.
+        if (model === undefined || isPromise(model)) {
           return state;
         }
         // Its `params` stay empty until it resolves, so take them from its
@@ -1109,7 +1116,7 @@ export default abstract class Router<R = unknown> {
           this,
           pendingRouteInfo.name,
           pendingRouteInfo.paramNames,
-          pendingRouteInfo.serialize()
+          pendingRouteInfo.serialize(model)
         );
       }
       routeInfos[i] = pendingRouteInfo;

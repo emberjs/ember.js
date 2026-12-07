@@ -3286,6 +3286,34 @@ scenarios.forEach(function (scenario) {
   );
 
   QUnit.test(
+    'generate during a transition uses the model a promise resolved to in afterModel',
+    async function (assert) {
+      map(assert, function (match) {
+        match('/projects/:project_id').to('project', function (match) {
+          match('/list').to('list');
+        });
+      });
+
+      let generated: string | undefined;
+      routes = {
+        project: createHandler('project', {
+          afterModel() {
+            generated = router.generate('list');
+          },
+        }),
+      };
+
+      await router.transitionTo('/projects/1/list');
+
+      let project = defer<{ id: string }>();
+      let transition = router.transitionTo('list', project.promise);
+      project.resolve({ id: '2' });
+      await transition;
+      assert.strictEqual(generated, '/projects/2/list');
+    }
+  );
+
+  QUnit.test(
     'calling transitionTo on a dynamic parent route causes non-dynamic child context to be updated',
     async function (assert) {
       type Project = { project_id: string } & IModel;
