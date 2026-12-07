@@ -401,6 +401,81 @@ module('Destroyables', (hooks) => {
     );
   });
 
+  test('a destroyed destroyable can be passed to destroy and destroyChildren again', (assert) => {
+    const parent = {};
+    const child = {};
+
+    associateDestroyableChild(parent, child);
+    registerDestructor(parent, () => assert.step('parent'));
+    registerDestructor(parent, () => assert.step('parent eager'), true);
+    registerDestructor(child, () => assert.step('child'));
+    registerDestructor(child, () => assert.step('child eager'), true);
+
+    destroy(parent);
+    flush();
+
+    assert.verifySteps(['child eager', 'parent eager', 'child', 'parent']);
+
+    destroyChildren(parent);
+    destroy(child);
+    destroy(parent);
+    flush();
+
+    assert.true(isDestroyed(parent), 'parent still destroyed');
+    assert.true(isDestroyed(child), 'child still destroyed');
+    assert.verifySteps([], 'no destructor was run again');
+  });
+
+  test('a destroyed child leaves each of its parents', (assert) => {
+    const parent1 = {};
+    const parent2 = {};
+    const child = {};
+    const sibling = {};
+
+    associateDestroyableChild(parent1, child);
+    associateDestroyableChild(parent2, child);
+    associateDestroyableChild(parent2, sibling);
+    registerDestructor(child, () => assert.step('child'));
+    registerDestructor(sibling, () => assert.step('sibling'));
+
+    destroy(parent1);
+    flush();
+
+    assert.verifySteps(['child']);
+    assert.false(_hasDestroyableChildren(parent1), 'first parent has no children');
+    assert.true(_hasDestroyableChildren(parent2), 'second parent still has the sibling');
+    assert.false(isDestroying(sibling), 'sibling is not destroying');
+
+    destroy(parent2);
+    flush();
+
+    assert.verifySteps(['sibling'], 'only the sibling was destroyed with the second parent');
+    assert.false(_hasDestroyableChildren(parent2), 'second parent has no children');
+  });
+
+  test('a destructor can destroy its own destroyable again', (assert) => {
+    const parent = {};
+    const child = {};
+
+    associateDestroyableChild(parent, child);
+    registerDestructor(parent, () => {
+      assert.step('parent');
+      destroy(parent);
+      destroy(child);
+    });
+    registerDestructor(child, () => {
+      assert.step('child');
+      destroy(parent);
+    });
+
+    destroy(parent);
+    flush();
+
+    assert.true(isDestroyed(parent), 'parent destroyed');
+    assert.true(isDestroyed(child), 'child destroyed');
+    assert.verifySteps(['child', 'parent'], 'each destructor was run once');
+  });
+
   if (DEBUG) {
     test('attempting to unregister a destructor that was not registered throws an error', (assert) => {
       assert.throws(() => {
