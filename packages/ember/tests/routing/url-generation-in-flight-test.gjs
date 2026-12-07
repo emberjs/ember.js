@@ -21,6 +21,13 @@ TestRouter.map(function () {
   });
 });
 
+// `Promise.withResolvers` isn't in every browser these tests run in.
+function defer() {
+  let resolve;
+  let promise = new Promise((r) => (resolve = r));
+  return { promise, resolve };
+}
+
 // A route whose model waits for `promise`.
 function slowRoute(promise) {
   return class extends Route {
@@ -51,7 +58,7 @@ module('Route - generating URLs while a transition is in flight', function (hook
   });
 
   test('on the first visit', async function (assert) {
-    let item = Promise.withResolvers();
+    let item = defer();
     this.owner.register('route:projects.item', slowRoute(item.promise));
 
     let visiting = visit('/projects/1/item/2');
@@ -65,7 +72,7 @@ module('Route - generating URLs while a transition is in flight', function (hook
   });
 
   test('coming from a route without the param', async function (assert) {
-    let item = Promise.withResolvers();
+    let item = defer();
     this.owner.register('route:projects.item', slowRoute(item.promise));
 
     await visit('/other');
@@ -80,7 +87,7 @@ module('Route - generating URLs while a transition is in flight', function (hook
   });
 
   test('in the application template while the parent loads', async function (assert) {
-    let projects = Promise.withResolvers();
+    let projects = defer();
     this.owner.register('route:projects', slowRoute(projects.promise));
     this.owner.register(
       'template:application',
@@ -99,7 +106,7 @@ module('Route - generating URLs while a transition is in flight', function (hook
   });
 
   test('in templates rendered for a new parent model', async function (assert) {
-    let files = Promise.withResolvers();
+    let files = defer();
     this.owner.register('route:projects.item.files', slowRoute(files.promise));
     this.owner.register(
       'template:projects.item',
