@@ -18,7 +18,14 @@ import { fileURLToPath } from 'node:url';
 const DIST = resolve(dirname(fileURLToPath(import.meta.url)), '../../../dist');
 const SERVER_PORT = 4411;
 const DEBUG_PORT = 9339;
-const CHROME = process.env.CHROME ?? 'google-chrome';
+const MAC_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+/**
+ * On macOS, Chrome started through a symlink or wrapper finds the wrong app
+ * folder, and its helper processes cannot load the Chrome framework.
+ */
+const CHROME =
+  process.env.CHROME ??
+  (process.platform === 'darwin' && existsSync(MAC_CHROME) ? MAC_CHROME : 'google-chrome');
 const LOAD_TIMEOUT = 120_000;
 const PROGRESS_INTERVAL = 10_000;
 const TYPES = {
