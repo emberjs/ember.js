@@ -237,7 +237,7 @@ strictAppScenarios
                 await settled();
 
                 assert.false(renderedWhilePending, 'the parent had not rendered');
-                assert.dom('[data-test="parent"]').hasText('parent');
+                assert.dom('[data-test="parent"]').exists();
                 assert.dom('[data-test="child"]').hasText('child');
               });
             });

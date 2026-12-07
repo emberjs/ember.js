@@ -95,25 +95,10 @@ export default abstract class Router<R = unknown> {
     changed. EmberRouter renders by scheduling `_setOutlets`; the default is
     a no-op for hosts that don't render.
 
-    Called with `immediate: true` when the update must render right away for
-    correctness — the transition settled, or a loading/error substate was
-    entered.
-
-    Called with `immediate: false` for the incremental updates fired as each
-    route in an in-flight transition resolves. These are an optimization
-    (render parent routes while a child's model is still loading), and a host
-    is free to delay or batch them.
+    Routes render when their transition settles, or when a loading or error
+    substate is entered. Nothing renders while a transition is resolving.
    */
-  protected scheduleOutletUpdate(_immediate = false): void {}
-
-  // Publishes each route after it resolves. This lets a resolved parent render
-  // while its descendant is still loading.
-  onRouteResolved(routeInfo: InternalRouteInfo<R>, routeIndex: number): void {
-    const currentRouteInfos = this.currentRouteInfos ?? [];
-    currentRouteInfos[routeIndex] = routeInfo;
-    this.currentRouteInfos = currentRouteInfos;
-    this.scheduleOutletUpdate(false);
-  }
+  protected scheduleOutletUpdate(): void {}
 
   /**
     Handles an error thrown synchronously by a `didEnter` hook (classic
@@ -174,7 +159,7 @@ export default abstract class Router<R = unknown> {
       }
     }
 
-    this.scheduleOutletUpdate(true);
+    this.scheduleOutletUpdate();
   }
 
   // Called once every route in the transition has resolved. Runs the rest of
@@ -223,9 +208,8 @@ export default abstract class Router<R = unknown> {
       }
     }
 
-    // Filter exited routes out of currentRouteInfos. Truncating to
-    // `unchanged.length` would lose entering routes that `onRouteResolved`
-    // already wrote at higher indices.
+    // Filter exited routes out of currentRouteInfos, so events fired by the
+    // hooks below don't reach routes that have exited.
     const exitedBuckets = new Set(partition.exited.map((ri) => ri.bucket));
     if (this.currentRouteInfos) {
       this.currentRouteInfos = this.currentRouteInfos.filter(
@@ -347,7 +331,7 @@ export default abstract class Router<R = unknown> {
         this.activeTransition = undefined;
       }
 
-      this.scheduleOutletUpdate(true);
+      this.scheduleOutletUpdate();
 
       this.triggerEvent(this.currentRouteInfos, true, 'didTransition', []);
       this.didTransition(this.currentRouteInfos);
