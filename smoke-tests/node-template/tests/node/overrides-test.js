@@ -547,22 +547,24 @@ QUnit.module('Overrides', function () {
     let project = new Project(fullExample());
     let overrides = Overrides.for(project, { EMBER_ENV: 'production' });
 
-    assert.false(overrides.hasOverrides, 'hasOverrides');
     assert.false(overrides.hasBuildTimeWarning, 'hasBuildTimeWarning');
+    assert.strictEqual(overrides.buildTimeWarning, '');
   });
 
   QUnit.test('it does nothing when everything is on new babel', function (assert) {
     let overrides = new Overrides([]);
 
-    assert.false(overrides.hasOverrides, 'hasOverrides');
     assert.false(overrides.hasBuildTimeWarning, 'hasBuildTimeWarning');
+    assert.strictEqual(overrides.buildTimeWarning, '');
   });
 
   QUnit.test('when app is on old babel', function (assert) {
     let overrides = new Overrides([infoForApp({ version: '6.0.0' })]);
 
-    assert.true(overrides.hasOverrides, 'hasOverrides');
     assert.true(overrides.hasBuildTimeWarning, 'hasBuildTimeWarning');
+    assert.true(
+      overrides.buildTimeWarning.includes('Upgrade your `devDependencies` on `ember-cli-babel`')
+    );
     assert.true(overrides.hasActionableSuggestions, 'hasActionableSuggestions');
     assert.false(overrides.hasCompatibleAddons, 'hasCompatibleAddons');
     assert.false(overrides.hasDormantAddons, 'hasDormantAddons');
