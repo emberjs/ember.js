@@ -6,6 +6,7 @@ import type { Dict, Maybe, Option } from './core';
 import type { RouteInfo, RouteInfoWithAttributes } from './route-info';
 import type InternalRouteInfo from './route-info';
 import {
+  paramsMatch,
   toReadOnlyRouteInfo,
   UnresolvedRouteInfoByObject,
   UnresolvedRouteInfoByParam,
@@ -36,6 +37,20 @@ import {
   promiseLabel,
 } from './utils';
 
+// Whether two route infos are the same route with the same context and
+// params. A route's context need not depend on its params, so both count.
+function isSameRoute<R>(
+  routeInfo: InternalRouteInfo<R>,
+  other: InternalRouteInfo<R> | undefined
+): boolean {
+  return (
+    other !== undefined &&
+    other.bucket === routeInfo.bucket &&
+    other.context === routeInfo.context &&
+    paramsMatch(other.params, routeInfo.params)
+  );
+}
+
 export interface SerializerFunc<T> {
   (model: T, params: string[]): Dict<unknown>;
 }
@@ -53,9 +68,13 @@ export default abstract class Router<R = unknown> {
   activeTransition?: InternalTransition<R> = undefined;
   currentRouteInfos?: InternalRouteInfo<R>[] = undefined;
   // The routes rendered by `onRouteResolved` that `state` doesn't have yet,
-  // from the root down. `generate` reads them. Cleared whenever `state` is
-  // updated.
-  private routesRenderedBeforeSettled?: InternalRouteInfo<R>[] = undefined;
+  // from the root down, and the transition that rendered them. `generate`
+  // reads them. Cleared whenever `state` is updated, or the settled routes are
+  // put back after an abort.
+  private earlyRender?: {
+    transition: InternalTransition<R>;
+    routeInfos: InternalRouteInfo<R>[];
+  } = undefined;
   _changedQueryParams?: Dict<unknown> = undefined;
   currentSequence = 0;
   recognizer: RouteRecognizer;
@@ -125,20 +144,30 @@ export default abstract class Router<R = unknown> {
   // Publishes each route after it resolves. This lets a resolved parent render
   // while its descendant is still loading.
   onRouteResolved(
-    routeInfo: InternalRouteInfo<R>,
+    transition: InternalTransition<R>,
     routeIndex: number,
     transitionRouteInfos: InternalRouteInfo<R>[]
   ): void {
-    if (!this.shouldRenderBeforeSettled(transitionRouteInfos, routeIndex)) {
+    if (!this.canRenderBeforeSettled(transitionRouteInfos, routeIndex)) {
       return;
     }
 
-    // Routes are published from the root down, so any route below this one is
-    // left from the previous page and must not render under it.
-    const currentRouteInfos = (this.currentRouteInfos ?? []).slice(0, routeIndex);
-    currentRouteInfos[routeIndex] = routeInfo;
+    // Nothing to render if every route down to this one is already on screen.
+    // Rendering anyway would also update the router's paths early.
+    const onScreen = this.currentRouteInfos ?? [];
+    const alreadyOnScreen = transitionRouteInfos
+      .slice(0, routeIndex + 1)
+      .every((routeInfo, i) => isSameRoute(routeInfo, onScreen[i]));
+    if (alreadyOnScreen) {
+      return;
+    }
+
+    // Write every level down to this one, because a transition this one
+    // replaced may have rendered other routes above it. Any route below this
+    // one is left from the previous page and must not render under it.
+    const currentRouteInfos = transitionRouteInfos.slice(0, routeIndex + 1);
     this.currentRouteInfos = currentRouteInfos;
-    this.routesRenderedBeforeSettled = currentRouteInfos.slice();
+    this.earlyRender = { transition, routeInfos: currentRouteInfos.slice() };
     this.scheduleOutletUpdate(false);
   }
 
@@ -147,8 +176,7 @@ export default abstract class Router<R = unknown> {
   // render early only if every route from the root down to it is either
   // non-classic, or unchanged from the settled state. "Unchanged" follows
   // `partitionRoutes`: same route and context, with nothing above it changed.
-  // An unchanged route is already rendered, so it needs no early render.
-  private shouldRenderBeforeSettled(
+  private canRenderBeforeSettled(
     transitionRouteInfos: InternalRouteInfo<R>[],
     routeIndex: number
   ): boolean {
@@ -161,17 +189,7 @@ export default abstract class Router<R = unknown> {
         return false;
       }
 
-      const settled = settledRouteInfos[i];
-      const unchanged =
-        !changedAbove &&
-        settled !== undefined &&
-        settled.bucket === routeInfo.bucket &&
-        settled.context === routeInfo.context;
-
-      if (unchanged) {
-        if (i === routeIndex) {
-          return false;
-        }
+      if (!changedAbove && isSameRoute(routeInfo, settledRouteInfos[i])) {
         continue;
       }
 
@@ -184,6 +202,28 @@ export default abstract class Router<R = unknown> {
     }
 
     return true;
+  }
+
+  // Called when a transition is aborted. Routes rendered early by a transition
+  // that will not settle are put back to the settled routes, unless a newer
+  // transition is already running and will render its own.
+  restoreSettledRoutes(): void {
+    if (this.earlyRender === undefined || this.activeTransition !== undefined) {
+      return;
+    }
+
+    this.earlyRender = undefined;
+    this.currentRouteInfos = this.state!.routeInfos.slice();
+    this.didRestoreSettledRoutes();
+  }
+
+  /**
+    Host hook: `currentRouteInfos` went back to the settled routes, because a
+    transition that rendered routes early was aborted. The default renders
+    them.
+   */
+  protected didRestoreSettledRoutes(): void {
+    this.scheduleOutletUpdate(true);
   }
 
   /**
@@ -218,7 +258,7 @@ export default abstract class Router<R = unknown> {
 
     this.oldState = this.state;
     this.state = newState;
-    this.routesRenderedBeforeSettled = undefined;
+    this.earlyRender = undefined;
 
     const navFrom = (transition.from ?? undefined) as RouteInfo | undefined;
     const navTo = transition.to as RouteInfo;
@@ -267,7 +307,7 @@ export default abstract class Router<R = unknown> {
 
     this.oldState = this.state;
     this.state = newState;
-    this.routesRenderedBeforeSettled = undefined;
+    this.earlyRender = undefined;
 
     const navFrom = (activeTransition.from ?? undefined) as RouteInfo | undefined;
     const navTo = activeTransition.to as RouteInfo;
@@ -1019,7 +1059,7 @@ export default abstract class Router<R = unknown> {
     this.oldState = undefined;
     this.state = new TransitionState<R>();
     this.currentRouteInfos = undefined;
-    this.routesRenderedBeforeSettled = undefined;
+    this.earlyRender = undefined;
   }
 
   /**
@@ -1148,12 +1188,16 @@ export default abstract class Router<R = unknown> {
   // the transition is entering at that level, as `transitionTo` would. Any
   // level after them comes from `state`.
   private stateToGenerateFrom(routeName: string): TransitionState<R> {
-    const rendered = this.routesRenderedBeforeSettled;
-    if (rendered === undefined) {
+    const earlyRender = this.earlyRender;
+    if (earlyRender === undefined) {
       return this.state!;
     }
 
-    const transition = this.activeTransition;
+    const rendered = earlyRender.routeInfos;
+    // The routes a transition is entering only continue the rendered routes if
+    // it's the transition that rendered them.
+    const transition =
+      this.activeTransition === earlyRender.transition ? earlyRender.transition : undefined;
     const entering = transition?.[STATE_SYMBOL]?.routeInfos ?? [];
     const routeInfos = this.state!.routeInfos.slice();
     const handlers = this.recognizer.handlersFor(routeName);

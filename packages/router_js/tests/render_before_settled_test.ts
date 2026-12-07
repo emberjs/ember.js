@@ -3,10 +3,12 @@ import type InternalTransition from '../lib/transition';
 import type { ClassicRoute } from './test_helpers';
 import { associateManagement, createHandler, managementFor, TestRouter } from './test_helpers';
 
-// Records each route list the router publishes before a transition settles.
+// Records each route list the router publishes before a transition settles,
+// and counts the other renders it asks for.
 class RecordingRouter extends TestRouter {
   routes: Dict<ClassicRoute> = {};
   published: string[][] = [];
+  otherRenders = 0;
 
   getRoute(name: string) {
     return managementFor(this.routes[name] ?? (this.routes[name] = createHandler(name)));
@@ -18,7 +20,9 @@ class RecordingRouter extends TestRouter {
   }
 
   protected override scheduleOutletUpdate(immediate = false): void {
-    if (!immediate) {
+    if (immediate) {
+      this.otherRenders++;
+    } else {
       this.published.push((this.currentRouteInfos ?? []).map((routeInfo) => routeInfo.name));
     }
   }
@@ -82,6 +86,12 @@ QUnit.module('Router - rendering before a transition settles', function (hooks) 
         match('/parent/:parent_id').to('parent', function (match) {
           match('/child').to('child', function (match) {
             match('/grandchild').to('grandchild');
+          });
+          match('/sibling').to('sibling');
+        });
+        match('/a/:a_id').to('a', function (match) {
+          match('/b/:b_id').to('b', function (match) {
+            match('/c').to('c');
           });
         });
       });
@@ -352,5 +362,113 @@ QUnit.module('Router - rendering before a transition settles', function (hooks) 
 
     pending.resolve();
     await transition;
+  });
+
+  QUnit.test(
+    'aborting a transition puts back the routes it rendered early',
+    async function (assert) {
+      router.routes = {
+        app: nonClassicRoute('app'),
+        other: nonClassicRoute('other'),
+        parent: nonClassicRoute('parent'),
+        child: nonClassicRoute('child'),
+        grandchild: nonClassicRoute('grandchild', () => pending.promise),
+      };
+
+      await router.handleURL('/other');
+      router.otherRenders = 0;
+
+      let { transition } = await transitionWithPendingGrandchild('/parent/2/child/grandchild');
+      transition.catch(() => {});
+      transition.abort();
+
+      assert.deepEqual(
+        (router.currentRouteInfos ?? []).map((routeInfo) => routeInfo.name),
+        ['app', 'other'],
+        'the settled routes are back'
+      );
+      assert.strictEqual(router.otherRenders, 1, 'a render was scheduled');
+      assert.throws(
+        () => router.generate('grandchild'),
+        /parent_id/,
+        'generate uses the settled routes'
+      );
+    }
+  );
+
+  QUnit.test(
+    'a transition that replaces one that rendered early publishes over its routes',
+    async function (assert) {
+      router.routes = {
+        app: nonClassicRoute('app'),
+        parent: nonClassicRoute('parent'),
+        child: nonClassicRoute('child'),
+        grandchild: nonClassicRoute('grandchild'),
+      };
+
+      await router.handleURL('/parent/1/child/grandchild');
+
+      router.routes['grandchild'] = nonClassicRoute('grandchild', () => pending.promise);
+      let { transition: first } = await transitionWithPendingGrandchild(
+        '/parent/2/child/grandchild'
+      );
+      first.catch(() => {});
+
+      // The second transition shares `parent` 1 with the settled routes, but
+      // the screen shows `parent` 2 from the first transition.
+      let sibling = defer();
+      router.routes['sibling'] = nonClassicRoute('sibling', () => sibling.promise);
+      router.published = [];
+
+      let second = router.handleURL('/parent/1/sibling') as unknown as InternalTransition<unknown>;
+      await waitUntil(() => second.resolveIndex === 2);
+
+      assert.deepEqual(router.published, [['app', 'parent']]);
+      assert.deepEqual(
+        router.currentRouteInfos?.[1]?.params,
+        { parent_id: '1' },
+        'parent 1 replaced parent 2 on screen'
+      );
+
+      sibling.resolve();
+      await second;
+    }
+  );
+
+  QUnit.test('generate does not mix the routes of two transitions', async function (assert) {
+    let firstB = defer();
+    let secondA = defer();
+    router.routes = {
+      app: nonClassicRoute('app'),
+      other: nonClassicRoute('other'),
+      a: nonClassicRoute('a'),
+      b: nonClassicRoute('b', () => firstB.promise),
+      c: nonClassicRoute('c'),
+    };
+
+    await router.handleURL('/other');
+
+    // The first transition renders `a` 2 early, then waits on `b`.
+    let first = router.handleURL('/a/2/b/5/c') as unknown as InternalTransition<unknown>;
+    first.catch(() => {});
+    await waitUntil(() => first.resolveIndex === 2);
+    assert.deepEqual(router.published[router.published.length - 1], ['app', 'a']);
+
+    // A second transition replaces it before it renders anything new.
+    router.routes['a'] = nonClassicRoute('a', () => secondA.promise);
+    let second = router.handleURL('/a/3/b/7/c') as unknown as InternalTransition<unknown>;
+    await waitUntil(() => second.resolveIndex === 1);
+
+    let url: string | undefined;
+    try {
+      url = router.generate('c');
+    } catch {
+      url = undefined;
+    }
+    assert.notStrictEqual(url, '/a/2/b/7/c', 'not `a` from one transition and `b` from the other');
+
+    secondA.resolve();
+    firstB.resolve();
+    await second;
   });
 });

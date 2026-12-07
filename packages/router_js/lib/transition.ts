@@ -287,7 +287,11 @@ export default class Transition<R = unknown> implements Partial<Promise<unknown>
     @public
    */
   abort() {
+    let wasAborted = this.isAborted;
     this.rollback();
+    if (!wasAborted) {
+      this.router.restoreSettledRoutes();
+    }
     let transition = new Transition(this.router, undefined, undefined, undefined);
     transition.to = this.from as RouteInfoWithAttributes;
     transition.from = this.from;

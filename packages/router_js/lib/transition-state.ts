@@ -78,7 +78,7 @@ function proceed<R>(
     }
   }
 
-  transition.router?.onRouteResolved(resolvedRouteInfo, routeIndex, currentState.routeInfos);
+  transition.router?.onRouteResolved(transition, routeIndex, currentState.routeInfos);
 
   // Proceed after ensuring that the redirect hook
   // didn't abort this transition by transitioning elsewhere.

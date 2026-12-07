@@ -601,7 +601,7 @@ export class UnresolvedRouteInfoByObject<R = unknown> extends InternalRouteInfo<
   }
 }
 
-function paramsMatch(a: Dict<unknown> | undefined, b: Dict<unknown> | undefined) {
+export function paramsMatch(a: Dict<unknown> | undefined, b: Dict<unknown> | undefined) {
   if (a === b) {
     // Both are identical, may both be undefined
     return true;

@@ -670,6 +670,12 @@ class EmberRouter extends EmberObject {
         }, 0);
       }
 
+      // An early render pass updated the paths, so put them back too.
+      protected override didRestoreSettledRoutes(): void {
+        updatePaths(router);
+        this.scheduleOutletUpdate(true);
+      }
+
       cancelPendingOutletUpdate(): void {
         if (this.#pendingOutletFlush !== null) {
           cancel(this.#pendingOutletFlush);
