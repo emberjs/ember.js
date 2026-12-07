@@ -1,4 +1,5 @@
-import { moduleFor, RenderingTestCase, runTask } from 'internal-test-helpers';
+import { moduleFor, RenderingTestCase } from 'internal-test-helpers';
+import { settled } from '@ember/test-helpers';
 
 import {
   subscribe as instrumentationSubscribe,
@@ -49,7 +50,7 @@ moduleFor(
       instrumentationReset();
     }
 
-    ['@test it should only receive an instrumentation event for initial render']() {
+    async ['@test it should only receive an instrumentation event for initial render']() {
       this.owner.register(
         'component:x-bar',
         setComponentTemplate(precompileTemplate('[x-bar: {{@bar}}]'), templateOnly())
@@ -67,7 +68,8 @@ moduleFor(
 
       this.assertEvents('after initial render');
 
-      runTask(() => this.rerender());
+      this.rerender();
+      await settled();
 
       this.assertEvents('after no-op rerender');
     }

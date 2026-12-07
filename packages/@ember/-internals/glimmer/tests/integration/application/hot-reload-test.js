@@ -1,4 +1,5 @@
-import { moduleFor, ApplicationTestCase, strip, runTask } from 'internal-test-helpers';
+import { moduleFor, ApplicationTestCase, strip } from 'internal-test-helpers';
+import { settled } from '@ember/test-helpers';
 
 import Service, { service } from '@ember/service';
 import { Helper } from '@ember/-internals/glimmer';
@@ -108,7 +109,7 @@ moduleFor(
       reloader.invalidate(name);
     }
 
-    ['@test hot reloading template-only components']() {
+    async ['@test hot reloading template-only components']() {
       this.add(
         'template:application',
         precompileTemplate(
@@ -126,57 +127,53 @@ moduleFor(
         setComponentTemplate(precompileTemplate('x-bar'), templateOnly())
       );
 
-      return this.visit('/').then(() => {
-        this.assertInnerHTML(strip`
-          [x-foo: first]
-          [x-foo: second]
-          [x-bar]
-        `);
+      await this.visit('/');
 
-        runTask(() => {
-          this.hotReload('x-foo', precompileTemplate('<h1>{{@name}}</h1>'));
-        });
+      this.assertInnerHTML(strip`
+        [x-foo: first]
+        [x-foo: second]
+        [x-bar]
+      `);
 
-        this.assertInnerHTML(strip`
-          [<h1>first</h1>]
-          [<h1>second</h1>]
-          [x-bar]
-        `);
+      this.hotReload('x-foo', precompileTemplate('<h1>{{@name}}</h1>'));
+      await settled();
 
-        runTask(() => {
-          this.hotReload('x-bar', precompileTemplate('<h2>wow</h2>'));
-        });
+      this.assertInnerHTML(strip`
+        [<h1>first</h1>]
+        [<h1>second</h1>]
+        [x-bar]
+      `);
 
-        this.assertInnerHTML(strip`
-          [<h1>first</h1>]
-          [<h1>second</h1>]
-          [<h2>wow</h2>]
-        `);
+      this.hotReload('x-bar', precompileTemplate('<h2>wow</h2>'));
+      await settled();
 
-        runTask(() => {
-          this.hotReload('x-foo', precompileTemplate('<strong>x-foo</strong> <em>{{@name}}</em>'));
-        });
+      this.assertInnerHTML(strip`
+        [<h1>first</h1>]
+        [<h1>second</h1>]
+        [<h2>wow</h2>]
+      `);
 
-        this.assertInnerHTML(strip`
-          [<strong>x-foo</strong> <em>first</em>]
-          [<strong>x-foo</strong> <em>second</em>]
-          [<h2>wow</h2>]
-        `);
+      this.hotReload('x-foo', precompileTemplate('<strong>x-foo</strong> <em>{{@name}}</em>'));
+      await settled();
 
-        runTask(() => {
-          this.hotReload('x-foo', precompileTemplate('x-foo: {{@name}}'));
-          this.hotReload('x-bar', precompileTemplate('x-bar'));
-        });
+      this.assertInnerHTML(strip`
+        [<strong>x-foo</strong> <em>first</em>]
+        [<strong>x-foo</strong> <em>second</em>]
+        [<h2>wow</h2>]
+      `);
 
-        this.assertInnerHTML(strip`
-          [x-foo: first]
-          [x-foo: second]
-          [x-bar]
-        `);
-      });
+      this.hotReload('x-foo', precompileTemplate('x-foo: {{@name}}'));
+      this.hotReload('x-bar', precompileTemplate('x-bar'));
+      await settled();
+
+      this.assertInnerHTML(strip`
+        [x-foo: first]
+        [x-foo: second]
+        [x-bar]
+      `);
     }
 
-    ['@test hot reloading class-based components']() {
+    async ['@test hot reloading class-based components']() {
       this.add(
         'template:application',
         precompileTemplate(
@@ -206,57 +203,53 @@ moduleFor(
         )
       );
 
-      return this.visit('/').then(() => {
-        this.assertInnerHTML(strip`
-          [x-foo: first (0)]
-          [x-foo: second (1)]
-          [x-bar (2)]
-        `);
+      await this.visit('/');
 
-        runTask(() => {
-          this.hotReload('x-foo', precompileTemplate('<h1>{{@name}} ({{this.id}})</h1>'));
-        });
+      this.assertInnerHTML(strip`
+        [x-foo: first (0)]
+        [x-foo: second (1)]
+        [x-bar (2)]
+      `);
 
-        this.assertInnerHTML(strip`
-          [<h1>first (3)</h1>]
-          [<h1>second (4)</h1>]
-          [x-bar (2)]
-        `);
+      this.hotReload('x-foo', precompileTemplate('<h1>{{@name}} ({{this.id}})</h1>'));
+      await settled();
 
-        runTask(() => {
-          this.hotReload('x-bar', precompileTemplate('<h2>wow ({{this.id}})</h2>'));
-        });
+      this.assertInnerHTML(strip`
+        [<h1>first (3)</h1>]
+        [<h1>second (4)</h1>]
+        [x-bar (2)]
+      `);
 
-        this.assertInnerHTML(strip`
-          [<h1>first (3)</h1>]
-          [<h1>second (4)</h1>]
-          [<h2>wow (5)</h2>]
-        `);
+      this.hotReload('x-bar', precompileTemplate('<h2>wow ({{this.id}})</h2>'));
+      await settled();
 
-        runTask(() => {
-          this.hotReload(
-            'x-foo',
-            precompileTemplate('<strong>x-foo</strong> <em>{{@name}} ({{this.id}})</em>')
-          );
-        });
+      this.assertInnerHTML(strip`
+        [<h1>first (3)</h1>]
+        [<h1>second (4)</h1>]
+        [<h2>wow (5)</h2>]
+      `);
 
-        this.assertInnerHTML(strip`
-          [<strong>x-foo</strong> <em>first (6)</em>]
-          [<strong>x-foo</strong> <em>second (7)</em>]
-          [<h2>wow (5)</h2>]
-        `);
+      this.hotReload(
+        'x-foo',
+        precompileTemplate('<strong>x-foo</strong> <em>{{@name}} ({{this.id}})</em>')
+      );
+      await settled();
 
-        runTask(() => {
-          this.hotReload('x-foo', precompileTemplate('x-foo: {{@name}} ({{this.id}})'));
-          this.hotReload('x-bar', precompileTemplate('x-bar ({{this.id}})'));
-        });
+      this.assertInnerHTML(strip`
+        [<strong>x-foo</strong> <em>first (6)</em>]
+        [<strong>x-foo</strong> <em>second (7)</em>]
+        [<h2>wow (5)</h2>]
+      `);
 
-        this.assertInnerHTML(strip`
-          [x-foo: first (8)]
-          [x-foo: second (9)]
-          [x-bar (10)]
-        `);
-      });
+      this.hotReload('x-foo', precompileTemplate('x-foo: {{@name}} ({{this.id}})'));
+      this.hotReload('x-bar', precompileTemplate('x-bar ({{this.id}})'));
+      await settled();
+
+      this.assertInnerHTML(strip`
+        [x-foo: first (8)]
+        [x-foo: second (9)]
+        [x-bar (10)]
+      `);
     }
   }
 );
