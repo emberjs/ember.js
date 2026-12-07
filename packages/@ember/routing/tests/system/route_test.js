@@ -10,6 +10,7 @@ import {
 import Service, { service } from '@ember/service';
 import EmberRoute from '@ember/routing/route';
 import EmberRouter from '@ember/routing/router';
+import { isDestroyed } from '@ember/destroyable';
 import ObjectProxy from '@ember/object/proxy';
 import { getDebugFunction, setDebugFunction } from '@ember/debug';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
@@ -44,7 +45,7 @@ moduleFor(
       let indexRoute = owner.lookup('route:index');
 
       runDestroy(indexRoute);
-      assert.ok(indexRoute.isDestroyed);
+      assert.true(isDestroyed(indexRoute));
 
       runDestroy(owner);
     }
