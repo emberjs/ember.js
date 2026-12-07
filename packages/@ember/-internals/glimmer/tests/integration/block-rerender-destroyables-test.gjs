@@ -1,6 +1,5 @@
 import { renderComponent } from '@ember/renderer';
 import { setOnerror } from '@ember/-internals/error-handling';
-import { run } from '@ember/runloop';
 import Component from '@glimmer/component';
 import {
   assertDestroyablesDestroyed,
@@ -126,7 +125,7 @@ module('block rerender destroyables', function () {
         { into: element, owner }
       );
 
-      run(() => (state.show = true));
+      state.show = true;
       await settled();
 
       result.destroy();

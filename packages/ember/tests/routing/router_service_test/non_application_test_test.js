@@ -2,7 +2,7 @@ import { service } from '@ember/service';
 import Router from '@ember/routing/router';
 import NoneLocation from '@ember/routing/none-location';
 import { action } from '@ember/object';
-import { run } from '@ember/runloop';
+import { settled } from '@ember/test-helpers';
 import Component from '@glimmer/component';
 import { setComponentTemplate } from '@glimmer/manager';
 import { RouterNonApplicationTestCase, moduleFor } from 'internal-test-helpers';
@@ -77,7 +77,7 @@ moduleFor(
       assert.equal(this.routerService.urlFor('parent.child'), '/child');
     }
 
-    ['@test RouterService#transitionTo with basic route'](assert) {
+    async ['@test RouterService#transitionTo with basic route'](assert) {
       assert.expect(2);
 
       // Callers who want to actually execute a transition in a non-application
@@ -111,9 +111,8 @@ moduleFor(
 
       this.render('{{foo-bar}}');
 
-      run(function () {
-        componentInstance.transitionToSister();
-      });
+      componentInstance.transitionToSister();
+      await settled();
 
       assert.equal(this.routerService.currentRouteName, 'parent.sister');
       assert.ok(this.routerService.isActive('parent.sister'));
