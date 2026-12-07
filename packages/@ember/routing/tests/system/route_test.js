@@ -294,14 +294,6 @@ moduleFor(
           routable: true,
 
           mountPoint: 'foo.bar',
-
-          lookup(name) {
-            if (name === 'route:posts') {
-              return postsRoute;
-            } else if (name === 'route:application') {
-              return applicationRoute;
-            }
-          },
         },
       });
 
@@ -320,6 +312,8 @@ moduleFor(
       setOwner(applicationRoute, engineInstance);
       setOwner(postsRoute, engineInstance);
       setOwner(route, engineInstance);
+      engineInstance.register('route:application', applicationRoute, { instantiate: false });
+      engineInstance.register('route:posts', postsRoute, { instantiate: false });
 
       assert.deepEqual(
         route.paramsFor('application'),
@@ -355,14 +349,6 @@ moduleFor(
           routable: true,
 
           mountPoint: 'foo.bar',
-
-          lookup(name) {
-            if (name === 'route:posts') {
-              return postsRoute;
-            } else if (name === 'route:application') {
-              return applicationRoute;
-            }
-          },
         },
       });
 
@@ -379,6 +365,8 @@ moduleFor(
       setOwner(applicationRoute, engineInstance);
       setOwner(postsRoute, engineInstance);
       setOwner(route, engineInstance);
+      engineInstance.register('route:application', applicationRoute, { instantiate: false });
+      engineInstance.register('route:posts', postsRoute, { instantiate: false });
 
       assert.strictEqual(route.modelFor('application'), applicationModel);
       assert.strictEqual(route.modelFor('posts'), postsModel);
