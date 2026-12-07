@@ -2,8 +2,7 @@ import type Owner from '@ember/-internals/owner';
 import { assert } from '@ember/debug';
 import { registerDestructor } from '@glimmer/destroyable';
 import type { default as EmberLocation, UpdateCallback } from '@ember/routing/location';
-import { escapeRegExp, getHash } from './lib/location-utils';
-import LocationBase from './lib/plain-location';
+import { escapeRegExp, getHash, LocationBase } from './lib/location-utils';
 
 /**
 @module @ember/routing/history-location

@@ -1,7 +1,6 @@
 import { assert } from '@ember/debug';
 import type { default as EmberLocation, UpdateCallback } from '@ember/routing/location';
-import { escapeRegExp } from './lib/location-utils';
-import LocationBase from './lib/plain-location';
+import { escapeRegExp, LocationBase } from './lib/location-utils';
 
 /**
 @module @ember/routing/none-location

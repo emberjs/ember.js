@@ -2,8 +2,7 @@ import type Owner from '@ember/-internals/owner';
 import { registerDestructor } from '@glimmer/destroyable';
 import { bind } from '@ember/runloop';
 import type { default as EmberLocation, UpdateCallback } from '@ember/routing/location';
-import { getHash } from './lib/location-utils';
-import LocationBase from './lib/plain-location';
+import { getHash, LocationBase } from './lib/location-utils';
 
 /**
 @module @ember/routing/hash-location
