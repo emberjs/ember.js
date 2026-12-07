@@ -3,12 +3,20 @@ import { _backburner, _rsvpErrorQueue } from '@ember/runloop';
 import { getDispatchOverride } from '@ember/-internals/error-handling';
 import { assert } from '@ember/debug';
 
-RSVP.configure('async', (callback: unknown, promise: unknown) => {
-  _backburner.schedule('actions', null, callback, promise);
+RSVP.configure('async', (callback: (promise: unknown) => void, promise: unknown) => {
+  if (import.meta.env?.UNSTABLE_EMBER_USE_NEW_SCHEDULER) {
+    queueMicrotask(() => callback(promise));
+  } else {
+    _backburner.schedule('actions', null, callback, promise);
+  }
 });
 
-RSVP.configure('after', (cb: unknown) => {
-  _backburner.schedule(_rsvpErrorQueue, null, cb);
+RSVP.configure('after', (cb: () => void) => {
+  if (import.meta.env?.UNSTABLE_EMBER_USE_NEW_SCHEDULER) {
+    setTimeout(cb, 0);
+  } else {
+    _backburner.schedule(_rsvpErrorQueue, null, cb);
+  }
 });
 
 RSVP.on('error', onerrorDefault);

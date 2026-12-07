@@ -1,6 +1,7 @@
 import type Owner from '@ember/owner';
 import { getOwner } from '@ember/-internals/owner';
 import { _backburner, next } from '@ember/runloop';
+import { next as nextPhase } from '@ember/scheduler';
 import { get } from '@ember/-internals/metal/lib/property_get';
 import { dasherize } from '@ember/-internals/string';
 import { DEPRECATIONS, deprecateUntil } from '@ember/-internals/deprecations';
@@ -165,7 +166,11 @@ class TypeWatcher {
       consumeTag(tagFor(records, '[]'));
 
       if (hasBeenAccessed === true) {
-        next(onChange);
+        if (import.meta.env?.UNSTABLE_EMBER_USE_NEW_SCHEDULER) {
+          void nextPhase().then(onChange);
+        } else {
+          next(onChange);
+        }
       } else {
         hasBeenAccessed = true;
       }

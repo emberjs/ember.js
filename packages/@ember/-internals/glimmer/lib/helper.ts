@@ -184,7 +184,11 @@ class Helper<S = unknown> extends FrameworkObject {
     @since 1.13.0
   */
   recompute() {
-    join(() => dirtyTag(this[RECOMPUTE_TAG]));
+    if (import.meta.env?.UNSTABLE_EMBER_USE_NEW_SCHEDULER) {
+      dirtyTag(this[RECOMPUTE_TAG]);
+    } else {
+      join(() => dirtyTag(this[RECOMPUTE_TAG]));
+    }
   }
 }
 
@@ -217,7 +221,11 @@ class PlainHelper {
   }
 
   recompute() {
-    join(() => dirtyTag(this[RECOMPUTE_TAG]));
+    if (import.meta.env?.UNSTABLE_EMBER_USE_NEW_SCHEDULER) {
+      dirtyTag(this[RECOMPUTE_TAG]);
+    } else {
+      join(() => dirtyTag(this[RECOMPUTE_TAG]));
+    }
   }
 }
 

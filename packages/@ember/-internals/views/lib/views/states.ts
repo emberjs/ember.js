@@ -50,6 +50,9 @@ const HAS_ELEMENT: Readonly<ViewState> = Object.freeze({
       // Handler should be able to re-dispatch events, so we don't
       // preventDefault or stopPropagation.
       return flaggedInstrument(`interaction.${eventName}`, { event, view }, () => {
+        if (import.meta.env?.UNSTABLE_EMBER_USE_NEW_SCHEDULER) {
+          return sendCoreViewEvent(view, eventName, [event]);
+        }
         return join(() => {
           return sendCoreViewEvent(view, eventName, [event]);
         });
