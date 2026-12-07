@@ -3292,6 +3292,8 @@ importers:
         specifier: ^8.3.0
         version: 8.3.4(@types/node@22.19.19)(esbuild@0.28.2)(terser@5.51.4)(yaml@2.9.0)
 
+  tests/memory/browser: {}
+
   tests/memory/v8:
     dependencies:
       ember-source:

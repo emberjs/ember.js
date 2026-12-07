@@ -1,11 +1,10 @@
-/* eslint-disable no-console */
 /**
  * Reads the two snapshots from `snapshot-tests.mjs` and prints what keeps
  * the objects that the tests created alive.
  *
  * Usage:
  *
- *   node --max-old-space-size=12000 bin/memory/retainers.mjs <dir> [Class,Class]
+ *   node --max-old-space-size=12000 retainers.js <dir> [Class,Class]
  *
  * Output:
  *
@@ -34,7 +33,7 @@ const QUNIT_REPORT = /^(Object \.runEnd|TestReport|SuiteReport)/;
 const [dir, classList = DEFAULT_CLASSES] = process.argv.slice(2);
 
 if (!dir) {
-  throw new Error('Usage: node bin/memory/retainers.mjs <dir> [Class,Class]');
+  throw new Error('Usage: node retainers.js <dir> [Class,Class]');
 }
 
 const before = parse(join(dir, 'before.heapsnapshot'));

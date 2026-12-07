@@ -1,18 +1,11 @@
-/* eslint-disable no-console */
-/* eslint-disable n/no-unsupported-features/node-builtins -- needs Node 22.4+ for WebSocket */
 /**
  * Runs the browser tests in Chrome and writes two V8 heap snapshots:
  *
  * - `before.heapsnapshot`: after all test modules load, before the first test
  * - `after.heapsnapshot`: after the last test
  *
- * Usage:
- *
- *   pnpm vite build --mode development
- *   node bin/memory/snapshot-tests.mjs <out-dir> [query string]
- *   node bin/memory/retainers.mjs <out-dir>
- *
- * Set `CHROME` to use a Chrome binary other than `google-chrome`.
+ * It reads the test build in the `dist/` folder of the repository root.
+ * See README.md for the steps.
  */
 import { spawn } from 'node:child_process';
 import { createWriteStream } from 'node:fs';
@@ -22,7 +15,7 @@ import { tmpdir } from 'node:os';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const DIST = resolve(dirname(fileURLToPath(import.meta.url)), '../../dist');
+const DIST = resolve(dirname(fileURLToPath(import.meta.url)), '../../../dist');
 const SERVER_PORT = 4411;
 const DEBUG_PORT = 9339;
 const TYPES = {
@@ -35,7 +28,7 @@ const TYPES = {
 const [outDir, query = ''] = process.argv.slice(2);
 
 if (!outDir) {
-  throw new Error('Usage: node bin/memory/snapshot-tests.mjs <out-dir> [query string]');
+  throw new Error('Usage: node snapshot-tests.js <out-dir> [query string]');
 }
 
 await mkdir(outDir, { recursive: true });
@@ -118,7 +111,8 @@ socket.close();
 chrome.kill();
 await new Promise((resolve) => chrome.once('exit', resolve));
 server.close();
-await rm(profile, { recursive: true, force: true });
+/** Chrome helper processes can still write to the profile after Chrome exits. */
+await rm(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 
 async function findPage() {
   for (;;) {
