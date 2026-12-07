@@ -316,6 +316,10 @@ function routeManagerTests(scenarios: Scenarios, appName: string) {
                 });
 
                 test('a non-classic manager loads parallel route models with current router state', async function (assert) {
+                  // The application route is classic. A route can only render before
+                  // its transition settles if no classic route above it is entering,
+                  // so enter the application route first.
+                  await visit('/');
                   resetModelStarts();
 
                   visit('/reactive-context/child');
@@ -345,6 +349,33 @@ function routeManagerTests(scenarios: Scenarios, appName: string) {
                     'reactive-context',
                     'reactive-context.child',
                   ]);
+                  assertChain(assert, [
+                    ['reactive', 'reactive-context', 'PARENT-CTX'],
+                    ['reactive', 'reactive-context.child', 'CHILD-CTX'],
+                  ]);
+                });
+
+                test('non-classic routes under an entering classic route render when the transition settles', async function (assert) {
+                  resetModelStarts();
+
+                  // A first visit enters the classic application route in the same
+                  // transition as the reactive routes.
+                  let visitPromise = visit('/reactive-context/child');
+
+                  await waitUntil(() => modelStarts.length === 2, { timeout: 2000 });
+
+                  resolveParentModel('PARENT-CTX');
+                  // Long enough for the router's incremental render pass to run.
+                  await new Promise((resolve) => setTimeout(resolve, 50));
+
+                  let renderedWhilePending = Boolean(
+                    document.querySelector(routeSelector('reactive-context'))
+                  );
+
+                  resolveChildModel('CHILD-CTX');
+                  await visitPromise;
+
+                  assert.false(renderedWhilePending, 'the reactive parent had not rendered');
                   assertChain(assert, [
                     ['reactive', 'reactive-context', 'PARENT-CTX'],
                     ['reactive', 'reactive-context.child', 'CHILD-CTX'],

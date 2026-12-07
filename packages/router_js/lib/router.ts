@@ -108,11 +108,65 @@ export default abstract class Router<R = unknown> {
 
   // Publishes each route after it resolves. This lets a resolved parent render
   // while its descendant is still loading.
-  onRouteResolved(routeInfo: InternalRouteInfo<R>, routeIndex: number): void {
-    const currentRouteInfos = this.currentRouteInfos ?? [];
+  onRouteResolved(
+    routeInfo: InternalRouteInfo<R>,
+    routeIndex: number,
+    transitionRouteInfos: InternalRouteInfo<R>[]
+  ): void {
+    if (!this.shouldRenderBeforeSettled(transitionRouteInfos, routeIndex)) {
+      return;
+    }
+
+    // Routes are published from the root down, so any route below this one is
+    // left from the previous page and must not render under it.
+    const currentRouteInfos = (this.currentRouteInfos ?? []).slice(0, routeIndex);
     currentRouteInfos[routeIndex] = routeInfo;
     this.currentRouteInfos = currentRouteInfos;
     this.scheduleOutletUpdate(false);
+  }
+
+  // Classic routes render when their transition settles, after `didEnter` has
+  // run `setupController`, as they did before route managers. So a route can
+  // render early only if every route from the root down to it is either
+  // non-classic, or unchanged from the settled state. "Unchanged" follows
+  // `partitionRoutes`: same route and context, with nothing above it changed.
+  // An unchanged route is already rendered, so it needs no early render.
+  private shouldRenderBeforeSettled(
+    transitionRouteInfos: InternalRouteInfo<R>[],
+    routeIndex: number
+  ): boolean {
+    const settledRouteInfos = this.state?.routeInfos ?? [];
+    let changedAbove = false;
+
+    for (let i = 0; i <= routeIndex; i++) {
+      const routeInfo = transitionRouteInfos[i];
+      if (routeInfo === undefined) {
+        return false;
+      }
+
+      const settled = settledRouteInfos[i];
+      const unchanged =
+        !changedAbove &&
+        settled !== undefined &&
+        settled.bucket === routeInfo.bucket &&
+        settled.context === routeInfo.context;
+
+      if (unchanged) {
+        if (i === routeIndex) {
+          return false;
+        }
+        continue;
+      }
+
+      changedAbove = true;
+
+      const { manager } = routeInfo;
+      if (manager === undefined || hasClassicInterop(manager)) {
+        return false;
+      }
+    }
+
+    return true;
   }
 
   /**
