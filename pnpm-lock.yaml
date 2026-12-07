@@ -92,8 +92,8 @@ importers:
         specifier: ^7.22.5
         version: 7.29.7
       '@ember/test-helpers':
-        specifier: ^5.7.0
-        version: 5.7.0(@babel/core@7.29.7)
+        specifier: ^5.8.1
+        version: 5.8.1(@babel/core@7.29.7)
       '@embroider/macros':
         specifier: ^1.20.2
         version: 1.20.3(@babel/core@7.29.7)
@@ -180,7 +180,7 @@ importers:
         version: 0.16.1(@babel/eslint-parser@7.29.17(@babel/core@7.29.7)(eslint@9.39.4))(@typescript-eslint/parser@8.60.0(eslint@9.39.4)(typescript@5.9.3))(typescript@5.9.3)
       ember-qunit:
         specifier: ^9.1.0
-        version: 9.1.0(@ember/test-helpers@5.7.0(@babel/core@7.29.7))(qunit@2.26.0)
+        version: 9.1.0(@ember/test-helpers@5.8.1(@babel/core@7.29.7))(qunit@2.26.0)
       eslint:
         specifier: ^9.21.0
         version: 9.39.4
@@ -16074,6 +16074,17 @@ snapshots:
       - '@babel/core'
       - supports-color
 
+  '@ember/test-helpers@5.8.1(@babel/core@7.29.7)':
+    dependencies:
+      '@ember/test-waiters': 4.1.2
+      '@embroider/addon-shim': 1.11.0
+      '@simple-dom/interface': 1.4.0
+      decorator-transforms: 2.4.0(@babel/core@7.29.7)
+      dom-element-descriptors: 0.5.1
+    transitivePeerDependencies:
+      - '@babel/core'
+      - supports-color
+
   '@ember/test-waiters@4.1.1(@babel/core@7.29.17)':
     dependencies:
       '@embroider/addon-shim': 1.10.2
@@ -21488,6 +21499,15 @@ snapshots:
   ember-qunit@9.1.0(@ember/test-helpers@5.7.0(@babel/core@7.29.7))(qunit@2.26.0):
     dependencies:
       '@ember/test-helpers': 5.7.0(@babel/core@7.29.7)
+      '@embroider/addon-shim': 1.10.2
+      qunit: 2.26.0
+      qunit-theme-ember: 1.0.0
+    transitivePeerDependencies:
+      - supports-color
+
+  ember-qunit@9.1.0(@ember/test-helpers@5.8.1(@babel/core@7.29.7))(qunit@2.26.0):
+    dependencies:
+      '@ember/test-helpers': 5.8.1(@babel/core@7.29.7)
       '@embroider/addon-shim': 1.10.2
       qunit: 2.26.0
       qunit-theme-ember: 1.0.0
