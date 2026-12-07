@@ -218,6 +218,28 @@ strictAppScenarios
                 assert.false(renderedWhilePending, 'the ancestor had not rendered');
                 assert.dom('[data-test="child"]').hasText('child');
               });
+
+              test('a parent route does not render while its child model is pending', async function (assert) {
+                let flow = this.owner.lookup('service:flow');
+
+                flow.release('parent');
+                visit('/parent/child');
+
+                await waitUntil(() => flow.starts.includes('child'), { timeout: 2000 });
+                // Long enough for the router's incremental render pass to run.
+                await new Promise((resolve) => setTimeout(resolve, 50));
+
+                let renderedWhilePending = Boolean(
+                  document.querySelector('[data-test="parent"]')
+                );
+
+                flow.release('child');
+                await settled();
+
+                assert.false(renderedWhilePending, 'the parent had not rendered');
+                assert.dom('[data-test="parent"]').hasText('parent');
+                assert.dom('[data-test="child"]').hasText('child');
+              });
             });
           `,
         },
