@@ -28,8 +28,8 @@ importers:
         specifier: ^7.24.4
         version: 7.29.7(supports-color@8.1.1)
       '@embroider/addon-shim':
-        specifier: ^1.10.2
-        version: 1.10.2
+        specifier: ^1.11.0
+        version: 1.11.0
       '@simple-dom/interface':
         specifier: ^1.4.0
         version: 1.4.0
