@@ -43,7 +43,7 @@ function currentLeafName(activeRouter: Router): string | undefined {
   return routeInfos[routeInfos.length - 1]?.name;
 }
 
-let serializers: Dict<SerializerFunc<unknown>>, expectedUrl: Maybe<string>;
+let serializers: Dict<SerializerFunc<unknown>> | undefined, expectedUrl: Maybe<string>;
 let scenarios = [
   {
     name: 'Sync Get Handler',
@@ -73,6 +73,7 @@ scenarios.forEach(function (scenario) {
   QUnit.module('The router (' + scenario.name + ')', {
     beforeEach: function (assert: Assert) {
       routes = {};
+      serializers = undefined;
       expectedUrl = undefined;
       url = undefined;
 
@@ -3309,6 +3310,30 @@ scenarios.forEach(function (scenario) {
       let transition = router.transitionTo('list', project.promise);
       project.resolve({ id: '2' });
       await transition;
+      assert.strictEqual(generated, '/projects/2/list');
+    }
+  );
+
+  QUnit.test(
+    'generate during a transition takes a route named like an Object method from it',
+    async function (assert) {
+      map(assert, function (match) {
+        match('/projects/:project_id').to('toString', function (match) {
+          match('/list').to('list');
+        });
+      });
+
+      let generated: string | undefined;
+      routes = {
+        toString: createHandler('toString', {
+          beforeModel() {
+            generated = router.generate('list');
+          },
+        }),
+      };
+
+      await router.transitionTo('/projects/1/list');
+      await router.transitionTo('list', { id: '2' });
       assert.strictEqual(generated, '/projects/2/list');
     }
   );

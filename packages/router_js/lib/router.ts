@@ -1103,7 +1103,9 @@ export default abstract class Router<R = unknown> {
         // Once the route's model has resolved (in `afterModel`), the
         // transition holds it, so a promise can be serialized from then on.
         let model = pendingRouteInfo.context;
-        if (pendingRouteInfo.name in transition.resolvedModels) {
+        if (
+          Object.prototype.hasOwnProperty.call(transition.resolvedModels, pendingRouteInfo.name)
+        ) {
           model = transition.resolvedModels[pendingRouteInfo.name];
         }
         // A model that is still a promise can't be serialized yet.
