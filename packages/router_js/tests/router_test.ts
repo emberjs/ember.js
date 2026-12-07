@@ -3265,6 +3265,27 @@ scenarios.forEach(function (scenario) {
   );
 
   QUnit.test(
+    'generate during a transition takes omitted params from a model it is entering',
+    async function (assert) {
+      let generated: string | undefined;
+      routes = {
+        showComment: createHandler('showComment', {
+          serialize(comment: { postId: string; commentId: string }) {
+            return { postId: comment.postId, commentId: comment.commentId };
+          },
+          beforeModel() {
+            generated = router.generate('showComment', '3');
+          },
+        }),
+      };
+
+      await router.transitionTo('/posts/1/2');
+      await router.transitionTo('showComment', { postId: '4', commentId: '5' });
+      assert.strictEqual(generated, '/posts/4/3');
+    }
+  );
+
+  QUnit.test(
     'calling transitionTo on a dynamic parent route causes non-dynamic child context to be updated',
     async function (assert) {
       type Project = { project_id: string } & IModel;

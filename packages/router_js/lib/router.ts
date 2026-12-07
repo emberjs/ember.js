@@ -5,7 +5,11 @@ import { Promise } from 'rsvp';
 import type { Dict, Maybe, Option } from './core';
 import type { RouteInfo, RouteInfoWithAttributes } from './route-info';
 import type InternalRouteInfo from './route-info';
-import { toReadOnlyRouteInfo } from './route-info';
+import {
+  toReadOnlyRouteInfo,
+  UnresolvedRouteInfoByObject,
+  UnresolvedRouteInfoByParam,
+} from './route-info';
 import type { OpaqueTransition, PublicTransition as Transition } from './transition';
 import InternalTransition, { logAbort, QUERY_PARAMS_SYMBOL, STATE_SYMBOL } from './transition';
 import type {
@@ -1094,9 +1098,19 @@ export default abstract class Router<R = unknown> {
       if (pendingRouteInfo === undefined || pendingRouteInfo.name !== handlers[i]!.handler) {
         break;
       }
-      // A model passed as a promise can't be serialized until it resolves.
-      if (isPromise(pendingRouteInfo.context)) {
-        return state;
+      if (pendingRouteInfo instanceof UnresolvedRouteInfoByObject) {
+        // A model passed as a promise can't be serialized until it resolves.
+        if (isPromise(pendingRouteInfo.context)) {
+          return state;
+        }
+        // Its `params` stay empty until it resolves, so take them from its
+        // model, for any segment that `generate` isn't given.
+        pendingRouteInfo = new UnresolvedRouteInfoByParam<R>(
+          this,
+          pendingRouteInfo.name,
+          pendingRouteInfo.paramNames,
+          pendingRouteInfo.serialize()
+        );
       }
       routeInfos[i] = pendingRouteInfo;
     }
