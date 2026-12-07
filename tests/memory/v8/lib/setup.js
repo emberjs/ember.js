@@ -71,6 +71,8 @@ export const { trackedObject } = await load('@ember/reactive/collections.js');
 export const { run } = await load('@ember/runloop/index.js');
 export const { destroy } = await load('@ember/destroyable/index.js');
 export const { htmlSafe } = await load('@ember/template/index.js');
+export const { capabilities, setComponentManager } = await load('@ember/component/index.js');
+export const { cached } = await load('@glimmer/tracking/index.js');
 
 export const emberSource = EMBER_SOURCE ?? 'workspace';
 

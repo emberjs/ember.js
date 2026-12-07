@@ -4,7 +4,7 @@
  *
  * Run: node initial-render.js
  */
-import { destroy, makeElement, renderComponent, run, template } from './lib/setup.js';
+import { makeElement, renderComponent, run, template } from './lib/setup.js';
 import { measure, runBenches } from './lib/bench.js';
 
 const ROWS = 100;
@@ -23,7 +23,7 @@ const owner = {};
 measure(`render ${ROWS} rows, then destroy them`, () => {
   let result = renderComponent(App, { into: element, owner });
 
-  run(() => destroy(result));
+  run(() => result.destroy());
 });
 
 await runBenches();

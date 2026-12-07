@@ -50,9 +50,9 @@ function percent(a, b) {
 
 console.log(`before: ${before}\nafter:  ${after}\n`);
 console.log(
-  '| bench | heap before | heap after | change | time before | time after | retained before | retained after |'
+  '| bench | heap before | heap after | change | time before | time after | retained before | retained after | kept after minor GCs before | kept after minor GCs after |'
 );
-console.log('|---|---|---|---|---|---|---|---|');
+console.log('|---|---|---|---|---|---|---|---|---|---|');
 
 for (let script of scripts) {
   let a = runScript(script, before);
@@ -63,7 +63,7 @@ for (let script of scripts) {
     let y = b[i];
 
     console.log(
-      `| ${script}: ${x.name} | ${kb(x.heapBytes)} | ${kb(y.heapBytes)} | ${percent(x.heapBytes, y.heapBytes)} | ${ms(x.timeNs)} | ${ms(y.timeNs)} | ${Math.round(x.retainedBytes)} B | ${Math.round(y.retainedBytes)} B |`
+      `| ${script}: ${x.name} | ${kb(x.heapBytes)} | ${kb(y.heapBytes)} | ${percent(x.heapBytes, y.heapBytes)} | ${ms(x.timeNs)} | ${ms(y.timeNs)} | ${Math.round(x.retainedBytes)} B | ${Math.round(y.retainedBytes)} B | ${kb(x.keptAfterMinorGCsBytes)} | ${kb(y.keptAfterMinorGCsBytes)} |`
     );
   }
 }
