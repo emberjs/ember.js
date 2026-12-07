@@ -9,7 +9,7 @@
  */
 import { spawn } from 'node:child_process';
 import { createWriteStream, existsSync, rmSync } from 'node:fs';
-import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, realpath, rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join, resolve } from 'node:path';
@@ -69,7 +69,11 @@ let server = createServer(async (request, response) => {
   }
 }).listen(SERVER_PORT, '127.0.0.1');
 
-let profile = await mkdtemp(join(tmpdir(), 'ember-heap-'));
+/**
+ * On macOS the temp folder is behind the `/var` symlink, and Chrome's
+ * sandbox then blocks reads from the profile.
+ */
+let profile = await realpath(await mkdtemp(join(tmpdir(), 'ember-heap-')));
 let chrome = spawn(
   CHROME,
   [
@@ -77,6 +81,8 @@ let chrome = spawn(
     `--remote-debugging-port=${DEBUG_PORT}`,
     `--user-data-dir=${profile}`,
     '--no-first-run',
+    /** The heap does not need a GPU, and a failed GPU process stops Chrome. */
+    '--disable-gpu',
     '--js-flags=--expose-gc',
     '--enable-precise-memory-info',
     'about:blank',
