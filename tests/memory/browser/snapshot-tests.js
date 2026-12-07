@@ -8,7 +8,7 @@
  * See README.md for the steps.
  */
 import { spawn } from 'node:child_process';
-import { createWriteStream } from 'node:fs';
+import { createWriteStream, existsSync, rmSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -18,6 +18,9 @@ import { fileURLToPath } from 'node:url';
 const DIST = resolve(dirname(fileURLToPath(import.meta.url)), '../../../dist');
 const SERVER_PORT = 4411;
 const DEBUG_PORT = 9339;
+const CHROME = process.env.CHROME ?? 'google-chrome';
+const LOAD_TIMEOUT = 120_000;
+const PROGRESS_INTERVAL = 10_000;
 const TYPES = {
   '.css': 'text/css',
   '.html': 'text/html',
@@ -29,6 +32,12 @@ const [outDir, query = ''] = process.argv.slice(2);
 
 if (!outDir) {
   throw new Error('Usage: node snapshot-tests.js <out-dir> [query string]');
+}
+
+if (!existsSync(join(DIST, 'index.html'))) {
+  throw new Error(
+    `No test build in ${DIST}. Run \`pnpm vite build --mode development\` in the repository root.`
+  );
 }
 
 await mkdir(outDir, { recursive: true });
@@ -61,7 +70,7 @@ let server = createServer(async (request, response) => {
 }).listen(SERVER_PORT, '127.0.0.1');
 
 let profile = await mkdtemp(join(tmpdir(), 'ember-heap-'));
-let chrome = spawn(process.env.CHROME ?? 'google-chrome', [
+let chrome = spawn(CHROME, [
   '--headless',
   `--remote-debugging-port=${DEBUG_PORT}`,
   `--user-data-dir=${profile}`,
@@ -71,7 +80,23 @@ let chrome = spawn(process.env.CHROME ?? 'google-chrome', [
   'about:blank',
 ]);
 
-let page = await findPage();
+/** Without these, a Chrome that does not start leaves the script waiting. */
+let chromeExited = new Promise((resolve, reject) => {
+  chrome.once('error', (error) =>
+    reject(
+      new Error(
+        `Cannot start ${CHROME}: ${error.message}. Set CHROME to the path of a Chrome binary.`
+      )
+    )
+  );
+  chrome.once('exit', (code) =>
+    reject(new Error(`${CHROME} exited with code ${code} before the snapshots were done.`))
+  );
+});
+chromeExited.catch(fail);
+
+console.log(`Starting ${CHROME}`);
+let page = await findPage().catch(fail);
 let socket = new WebSocket(page.webSocketDebuggerUrl);
 await new Promise((resolve) => socket.addEventListener('open', resolve));
 
@@ -87,35 +112,79 @@ socket.addEventListener('message', (event) => {
     pending.delete(message.id);
   } else if (message.method === 'HeapProfiler.addHeapSnapshotChunk') {
     snapshotFile.write(message.params.chunk);
+  } else if (message.method === 'Runtime.exceptionThrown') {
+    let { exception, text } = message.params.exceptionDetails;
+    console.error(`Page error: ${(exception?.description ?? text).split('\n')[0]}`);
+  } else if (message.method === 'Page.javascriptDialogOpening') {
+    /** An open dialog blocks the page, and every later command waits for it. */
+    console.error(`Page dialog (closed): ${message.params.message}`);
+    send('Page.handleJavaScriptDialog', { accept: false });
   }
 });
 
 await send('HeapProfiler.enable');
+await send('Runtime.enable');
+await send('Page.enable');
+console.log('Loading the test modules');
 await send('Page.navigate', {
   url: `http://127.0.0.1:${SERVER_PORT}/index.html?${query}`,
 });
 
+let loadStart = Date.now();
+
 while (!(await evaluate(`!!document.querySelector('script[src$="/testem.js"]')`))) {
+  if (Date.now() - loadStart > LOAD_TIMEOUT) {
+    fail(
+      new Error(
+        `The test modules did not finish loading in ${LOAD_TIMEOUT / 1000} s. ` +
+          `Check the page errors above, and build the tests in the repository root first.`
+      )
+    );
+  }
+
   await new Promise((resolve) => setTimeout(resolve, 500));
 }
 
 await evaluate('window.__testsDone = new Promise((resolve) => QUnit.done(resolve)); true');
 await snapshot('before.heapsnapshot');
 startTests();
+console.log('Running the tests');
+
+let progress = setInterval(async () => {
+  let status = await evaluate(
+    `JSON.stringify({ assertions: QUnit.config.stats.all, test: QUnit.config.current?.testName, module: QUnit.config.current?.module?.name })`
+  ).catch(() => null);
+
+  if (status) {
+    let { assertions, module, test } = JSON.parse(status);
+    console.log(`  ${assertions} assertions, now in: ${module ?? ''}: ${test ?? ''}`);
+  }
+}, PROGRESS_INTERVAL);
 
 let result = await evaluate('window.__testsDone.then((details) => JSON.stringify(details))');
+clearInterval(progress);
 console.log(`Tests done: ${result}`);
 await snapshot('after.heapsnapshot');
 
 socket.close();
+chrome.removeAllListeners('exit');
 chrome.kill();
 await new Promise((resolve) => chrome.once('exit', resolve));
 server.close();
 /** Chrome helper processes can still write to the profile after Chrome exits. */
 await rm(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 
+function fail(error) {
+  console.error(error.message);
+  chrome.kill();
+  rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  process.exit(1);
+}
+
 async function findPage() {
-  for (;;) {
+  let start = Date.now();
+
+  while (Date.now() - start < 30_000) {
     try {
       let response = await fetch(`http://127.0.0.1:${DEBUG_PORT}/json/list`);
       let targets = await response.json();
@@ -130,6 +199,8 @@ async function findPage() {
 
     await new Promise((resolve) => setTimeout(resolve, 200));
   }
+
+  throw new Error(`${CHROME} did not open its debugging port ${DEBUG_PORT} in 30 s.`);
 }
 
 function send(method, params = {}) {
@@ -167,6 +238,7 @@ async function evaluate(expression) {
  * allows, so the chunks go to the file as they arrive.
  */
 async function snapshot(name) {
+  console.log(`Taking ${name}`);
   await send('HeapProfiler.collectGarbage');
 
   snapshotFile = createWriteStream(join(outDir, name));

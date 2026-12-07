@@ -11,7 +11,7 @@ The scripts run the tests in headless Chrome, take a V8 heap snapshot before the
    pnpm vite build --mode development
    ```
 
-2. Take the two snapshots. This runs the full suite, which takes about 4 minutes:
+2. Take the two snapshots. This runs the full suite, which takes about 4 minutes. The script prints progress every 10 seconds, and it prints each error that the page throws. Some tests throw errors on purpose, so a few `Page error:` lines are normal:
 
    ```sh
    node snapshot-tests.js /tmp/heap
