@@ -1,3 +1,4 @@
+import { get } from '@ember/object';
 import TestResolverApplicationTestCase from './test-resolver-application';
 import Application from '@ember/application';
 import Router from '@ember/routing/router';
@@ -24,7 +25,22 @@ export default abstract class ApplicationTestCase extends TestResolverApplicatio
     emberAssert('expected a resolver', resolver instanceof Resolver);
     this.resolver = resolver;
 
-    resolver.add('router:main', Router.extend(this.routerOptions));
+    let routerOptions = this.routerOptions;
+
+    /**
+      Without the flag, `routerOptions` can use `init` and `_super`, which
+      only `extend` supports. With the flag, the router has no `extend`.
+    */
+    resolver.add(
+      'router:main',
+      import.meta.env?.EMBER_DROP_CLASSIC_FEATURES
+        ? class extends Router {
+            static {
+              Object.assign(this.prototype, routerOptions);
+            }
+          }
+        : Router.extend(routerOptions)
+    );
   }
 
   createApplication(myOptions = {}, MyApplication = Application) {
@@ -42,7 +58,7 @@ export default abstract class ApplicationTestCase extends TestResolverApplicatio
   }
 
   get currentURL() {
-    return this.appRouter.get('currentURL');
+    return get(this.appRouter, 'currentURL');
   }
 
   async transitionTo() {

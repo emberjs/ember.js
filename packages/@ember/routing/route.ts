@@ -16,7 +16,7 @@ import { registerDestructor } from '@glimmer/destroyable';
 import type { default as BucketCache } from './lib/cache';
 import { get } from '@ember/-internals/metal/lib/property_get';
 import { set } from '@ember/-internals/metal/lib/property_set';
-import EmberObject from '@ember/object';
+import EmberObject from '@ember/object/lib/ember-object';
 import Evented from '@ember/object/evented';
 import { copyDefaultValue } from '@ember/-internals/routing/route-managers/classic/query-params';
 import { meta as metaFor } from '@ember/-internals/meta/lib/meta';
@@ -402,7 +402,7 @@ class Route<Model = unknown> extends RouteBase {
         object[name] = get(model, name);
       } else if (/_id$/.test(name)) {
         object[name] = get(model, 'id');
-      } else if (isProxy(model)) {
+      } else if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES && isProxy(model)) {
         object[name] = get(model, name);
       }
     } else {
