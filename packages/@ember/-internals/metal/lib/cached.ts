@@ -2,7 +2,7 @@
 // Both glimmerjs/glimmer.js and emberjs/ember.js have the exact same implementation
 // of @cached, so any changes made to one should also be made to the other
 import { DEBUG } from '@glimmer/env';
-import { createCache, getValue } from '@glimmer/validator/lib/tracking';
+import { type Cache, createCache, getValue } from '@glimmer/validator/lib/tracking';
 import {
   type Decorator,
   identifyModernDecoratorArgs,
@@ -121,30 +121,49 @@ export const cached: MethodDecorator & StandardGetterDecorator = (...args: any[]
     throwCachedGetterOnlyError(key);
   }
 
-  const caches = new WeakMap();
-  const getter = descriptor.get;
+  descriptor.get = cachedGetter(descriptor.get);
+};
 
-  descriptor.get = function (): unknown {
-    if (!caches.has(this)) {
-      caches.set(this, createCache(getter.bind(this)));
+/**
+ * Wraps a getter so that each instance has its own cache.
+ *
+ * A cache must not hold its instance. The instance is the key of `caches`,
+ * and V8's minor GC keeps a `WeakMap` entry whose value holds its own key
+ * until the next major GC. So all caches of one getter share `compute`.
+ *
+ * `receiver` is the instance that is being read. `getValue` calls `compute`
+ * before any other code can run, or not at all, so `compute` always sees the
+ * right instance, also when the getter reads the same getter on another one.
+ */
+function cachedGetter(getter: Function): (this: object) => unknown {
+  const caches = new WeakMap<object, Cache>();
+
+  let receiver: unknown;
+  const compute = (): unknown => getter.call(receiver);
+
+  return function (this: object): unknown {
+    let cache = caches.get(this);
+
+    if (cache === undefined) {
+      cache = createCache(compute);
+      caches.set(this, cache);
     }
 
-    return getValue(caches.get(this));
+    receiver = this;
+
+    try {
+      return getValue(cache);
+    } finally {
+      receiver = undefined;
+    }
   };
-};
+}
 
 function cached2023(args: Parameters<Decorator>) {
   const dec = identifyModernDecoratorArgs(args);
   switch (dec.kind) {
-    case 'getter': {
-      const caches = new WeakMap();
-      return function (this: any) {
-        if (!caches.has(this)) {
-          caches.set(this, createCache(dec.value.bind(this)));
-        }
-        return getValue(caches.get(this));
-      };
-    }
+    case 'getter':
+      return cachedGetter(dec.value);
     default:
       throw new Error(`unsupported use of @cached on ${dec.kind} ${dec.context.name?.toString()}`);
   }
