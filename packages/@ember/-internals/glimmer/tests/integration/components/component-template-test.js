@@ -1,5 +1,6 @@
 import { DEBUG } from '@glimmer/env';
-import { moduleFor, RenderingTestCase, runTask } from 'internal-test-helpers';
+import { moduleFor, RenderingTestCase } from 'internal-test-helpers';
+import { settled } from '@ember/test-helpers';
 
 import { setComponentTemplate, getComponentTemplate } from '@glimmer/manager';
 import { precompileTemplate } from '@ember/template-compilation';
@@ -8,7 +9,7 @@ import Component from '@glimmer/component';
 moduleFor(
   'Components test: setComponentTemplate',
   class extends RenderingTestCase {
-    '@test it basically works'() {
+    async '@test it basically works'() {
       this.owner.register(
         'component:foo-bar',
         setComponentTemplate(precompileTemplate('hello'), class extends Component {})
@@ -18,7 +19,8 @@ moduleFor(
 
       this.assertText('hello');
 
-      runTask(() => this.rerender());
+      this.rerender();
+      await settled();
 
       this.assertText('hello');
     }
@@ -73,7 +75,7 @@ moduleFor(
       }, /Cannot call `setComponentTemplate` multiple times on the same class \(`Thing`\)/);
     }
 
-    '@test templates set with setComponentTemplate are inherited (native ES class extends)'() {
+    async '@test templates set with setComponentTemplate are inherited (native ES class extends)'() {
       let Parent = setComponentTemplate(precompileTemplate('hello'), class extends Component {});
 
       this.owner.register('component:foo-bar', class extends Parent {});
@@ -82,12 +84,13 @@ moduleFor(
 
       this.assertText('hello');
 
-      runTask(() => this.rerender());
+      this.rerender();
+      await settled();
 
       this.assertText('hello');
     }
 
-    '@test it can re-assign templates from another class'() {
+    async '@test it can re-assign templates from another class'() {
       let Foo = setComponentTemplate(precompileTemplate('shared'), class extends Component {});
       let Bar = setComponentTemplate(getComponentTemplate(Foo), class extends Component {});
 
@@ -98,7 +101,8 @@ moduleFor(
 
       this.assertText('shared|shared');
 
-      runTask(() => this.rerender());
+      this.rerender();
+      await settled();
 
       this.assertText('shared|shared');
     }

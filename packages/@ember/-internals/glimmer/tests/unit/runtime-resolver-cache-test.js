@@ -1,6 +1,7 @@
-import { RenderingTestCase, moduleFor, runTask } from 'internal-test-helpers';
+import { RenderingTestCase, moduleFor } from 'internal-test-helpers';
 
-import { set } from '@ember/object';
+import { tracked } from '@glimmer/tracking';
+import { settled } from '@ember/test-helpers';
 import { templateCacheCounters } from '@ember/-internals/glimmer';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
@@ -9,7 +10,13 @@ import Component from '@glimmer/component';
 moduleFor(
   'ember-glimmer runtime resolver cache',
   class extends RenderingTestCase {
-    '@test a helper definition is only generated once'() {
+    async '@test a helper definition is only generated once'() {
+      class State {
+        @tracked cond = true;
+      }
+
+      let state = new State();
+
       this.registerHelper('foo-bar', () => 'foo-bar helper!');
       this.registerHelper('baz-qux', () => 'baz-qux helper!');
 
@@ -18,14 +25,12 @@ moduleFor(
 
       this.render(
         `
-          {{~#if this.cond~}}
+          {{~#if this.state.cond~}}
             {{foo-bar}}
           {{~else~}}
             {{baz-qux}}
           {{~/if}}`,
-        {
-          cond: true,
-        }
+        { state }
       );
 
       this.assertText('foo-bar helper!');
@@ -41,7 +46,8 @@ moduleFor(
       );
 
       // show component-two for the first time
-      runTask(() => set(this.context, 'cond', false));
+      state.cond = false;
+      await settled();
 
       this.assertText('baz-qux helper!');
       this.expectCacheChanges(
@@ -52,19 +58,27 @@ moduleFor(
       );
 
       // show foo-bar again
-      runTask(() => set(this.context, 'cond', true));
+      state.cond = true;
+      await settled();
 
       this.assertText('foo-bar helper!');
       this.expectCacheChanges({}, 'toggle back to foo-bar cache hit');
 
       // show baz-qux again
-      runTask(() => set(this.context, 'cond', false));
+      state.cond = false;
+      await settled();
 
       this.assertText('baz-qux helper!');
       this.expectCacheChanges({}, 'toggle back to baz-qux cache hit');
     }
 
-    '@test a component definition is only generated once'() {
+    async '@test a component definition is only generated once'() {
+      class State {
+        @tracked componentName = 'component-one';
+      }
+
+      let state = new State();
+
       // static layout
       this.owner.register(
         'component:component-one',
@@ -79,9 +93,7 @@ moduleFor(
       this.getCacheCounters();
 
       // show component-one for the first time
-      this.render(`{{component this.componentName}}`, {
-        componentName: 'component-one',
-      });
+      this.render(`{{component this.state.componentName}}`, { state });
 
       this.assertText('One');
       this.expectCacheChanges(
@@ -95,7 +107,8 @@ moduleFor(
       );
 
       // show component-two for the first time
-      runTask(() => set(this.context, 'componentName', 'component-two'));
+      state.componentName = 'component-two';
+      await settled();
 
       this.assertText('Two');
       this.expectCacheChanges(
@@ -107,13 +120,15 @@ moduleFor(
       );
 
       // show component-one again
-      runTask(() => set(this.context, 'componentName', 'component-one'));
+      state.componentName = 'component-one';
+      await settled();
 
       this.assertText('One');
       this.expectCacheChanges({}, 'toggle back to component-one no change');
 
       // show component-two again
-      runTask(() => set(this.context, 'componentName', 'component-two'));
+      state.componentName = 'component-two';
+      await settled();
 
       this.assertText('Two');
       this.expectCacheChanges({}, 'toggle back to component-two no change');

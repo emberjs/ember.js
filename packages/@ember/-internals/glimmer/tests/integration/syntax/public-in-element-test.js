@@ -1,26 +1,37 @@
-import { moduleFor, RenderingTestCase, strip, equalTokens, runTask } from 'internal-test-helpers';
+import { moduleFor, RenderingTestCase, strip, equalTokens } from 'internal-test-helpers';
 
-import { set } from '@ember/object';
+import { tracked } from '@glimmer/tracking';
+import { settled } from '@ember/test-helpers';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
 
 import Component from '@glimmer/component';
 
+class State {
+  @tracked text;
+  @tracked showModal = false;
+
+  constructor(text) {
+    this.text = text;
+  }
+}
+
 moduleFor(
   '{{in-element}}',
   class extends RenderingTestCase {
-    ['@test allows rendering into an external element']() {
+    async ['@test allows rendering into an external element']() {
       let someElement = document.createElement('div');
+      let state = new State('Whoop!');
 
       this.render(
         strip`
           {{#in-element this.someElement}}
-            {{this.text}}
+            {{this.state.text}}
           {{/in-element}}
         `,
         {
           someElement,
-          text: 'Whoop!',
+          state,
         }
       );
 
@@ -29,30 +40,33 @@ moduleFor(
 
       this.assertStableRerender();
 
-      runTask(() => set(this.context, 'text', 'Huzzah!!'));
+      state.text = 'Huzzah!!';
+      await settled();
 
       equalTokens(this.element, '<!---->');
       equalTokens(someElement, 'Huzzah!!');
 
-      runTask(() => set(this.context, 'text', 'Whoop!'));
+      state.text = 'Whoop!';
+      await settled();
 
       equalTokens(this.element, '<!---->');
       equalTokens(someElement, 'Whoop!');
     }
 
-    ["@test it replaces the external element's content by default"]() {
+    async ["@test it replaces the external element's content by default"]() {
       let someElement = document.createElement('div');
       someElement.appendChild(document.createTextNode('foo '));
+      let state = new State('bar');
 
       this.render(
         strip`
           {{#in-element this.someElement insertBefore=undefined}}
-            {{this.text}}
+            {{this.state.text}}
           {{/in-element}}
         `,
         {
           someElement,
-          text: 'bar',
+          state,
         }
       );
 
@@ -61,30 +75,33 @@ moduleFor(
 
       this.assertStableRerender();
 
-      runTask(() => set(this.context, 'text', 'bar!!'));
+      state.text = 'bar!!';
+      await settled();
 
       equalTokens(this.element, '<!---->');
       equalTokens(someElement, 'bar!!');
 
-      runTask(() => set(this.context, 'text', 'bar'));
+      state.text = 'bar';
+      await settled();
 
       equalTokens(this.element, '<!---->');
       equalTokens(someElement, 'bar');
     }
 
-    ['@test allows appending to the external element with insertBefore=null']() {
+    async ['@test allows appending to the external element with insertBefore=null']() {
       let someElement = document.createElement('div');
       someElement.appendChild(document.createTextNode('foo '));
+      let state = new State('bar');
 
       this.render(
         strip`
           {{#in-element this.someElement insertBefore=null}}
-            {{this.text}}
+            {{this.state.text}}
           {{/in-element}}
         `,
         {
           someElement,
-          text: 'bar',
+          state,
         }
       );
 
@@ -93,12 +110,14 @@ moduleFor(
 
       this.assertStableRerender();
 
-      runTask(() => set(this.context, 'text', 'bar!!'));
+      state.text = 'bar!!';
+      await settled();
 
       equalTokens(this.element, '<!---->');
       equalTokens(someElement, 'foo bar!!');
 
-      runTask(() => set(this.context, 'text', 'bar'));
+      state.text = 'bar';
+      await settled();
 
       equalTokens(this.element, '<!---->');
       equalTokens(someElement, 'foo bar');
@@ -158,7 +177,7 @@ moduleFor(
       }, /You cannot pass a null or undefined destination element to in-element/);
     }
 
-    ['@test components are cleaned up properly'](assert) {
+    async ['@test components are cleaned up properly'](assert) {
       let hooks = [];
 
       let someElement = document.createElement('div');
@@ -180,19 +199,19 @@ moduleFor(
           }
         )
       );
+      let state = new State('Whoop!');
 
       this.render(
         strip`
-          {{#if this.showModal}}
+          {{#if this.state.showModal}}
             {{#in-element this.someElement}}
-              {{modal-display text=this.text}}
+              {{modal-display text=this.state.text}}
             {{/in-element}}
           {{/if}}
         `,
         {
           someElement,
-          text: 'Whoop!',
-          showModal: false,
+          state,
         }
       );
 
@@ -201,22 +220,26 @@ moduleFor(
 
       this.assertStableRerender();
 
-      runTask(() => set(this.context, 'showModal', true));
+      state.showModal = true;
+      await settled();
 
       equalTokens(this.element, '<!---->');
       equalTokens(someElement, 'Whoop!');
 
-      runTask(() => set(this.context, 'text', 'Huzzah!'));
+      state.text = 'Huzzah!';
+      await settled();
 
       equalTokens(this.element, '<!---->');
       equalTokens(someElement, 'Huzzah!');
 
-      runTask(() => set(this.context, 'text', 'Whoop!'));
+      state.text = 'Whoop!';
+      await settled();
 
       equalTokens(this.element, '<!---->');
       equalTokens(someElement, 'Whoop!');
 
-      runTask(() => set(this.context, 'showModal', false));
+      state.showModal = false;
+      await settled();
 
       equalTokens(this.element, '<!---->');
       equalTokens(someElement, '');
@@ -224,18 +247,20 @@ moduleFor(
       assert.deepEqual(hooks, ['constructor', 'willDestroy']);
     }
 
-    ['@test appending to the root element should not cause double clearing']() {
+    async ['@test appending to the root element should not cause double clearing']() {
+      let state = new State('Whoop!');
+
       this.render(
         strip`
           Before
           {{#in-element this.rootElement insertBefore=null}}
-            {{this.text}}
+            {{this.state.text}}
           {{/in-element}}
           After
         `,
         {
           rootElement: this.element,
-          text: 'Whoop!',
+          state,
         }
       );
 
@@ -243,7 +268,8 @@ moduleFor(
 
       this.assertStableRerender();
 
-      runTask(() => set(this.context, 'text', 'Huzzah!'));
+      state.text = 'Huzzah!';
+      await settled();
 
       equalTokens(this.element, 'BeforeHuzzah!<!---->After');
 

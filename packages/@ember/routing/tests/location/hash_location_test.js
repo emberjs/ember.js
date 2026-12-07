@@ -1,8 +1,9 @@
-import { run } from '@ember/runloop';
-import { get } from '@ember/object';
+import { destroy } from '@ember/destroyable';
 import HashLocation from '@ember/routing/hash-location';
-import { moduleFor, AbstractTestCase } from 'internal-test-helpers';
+import { settled } from '@ember/test-helpers';
+import { moduleFor, AbstractTestCase, buildOwner } from 'internal-test-helpers';
 
+let owner;
 let location;
 
 function createLocation(options, assert) {
@@ -16,12 +17,16 @@ function createLocation(options, assert) {
         assert.ok(false, 'location.replace should not be called during testing');
       },
     };
+
+    constructor(owner) {
+      super(owner);
+      Object.assign(this, options);
+    }
   }
 
-  if (!options) {
-    options = {};
-  }
-  location = HashTestLocation.create(options);
+  owner = buildOwner();
+  owner.register('location:hash-test', HashTestLocation);
+  location = owner.lookup('location:hash-test');
 }
 
 function mockBrowserLocation(path) {
@@ -52,12 +57,13 @@ function triggerHashchange() {
 moduleFor(
   'HashLocation',
   class extends AbstractTestCase {
-    teardown() {
-      run(function () {
-        if (location) {
-          location.destroy();
-        }
-      });
+    async teardown() {
+      if (owner) {
+        destroy(owner);
+        await settled();
+      }
+      owner = undefined;
+      location = undefined;
     }
 
     ['@test HashLocation.getURL() returns the current url'](assert) {
@@ -113,8 +119,8 @@ moduleFor(
 
       location.setURL('/bar');
 
-      assert.equal(get(location, 'location.hash'), '/bar');
-      assert.equal(get(location, 'lastSetURL'), '/bar');
+      assert.equal(location.location.hash, '/bar');
+      assert.equal(location.lastSetURL, '/bar');
     }
 
     ['@test HashLocation.replaceURL() correctly replaces to the path with a page reload'](assert) {
@@ -133,7 +139,7 @@ moduleFor(
 
       location.replaceURL('/foo');
 
-      assert.equal(get(location, 'lastSetURL'), '/foo');
+      assert.equal(location.lastSetURL, '/foo');
     }
 
     ['@test HashLocation.onUpdateURL callback executes as expected'](assert) {
@@ -183,7 +189,7 @@ moduleFor(
       assert.equal(location.formatURL('/foo#bar'), '#/foo#bar');
     }
 
-    ['@test HashLocation.willDestroy() cleans up hashchange event listener'](assert) {
+    async ['@test HashLocation.willDestroy() cleans up hashchange event listener'](assert) {
       assert.expect(1);
 
       createLocation({}, assert);
@@ -196,8 +202,8 @@ moduleFor(
 
       triggerHashchange();
 
-      run(location, 'destroy');
-      location = null;
+      destroy(location);
+      await settled();
 
       triggerHashchange();
     }
