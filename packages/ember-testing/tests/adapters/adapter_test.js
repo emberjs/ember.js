@@ -1,4 +1,3 @@
-import { run } from '@ember/runloop';
 import Adapter from '../../lib/adapters/adapter';
 import { moduleFor, AbstractTestCase } from 'internal-test-helpers';
 
@@ -9,11 +8,7 @@ moduleFor(
   class extends AbstractTestCase {
     constructor() {
       super();
-      adapter = Adapter.create();
-    }
-
-    teardown() {
-      run(adapter, adapter.destroy);
+      adapter = new Adapter();
     }
 
     ['@test exception throws'](assert) {
