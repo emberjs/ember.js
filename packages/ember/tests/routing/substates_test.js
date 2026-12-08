@@ -870,8 +870,8 @@ moduleFor(
       await settled();
       assert.equal(
         this.appRouter.currentPath,
-        'grandma.mom',
-        'resolved parent routes render while sally is pending, with no loading substate'
+        'index',
+        'no route renders while sally is pending, because there is no loading substate'
       );
       assert.ok(
         loadingActionCalls > 0,
