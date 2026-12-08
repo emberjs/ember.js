@@ -13,6 +13,7 @@ import {
   removeNamespace,
   type Namespace as MetalNamespace,
 } from '@ember/-internals/metal/lib/namespace_search'; // Preloaded into namespaces
+import { get } from '@ember/-internals/metal/lib/property_get';
 import { getName, setName } from '@ember/-internals/utils/lib/name';
 import { guidFor } from '@ember/-internals/utils/lib/guid';
 import { assert } from '@ember/debug';
@@ -50,8 +51,13 @@ class Namespace extends EmberObject {
   }
 
   toString(): string {
-    let existing_name =
-      (this as { name?: unknown }).name || (this as { modulePrefix?: unknown }).modulePrefix;
+    /**
+      Classic namespaces can supply `name` through `unknownProperty`, which
+      only `get` calls. The build flag removes `get`, so it reads directly.
+    */
+    let existing_name = import.meta.env?.EMBER_DROP_CLASSIC_FEATURES
+      ? (this as { name?: unknown }).name || (this as { modulePrefix?: unknown }).modulePrefix
+      : get(this, 'name') || get(this, 'modulePrefix');
     if (existing_name) {
       assert("name wasn't a string", typeof existing_name === 'string');
       return existing_name;
