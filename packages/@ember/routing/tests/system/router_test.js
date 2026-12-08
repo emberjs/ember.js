@@ -2,7 +2,9 @@ import HashLocation from '@ember/routing/hash-location';
 import HistoryLocation from '@ember/routing/history-location';
 import NoneLocation from '@ember/routing/none-location';
 import Router, { triggerEvent } from '@ember/routing/router';
-import { runDestroy, buildOwner, moduleFor, AbstractTestCase } from 'internal-test-helpers';
+import { buildOwner, moduleFor, AbstractTestCase } from 'internal-test-helpers';
+import { destroy, isDestroyed } from '@ember/destroyable';
+import { settled } from '@ember/test-helpers';
 
 let owner;
 
@@ -54,8 +56,9 @@ moduleFor(
       owner.register('location:none', NoneLocation);
     }
 
-    teardown() {
-      runDestroy(owner);
+    async teardown() {
+      destroy(owner);
+      await settled();
       owner = null;
     }
 
@@ -95,13 +98,14 @@ moduleFor(
       assert.equal(typeof router.location, 'object', 'location is reified into an object');
     }
 
-    ['@test should destroy its location upon destroying the routers owner.'](assert) {
+    async ['@test should destroy its location upon destroying the routers owner.'](assert) {
       let router = createRouter();
-      let location = router.get('location');
+      let location = router.location;
 
-      runDestroy(owner);
+      destroy(owner);
+      await settled();
 
-      assert.ok(location.isDestroyed, 'location should be destroyed');
+      assert.ok(isDestroyed(location), 'location should be destroyed');
     }
 
     ['@test should instantiate its location with its `rootURL`'](assert) {
@@ -111,9 +115,9 @@ moduleFor(
         },
       });
 
-      let location = router.get('location');
+      let location = router.location;
 
-      assert.equal(location.get('rootURL'), '/rootdir/');
+      assert.equal(location.rootURL, '/rootdir/');
     }
 
     ['@test Router._routePath should consume identical prefixes'](assert) {
@@ -231,10 +235,11 @@ moduleFor(
       triggerEvent(routeInfos, false, ['loading']);
     }
 
-    ['@test transitionTo should throw an error when called after owner is destroyed']() {
+    async ['@test transitionTo should throw an error when called after owner is destroyed']() {
       let router = createRouter();
 
-      runDestroy(router);
+      destroy(router);
+      await settled();
 
       router.currentRouteName = 'route-a';
 

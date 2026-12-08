@@ -86,9 +86,9 @@ moduleFor(
           queryParams = ['sort'];
           sort = 'ASC';
 
-          init() {
+          constructor(owner) {
+            super(owner);
             assert.ok(false, 'should never create');
-            super.init(...arguments);
           }
         }
       );
