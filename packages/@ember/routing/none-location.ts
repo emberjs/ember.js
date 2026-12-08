@@ -1,3 +1,4 @@
+import type Owner from '@ember/-internals/owner';
 import { assert } from '@ember/debug';
 import type { default as EmberLocation, UpdateCallback } from '@ember/routing/location';
 import { escapeRegExp, LocationBase } from './lib/location-utils';
@@ -22,18 +23,17 @@ import { escapeRegExp, LocationBase } from './lib/location-utils';
 export default class NoneLocation extends LocationBase implements EmberLocation {
   static {
     /**
-      Prototype values, not class fields, so that `extend` and subclass
-      fields can override them.
+      Not after the class: the flag check there breaks tree-shaking, and the
+      plain base of the `EMBER_DROP_CLASSIC_FEATURES` build has no `reopen`.
     */
-    if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
-      Object.assign(this.prototype, { path: '', rootURL: '/' });
-    } else {
+    if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
       this.reopen({ path: '', rootURL: '/' });
     }
   }
 
   updateCallback?: UpdateCallback;
 
+  // Set in reopen so it can be overwritten with extend
   declare path: string;
 
   /**
@@ -43,7 +43,17 @@ export default class NoneLocation extends LocationBase implements EmberLocation 
     @property rootURL
     @default '/'
   */
+  // Set in reopen so it can be overwritten with extend
   declare rootURL: string;
+
+  constructor(owner?: Owner) {
+    super(owner);
+
+    if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+      this.path = '';
+      this.rootURL = '/';
+    }
+  }
 
   initState(): void {
     let { rootURL } = this;
