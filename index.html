@@ -59,6 +59,8 @@
     </script>
 
     <script type="module">
+      import setupMemoryCheck from './packages/internal-test-helpers/lib/ember-dev/setup-memory-check.ts';
+
       // tests in internal packages
       import.meta.glob('./packages/@ember/-internals/*/tests/**/*.{js,ts,gjs,gts}', {
         eager: true,
@@ -82,6 +84,9 @@
           eager: true,
         }
       );
+
+      /** The memory check must be the last test that QUnit runs. */
+      setupMemoryCheck();
 
       // ember-qunit calls the testem hook when a test imports it, and that call
       // throws if testem is already hooked. So testem loads after the tests.
