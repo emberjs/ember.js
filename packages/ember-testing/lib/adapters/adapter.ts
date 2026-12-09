@@ -16,7 +16,7 @@ interface Adapter extends EmberObject {
   asyncEnd(): void;
   exception(error: unknown): never;
 }
-const Adapter = EmberObject.extend({
+const ClassicAdapter = EmberObject.extend({
   /**
     This callback will be called whenever an async operation is about to start.
 
@@ -57,5 +57,23 @@ const Adapter = EmberObject.extend({
     throw error;
   },
 });
+
+/**
+  The `TestAdapter` base class when the `EMBER_DROP_CLASSIC_FEATURES` build
+  flag is set. It extends no other class, so create adapters with `new`.
+*/
+class PlainAdapter {
+  asyncStart(): void {}
+
+  asyncEnd(): void {}
+
+  exception(error: unknown): never {
+    throw error;
+  }
+}
+
+const Adapter = (
+  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? PlainAdapter : ClassicAdapter
+) as typeof ClassicAdapter;
 
 export default Adapter;

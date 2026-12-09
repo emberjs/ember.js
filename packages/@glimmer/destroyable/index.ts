@@ -17,7 +17,6 @@ type DestroyableState = 0 | 1 | 2;
 type OneOrMany<T> = null | T | BrandedArray<T>;
 
 interface DestroyableMeta<T extends Destroyable> {
-  source?: T;
   parents: OneOrMany<Destroyable>;
   children: OneOrMany<Destroyable>;
   eagerDestructors: OneOrMany<Destructor<T>>;
@@ -90,20 +89,14 @@ function remove<T extends object>(collection: OneOrMany<T>, item: T, message: st
   }
 }
 
-function createMeta<T extends Destroyable>(destroyable: T): DestroyableMeta<T> {
-  let meta: DestroyableMeta<Destroyable> = {
+function createMeta<T extends Destroyable>(): DestroyableMeta<T> {
+  return {
     parents: null,
     children: null,
     eagerDestructors: null,
     destructors: null,
     state: LIVE_STATE,
   };
-
-  if (DEBUG) {
-    meta.source = destroyable;
-  }
-
-  return meta as unknown as DestroyableMeta<T>;
 }
 
 function getDestroyableMeta<T extends Destroyable>(destroyable: T): DestroyableMeta<T> {
@@ -114,7 +107,7 @@ function getDestroyableMeta<T extends Destroyable>(destroyable: T): DestroyableM
 
   // `in` rather than a write, so this stays a read for everything else.
   if (DESTROYABLE_META_KEY in slotted) {
-    let meta = createMeta(destroyable);
+    let meta = createMeta<T>();
 
     slotted[DESTROYABLE_META_KEY] = meta;
 
@@ -128,11 +121,11 @@ function getDestroyableMeta<T extends Destroyable>(destroyable: T): DestroyableM
   let meta = DESTROYABLE_META.get(destroyable);
 
   if (meta === undefined) {
-    meta = createMeta(destroyable) as unknown as DestroyableMeta<Destroyable>;
+    meta = createMeta<Destroyable>();
     DESTROYABLE_META.set(destroyable, meta);
   }
 
-  return meta as unknown as DestroyableMeta<T>;
+  return meta;
 }
 
 export function associateDestroyableChild<T extends Destroyable>(parent: Destroyable, child: T): T {
@@ -223,6 +216,13 @@ export function destroy(destroyable: Destroyable) {
   scheduleDestroyed(() => {
     iterate(parents, removeChildFromParent, destroyable);
     meta.state = DESTROYED_STATE;
+
+    /**
+     * A destroyed object does not use these lists again.
+     * A destructor or a parent often holds the object itself, and V8's minor GC
+     * keeps a `WeakMap` entry whose value holds its own key until the next major GC.
+     */
+    meta.parents = meta.children = meta.eagerDestructors = meta.destructors = null;
   });
 }
 
@@ -309,10 +309,9 @@ if (DEBUG) {
 
     let undestroyed: object[] = [];
 
-    map.forEach((meta) => {
+    map.forEach((meta, destroyable) => {
       if (meta.state !== DESTROYED_STATE) {
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- @fixme
-        undestroyed.push(meta.source!);
+        undestroyed.push(destroyable);
       }
     });
 

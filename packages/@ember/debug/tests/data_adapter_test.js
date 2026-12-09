@@ -3,6 +3,7 @@ import { DEPRECATIONS } from '@ember/-internals/deprecations';
 import {
   moduleFor,
   ApplicationTestCase,
+  runDestroy,
   expectDeprecation,
   expectNoDeprecation,
   testUnless,
@@ -46,6 +47,31 @@ moduleFor(
         release();
         assert.strictEqual(adapter.releaseMethods.length, 0);
       });
+    }
+
+    async ['@test destroying the application releases the watchers'](assert) {
+      let adapter = await this.adapter();
+
+      adapter.watchRecords(
+        'post',
+        () => {},
+        () => {},
+        () => {}
+      );
+      adapter.releaseMethods.push(() => assert.step('release'));
+      adapter.watchModelTypes(
+        () => {},
+        () => {}
+      );
+
+      assert.strictEqual(adapter.recordsWatchers.size, 1);
+      assert.notStrictEqual(adapter.flushWatchers, null);
+
+      runDestroy(this.applicationInstance);
+
+      assert.verifySteps(['release']);
+      assert.strictEqual(adapter.recordsWatchers.size, 0);
+      assert.strictEqual(adapter.flushWatchers, null);
     }
 
     async [`${testUnless(isRemoved)} @test releaseMethods supports pushObject and removeObject`](

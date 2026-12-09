@@ -1,6 +1,7 @@
-import { RenderingTestCase, moduleFor, strip, runTask } from 'internal-test-helpers';
+import { RenderingTestCase, moduleFor, strip } from 'internal-test-helpers';
 
-import { set } from '@ember/object';
+import { tracked } from '@glimmer/tracking';
+import { settled } from '@ember/test-helpers';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
 
@@ -37,10 +38,17 @@ moduleFor(
 moduleFor(
   'Syntax test: {{#if}}',
   class extends RenderingTestCase {
-    ['@test using `if` with an `{{each}}` destroys components when transitioning to and from inverse (GH #12267)'](
+    async ['@test using `if` with an `{{each}}` destroys components when transitioning to and from inverse (GH #12267)'](
       assert
     ) {
       let destroyedChildrenCount = 0;
+
+      class State {
+        @tracked cond = true;
+        numbers = [1, 2, 3];
+      }
+
+      let state = new State();
 
       this.owner.register(
         'component:foo-bar',
@@ -57,54 +65,66 @@ moduleFor(
 
       this.render(
         strip`
-      {{#if this.cond}}
-        {{#each this.numbers as |number|}}
+      {{#if this.state.cond}}
+        {{#each this.state.numbers as |number|}}
           {{foo-bar number=number}}
         {{/each}}
       {{else}}
         Nothing Here!
       {{/if}}`,
-        { cond: true, numbers: [1, 2, 3] }
+        { state }
       );
 
       this.assertText('123');
 
-      runTask(() => this.rerender());
+      this.rerender();
+      await settled();
 
       this.assertText('123');
 
-      runTask(() => set(this.context, 'cond', false));
+      state.cond = false;
+      await settled();
 
       this.assertText('Nothing Here!');
       assert.equal(destroyedChildrenCount, 3, 'the children were properly destroyed');
 
-      runTask(() => set(this.context, 'cond', true));
+      state.cond = true;
+      await settled();
 
       this.assertText('123');
     }
 
-    ['@test looking up `undefined` property defaults to false']() {
+    async ['@test looking up `undefined` property defaults to false']() {
+      class State {
+        @tracked foo = {};
+      }
+
+      let state = new State();
+
       this.render(
         strip`
-      {{#if this.foo.bar.baz}}
+      {{#if this.state.foo.bar.baz}}
         Here!
       {{else}}
         Nothing Here!
       {{/if}}`,
-        { foo: {} }
+        { state }
       );
 
       this.assertText('Nothing Here!');
 
-      runTask(() => this.rerender());
+      this.rerender();
+      await settled();
 
       this.assertText('Nothing Here!');
 
-      runTask(() => set(this.context, 'foo', { bar: { baz: true } }));
+      state.foo = { bar: { baz: true } };
+      await settled();
 
       this.assertText('Here!');
 
-      runTask(() => set(this.context, 'foo', {}));
+      state.foo = {};
+      await settled();
 
       this.assertText('Nothing Here!');
     }

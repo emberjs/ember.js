@@ -83,9 +83,8 @@
   },
   "dependencies": {
     "@babel/core": "^7.24.4",
-    "@embroider/addon-shim": "^1.10.2",
+    "@embroider/addon-shim": "^1.11.0",
     "@simple-dom/interface": "^1.4.0",
-    "broccoli-file-creator": "^2.1.1",
     "chalk": "^4.0.0",
     "ember-cli-get-component-path-option": "^1.0.0",
     "ember-cli-normalize-entity-name": "^1.0.0",
@@ -106,7 +105,7 @@
     "@babel/plugin-transform-typescript": "^7.26.8",
     "@babel/preset-env": "^7.16.11",
     "@babel/types": "^7.22.5",
-    "@ember/test-helpers": "^5.7.0",
+    "@ember/test-helpers": "^5.8.1",
     "@embroider/macros": "^1.20.2",
     "@embroider/shared-internals": "^3.0.2",
     "@embroider/vite": "^1.7.2",
@@ -147,7 +146,7 @@
     "expect-type": "^0.15.0",
     "fs-extra": "^11.1.1",
     "git-repo-info": "^2.1.1",
-    "glob": "^14.0.0",
+    "glob": "^15.0.0",
     "globals": "^17.0.0",
     "kill-port-process": "^3.2.1",
     "mitata": "^1.0.34",
@@ -199,6 +198,7 @@
       "@tracerbench/core@8.0.1": "patches/@tracerbench__core@8.0.1.patch",
       "agadoo": "patches/agadoo.patch",
       "@ember/test-helpers@5.7.0": "patches/@ember__test-helpers@5.7.0.patch",
+      "@ember/test-helpers@5.8.1": "patches/@ember__test-helpers@5.8.1.patch",
       "ember-qunit@9.1.0": "patches/ember-qunit@9.1.0.patch"
     }
   },

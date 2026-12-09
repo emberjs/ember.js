@@ -189,6 +189,7 @@ export default class DSLImpl implements DSL {
       instanceId: uuid++,
       mountPoint: fullName,
       fullName,
+      parent: this.options.engineInfo,
     };
 
     let path = options.path;

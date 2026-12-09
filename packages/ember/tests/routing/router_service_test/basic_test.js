@@ -1,6 +1,5 @@
 import Route from '@ember/routing/route';
 import NoneLocation from '@ember/routing/none-location';
-import { set } from '@ember/object';
 import { RouterTestCase, moduleFor } from 'internal-test-helpers';
 import { service } from '@ember/service';
 
@@ -133,7 +132,7 @@ moduleFor(
         class extends Route {
           constructor(owner) {
             super(owner);
-            set(this._router, 'rootURL', '/homepage');
+            this._router.rootURL = '/homepage';
           }
         }
       );
@@ -162,7 +161,8 @@ moduleFor(
           class extends Router {
             @service('router') routerService;
 
-            init() {
+            constructor(owner) {
+              super(owner);
               this.routerService.one('routeDidChange', () => {
                 assert.ok(true, 'routeDidChange event listener called');
               });

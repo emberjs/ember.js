@@ -4400,6 +4400,9 @@ scenarios.forEach(function (scenario) {
     await transitionToWithAbort(assert, router, 'about');
     await transitionToWithAbort(assert, router, '/admin/about');
 
+    /** The redirect to login must settle before login handles events. */
+    await router.activeTransition;
+
     // Log in. This will retry the last failed transition to 'about'.
     router.trigger('logUserIn');
   });
@@ -4413,6 +4416,9 @@ scenarios.forEach(function (scenario) {
     await transitionToWithAbort(assert, router, '/admin/about');
     await transitionToWithAbort(assert, router, 'about');
 
+    /** The redirect to login must settle before login handles events. */
+    await router.activeTransition;
+
     // Log in. This will retry the last failed transition to 'about'.
     router.trigger('logUserIn');
   });
@@ -4423,6 +4429,9 @@ scenarios.forEach(function (scenario) {
     setupAuthenticatedExample(assert);
 
     await transitionToWithAbort(assert, router, '/admin/posts/5');
+
+    /** The redirect to login must settle before login handles events. */
+    await router.activeTransition;
 
     // Log in. This will retry the last failed transition to '/posts/5'.
     router.trigger('logUserIn');

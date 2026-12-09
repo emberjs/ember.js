@@ -1,7 +1,8 @@
 import * as RSVP from 'rsvp';
 import Route from '@ember/routing/route';
 import { precompileTemplate } from '@ember/template-compilation';
-import { moduleFor, ApplicationTestCase, runTask } from 'internal-test-helpers';
+import { moduleFor, ApplicationTestCase } from 'internal-test-helpers';
+import { settled } from '@ember/test-helpers';
 
 function assertHasClass(assert, selector, label) {
   let testLabel = `${selector.attr('id')} should have class ${label}`;
@@ -84,12 +85,14 @@ moduleFor(
       this.newsDefer = null;
     }
 
-    ['@test while a transition is underway'](assert) {
+    async ['@test while a transition is underway'](assert) {
       let $index = this.$('#index-link > a');
       let $about = this.$('#about-link > a');
       let $other = this.$('#other-link > a');
 
-      runTask(() => $about.click());
+      $about.click();
+
+      await settled();
 
       assertHasClass(assert, $index, 'active');
       assertHasNoClass(assert, $about, 'active');
@@ -103,7 +106,9 @@ moduleFor(
       assertHasNoClass(assert, $about, 'ember-transitioning-out');
       assertHasNoClass(assert, $other, 'ember-transitioning-out');
 
-      runTask(() => this.aboutDefer.resolve());
+      this.aboutDefer.resolve();
+
+      await settled();
 
       assertHasNoClass(assert, $index, 'active');
       assertHasClass(assert, $about, 'active');
@@ -118,12 +123,14 @@ moduleFor(
       assertHasNoClass(assert, $other, 'ember-transitioning-out');
     }
 
-    ['@test while a transition is underway with activeClass is false'](assert) {
+    async ['@test while a transition is underway with activeClass is false'](assert) {
       let $index = this.$('#index-link > a');
       let $news = this.$('#news-link > a');
       let $other = this.$('#other-link > a');
 
-      runTask(() => $news.click());
+      $news.click();
+
+      await settled();
 
       assertHasClass(assert, $index, 'active');
       assertHasNoClass(assert, $news, 'active');
@@ -137,7 +144,9 @@ moduleFor(
       assertHasNoClass(assert, $news, 'ember-transitioning-out');
       assertHasNoClass(assert, $other, 'ember-transitioning-out');
 
-      runTask(() => this.newsDefer.resolve());
+      this.newsDefer.resolve();
+
+      await settled();
 
       assertHasNoClass(assert, $index, 'active');
       assertHasNoClass(assert, $news, 'active');

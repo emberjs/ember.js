@@ -3,6 +3,10 @@
 */
 
 import EmberObject from '@ember/object';
+import type Container from '@ember/-internals/container/lib/container';
+import { destroy, isDestroyed, isDestroying, registerDestructor } from '@glimmer/destroyable';
+import { scheduleDestroyed } from '@glimmer/global-context';
+import { _drainScheduledDestroys } from '@ember/-internals/glimmer/lib/environment';
 import { assert } from '@ember/debug';
 import { default as Registry, privatize as P } from '@ember/-internals/container/lib/registry';
 import { guidFor } from '@ember/-internals/utils/lib/guid';
@@ -13,7 +17,7 @@ import InternalContainerProxyMixin from '@ember/-internals/runtime/lib/mixins/co
 import InternalRegistryProxyMixin from '@ember/-internals/runtime/lib/mixins/registry_proxy-internal';
 import type { InternalOwner } from '@ember/-internals/owner';
 import type Owner from '@ember/-internals/owner';
-import { type FullName, isFactory } from '@ember/-internals/owner';
+import { type FullName, type RegisterOptions, isFactory } from '@ember/-internals/owner';
 import type Engine from '@ember/engine';
 import type Application from '@ember/application';
 import type { SimpleElement } from '@simple-dom/interface';
@@ -59,10 +63,130 @@ export interface EngineInstanceOptions {
 // type checking, we have broken part of our public API contract. Medium-term,
 // the goal here is to `EngineInstance` simple be `Owner`.
 interface EngineInstance extends RegistryProxyMixin, ContainerProxyMixin, InternalOwner, Owner {}
-class EngineInstance extends EmberObject.extend(
-  InternalRegistryProxyMixin,
-  InternalContainerProxyMixin
-) {
+
+interface PlainEngineInstanceProps extends EngineInstanceOptions {
+  base?: Engine;
+  application?: Application;
+}
+
+/**
+  The base class of `EngineInstance` when the `EMBER_DROP_CLASSIC_FEATURES`
+  build flag is set. It extends no other class, and it has the methods of
+  the registry and container proxies itself.
+
+  `create` passes its properties to the constructor, so that the registry
+  can fall back to the registry of the base engine from the start.
+*/
+class PlainEngineInstanceBase {
+  static create<T extends PlainEngineInstanceBase>(
+    this: new (props: PlainEngineInstanceProps) => T,
+    props: PlainEngineInstanceProps
+  ): T {
+    return new this(props);
+  }
+
+  declare base: Engine;
+  declare application: Application;
+  declare mountPoint?: string;
+  declare routable?: boolean;
+  declare __registry__: Registry;
+  declare __container__: Container;
+
+  constructor(props: PlainEngineInstanceProps) {
+    let base = props.base ?? props.application;
+    assert('An engine instance needs a base engine or an application', base);
+
+    this.base = base;
+    this.application = props.application as Application;
+    this.mountPoint = props.mountPoint;
+    this.routable = props.routable;
+
+    guidFor(this);
+
+    let registry = (this.__registry__ = new Registry({ fallback: base.__registry__ }));
+    this.__container__ = registry.container({ owner: this as unknown as EngineInstance });
+
+    registerDestructor(this, () => destroyContainer(this.__container__), true);
+  }
+
+  get isDestroying(): boolean {
+    return isDestroying(this);
+  }
+
+  get isDestroyed(): boolean {
+    return isDestroyed(this);
+  }
+
+  destroy(): this {
+    destroy(this);
+    return this;
+  }
+
+  resolveRegistration(fullName: FullName) {
+    assert('fullName must be a proper full name', this.__registry__.isValidFullName(fullName));
+    return this.__registry__.resolve(fullName);
+  }
+
+  register(fullName: FullName, factory: object, options?: RegisterOptions) {
+    /** The registry checks the factory when it registers it. */
+    return this.__registry__.register(fullName, factory as never, options);
+  }
+
+  hasRegistration(fullName: FullName) {
+    return this.__registry__.has(fullName);
+  }
+
+  registeredOption(...args: Parameters<Registry['getOption']>) {
+    return this.__registry__.getOption(...args);
+  }
+
+  registerOptions(...args: Parameters<Registry['options']>) {
+    return this.__registry__.options(...args);
+  }
+
+  registeredOptions(...args: Parameters<Registry['getOptions']>) {
+    return this.__registry__.getOptions(...args);
+  }
+
+  registerOptionsForType(...args: Parameters<Registry['optionsForType']>) {
+    return this.__registry__.optionsForType(...args);
+  }
+
+  registeredOptionsForType(...args: Parameters<Registry['getOptionsForType']>) {
+    return this.__registry__.getOptionsForType(...args);
+  }
+
+  ownerInjection() {
+    return this.__container__.ownerInjection();
+  }
+
+  lookup(...args: Parameters<Container['lookup']>) {
+    return this.__container__.lookup(...args);
+  }
+
+  factoryFor(...args: Parameters<Container['factoryFor']>) {
+    return this.__container__.factoryFor(...args);
+  }
+}
+
+function destroyContainer(container: Container) {
+  container.destroy();
+  scheduleDestroyed(() => container.finalizeDestroy());
+  _drainScheduledDestroys();
+}
+
+/** A function, so that the build with the flag does not create the classic base. */
+function classicEngineInstanceBase() {
+  return EmberObject.extend(InternalRegistryProxyMixin, InternalContainerProxyMixin);
+}
+
+const EngineInstanceBase = (
+  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES
+    ? PlainEngineInstanceBase
+    : classicEngineInstanceBase()
+) as ReturnType<typeof classicEngineInstanceBase>;
+
+class EngineInstance extends EngineInstanceBase {
   /**
    @private
    @method setupRegistry

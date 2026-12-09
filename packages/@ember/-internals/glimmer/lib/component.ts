@@ -440,7 +440,7 @@ declare const SIGNATURE: unique symbol;
   <div id="ember1" class="ember-view empty"></div>
   ```
 
-  If you want to add a class name for a property which evaluates to true and and
+  If you want to add a class name for a property which evaluates to true and
   a different class name if it evaluates to false, you can pass a binding like
   this:
 
@@ -561,7 +561,7 @@ declare const SIGNATURE: unique symbol;
   ```
 
   Note that the `href` attribute is ultimately set to `http://bing.com`, despite
-  it having attribute binidng to the `url` property, which was set to
+  it having attribute binding to the `url` property, which was set to
   `http://google.com`.
 
   Namespaced attributes (e.g. `xlink:href`) are supported, but have to be

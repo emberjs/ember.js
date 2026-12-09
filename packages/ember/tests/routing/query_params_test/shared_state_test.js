@@ -1,6 +1,6 @@
 import Controller from '@ember/controller';
 import Service, { service } from '@ember/service';
-import { run } from '@ember/runloop';
+import { settled } from '@ember/test-helpers';
 import { QueryParamTestCase, moduleFor } from 'internal-test-helpers';
 import { precompileTemplate } from '@ember/template-compilation';
 
@@ -59,35 +59,34 @@ moduleFor(
       return this.visit('/');
     }
 
-    ['@test can modify shared state before transition'](assert) {
+    async ['@test can modify shared state before transition'](assert) {
       assert.expect(1);
 
-      return this.boot().then(() => {
-        this.$input = document.getElementById('filters-checkbox');
+      await this.boot();
+      this.$input = document.getElementById('filters-checkbox');
 
-        // click the checkbox once to set filters.shared to false
-        run(this.$input, 'click');
+      // click the checkbox once to set filters.shared to false
+      this.$input.click();
+      await settled();
 
-        return this.visit('/dashboard').then(() => {
-          assert.ok(true, 'expecting navigating to dashboard to succeed');
-        });
-      });
+      await this.visit('/dashboard');
+      assert.ok(true, 'expecting navigating to dashboard to succeed');
     }
 
-    ['@test can modify shared state back to the default value before transition'](assert) {
+    async ['@test can modify shared state back to the default value before transition'](assert) {
       assert.expect(1);
 
-      return this.boot().then(() => {
-        this.$input = document.getElementById('filters-checkbox');
+      await this.boot();
+      this.$input = document.getElementById('filters-checkbox');
 
-        // click the checkbox twice to set filters.shared to false and back to true
-        run(this.$input, 'click');
-        run(this.$input, 'click');
+      // click the checkbox twice to set filters.shared to false and back to true
+      this.$input.click();
+      await settled();
+      this.$input.click();
+      await settled();
 
-        return this.visit('/dashboard').then(() => {
-          assert.ok(true, 'expecting navigating to dashboard to succeed');
-        });
-      });
+      await this.visit('/dashboard');
+      assert.ok(true, 'expecting navigating to dashboard to succeed');
     }
   }
 );

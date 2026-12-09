@@ -9,6 +9,8 @@ import {
 } from 'internal-test-helpers';
 import Service, { service } from '@ember/service';
 import EmberRoute from '@ember/routing/route';
+import EmberRouter from '@ember/routing/router';
+import { isDestroyed } from '@ember/destroyable';
 import ObjectProxy from '@ember/object/proxy';
 import { getDebugFunction, setDebugFunction } from '@ember/debug';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
@@ -34,6 +36,18 @@ moduleFor(
       super.teardown();
       runDestroy(route);
       route = routeOne = routeTwo = lookupHash = undefined;
+    }
+
+    ['@test a route can be destroyed before its router is set up'](assert) {
+      let owner = buildOwner();
+      owner.register('router:main', EmberRouter);
+      owner.register('route:index', EmberRoute);
+      let indexRoute = owner.lookup('route:index');
+
+      runDestroy(indexRoute);
+      assert.true(isDestroyed(indexRoute));
+
+      runDestroy(owner);
     }
 
     ['@test default store can be overridden'](assert) {
@@ -280,14 +294,6 @@ moduleFor(
           routable: true,
 
           mountPoint: 'foo.bar',
-
-          lookup(name) {
-            if (name === 'route:posts') {
-              return postsRoute;
-            } else if (name === 'route:application') {
-              return applicationRoute;
-            }
-          },
         },
       });
 
@@ -306,6 +312,8 @@ moduleFor(
       setOwner(applicationRoute, engineInstance);
       setOwner(postsRoute, engineInstance);
       setOwner(route, engineInstance);
+      engineInstance.register('route:application', applicationRoute, { instantiate: false });
+      engineInstance.register('route:posts', postsRoute, { instantiate: false });
 
       assert.deepEqual(
         route.paramsFor('application'),
@@ -341,14 +349,6 @@ moduleFor(
           routable: true,
 
           mountPoint: 'foo.bar',
-
-          lookup(name) {
-            if (name === 'route:posts') {
-              return postsRoute;
-            } else if (name === 'route:application') {
-              return applicationRoute;
-            }
-          },
         },
       });
 
@@ -365,6 +365,8 @@ moduleFor(
       setOwner(applicationRoute, engineInstance);
       setOwner(postsRoute, engineInstance);
       setOwner(route, engineInstance);
+      engineInstance.register('route:application', applicationRoute, { instantiate: false });
+      engineInstance.register('route:posts', postsRoute, { instantiate: false });
 
       assert.strictEqual(route.modelFor('application'), applicationModel);
       assert.strictEqual(route.modelFor('posts'), postsModel);

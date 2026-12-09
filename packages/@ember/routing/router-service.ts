@@ -34,6 +34,16 @@ function cleanURL(url: string, rootURL: string) {
 type EventName = 'routeWillChange' | 'routeDidChange';
 
 /**
+  A `@computed` property can depend on these getters only through
+  `dependentKeyCompat`. With the flag, the getters stay plain.
+*/
+const classicDependentKey = (
+  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES
+    ? (_target: unknown, _key: unknown, desc?: PropertyDescriptor) => desc
+    : dependentKeyCompat
+) as typeof dependentKeyCompat;
+
+/**
    The Router service is the public API that provides access to the router.
 
    The immediate benefit of the Router service is that you can inject it into components,
@@ -724,7 +734,7 @@ class RouterService extends Service {
     @type {String | null}
     @public
   */
-  @dependentKeyCompat
+  @classicDependentKey
   get currentRouteName(): this['_router']['currentRouteName'] {
     return this._router.currentRouteName;
   }
@@ -755,7 +765,7 @@ class RouterService extends Service {
     @type String
     @public
   */
-  @dependentKeyCompat
+  @classicDependentKey
   get currentURL(): this['_router']['currentURL'] {
     return this._router.currentURL;
   }
@@ -796,7 +806,7 @@ class RouterService extends Service {
     @see {Location}
     @public
   */
-  @dependentKeyCompat
+  @classicDependentKey
   get location(): this['_router']['location'] {
     return this._router.location;
   }
@@ -828,7 +838,7 @@ class RouterService extends Service {
     @default '/'
     @public
   */
-  @dependentKeyCompat
+  @classicDependentKey
   get rootURL(): this['_router']['rootURL'] {
     return this._router.rootURL;
   }
@@ -862,7 +872,7 @@ class RouterService extends Service {
     @type RouteInfo
     @public
   */
-  @dependentKeyCompat
+  @classicDependentKey
   get currentRoute(): this['_router']['currentRoute'] {
     return this._router.currentRoute;
   }

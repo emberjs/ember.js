@@ -2,7 +2,6 @@ import { service } from '@ember/service';
 import { action } from '@ember/object';
 import Component from '@glimmer/component';
 import Route from '@ember/routing/route';
-import { get } from '@ember/object';
 import { RouterTestCase, moduleFor } from 'internal-test-helpers';
 import * as RSVP from 'rsvp';
 import { precompileTemplate } from '@ember/template-compilation';
@@ -17,7 +16,7 @@ let InstrumentedRoute = class extends Route {
 
   constructor(owner) {
     super(owner);
-    let service = get(this, 'routerService');
+    let service = this.routerService;
     service.on('routeWillChange', (transition) => {
       results.push([
         `${service.currentRouteName} - ${service.currentRoute?.name}`,
@@ -39,7 +38,7 @@ let InstrumentedRoute = class extends Route {
   }
 
   activate() {
-    let service = get(this, 'routerService');
+    let service = this.routerService;
     results.push([
       `${service.currentRouteName} - ${service.currentRoute?.name}`,
       `${this.routeName} activate`,
@@ -48,7 +47,7 @@ let InstrumentedRoute = class extends Route {
   }
 
   redirect() {
-    let service = get(this, 'routerService');
+    let service = this.routerService;
     results.push([
       `${service.currentRouteName} - ${service.currentRoute?.name}`,
       `${this.routeName} redirect`,
@@ -57,7 +56,7 @@ let InstrumentedRoute = class extends Route {
   }
 
   beforeModel() {
-    let service = get(this, 'routerService');
+    let service = this.routerService;
     results.push([
       `${service.currentRouteName} - ${service.currentRoute?.name}`,
       `${this.routeName} beforeModel`,
@@ -66,7 +65,7 @@ let InstrumentedRoute = class extends Route {
   }
 
   model() {
-    let service = get(this, 'routerService');
+    let service = this.routerService;
     results.push([
       `${service.currentRouteName} - ${service.currentRoute?.name}`,
       `${this.routeName} model`,
@@ -78,7 +77,7 @@ let InstrumentedRoute = class extends Route {
   }
 
   afterModel() {
-    let service = get(this, 'routerService');
+    let service = this.routerService;
     results.push([
       `${service.currentRouteName} - ${service.currentRoute?.name}`,
       `${this.routeName} afterModel`,
@@ -88,7 +87,7 @@ let InstrumentedRoute = class extends Route {
 
   @action
   willTransition(transition) {
-    let service = get(this, 'routerService');
+    let service = this.routerService;
     results.push([
       `${service.currentRouteName} - ${service.currentRoute?.name}`,
       `${this.routeName} willTransition: ${transition.from && transition.from.name} - ${
@@ -101,7 +100,7 @@ let InstrumentedRoute = class extends Route {
 
   @action
   didTransition() {
-    let service = get(this, 'routerService');
+    let service = this.routerService;
     results.push([
       `${service.currentRouteName} - ${service.currentRoute?.name}`,
       `${this.routeName} didTransition`,

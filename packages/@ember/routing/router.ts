@@ -14,7 +14,7 @@ import { hasClassicInterop } from '@ember/-internals/routing/route-managers/api'
 import { default as BucketCache } from './lib/cache';
 import { default as DSL, type DSLCallback } from './lib/dsl';
 import RouterState from './lib/router_state';
-import type { EngineRouteInfo } from './lib/engines';
+import type { EngineInfo, EngineRouteInfo } from './lib/engines';
 import {
   calculateCacheKey,
   extractRouteArgs,
@@ -32,7 +32,6 @@ import EmberObject from '@ember/object';
 import Evented from '@ember/object/evented';
 import { queryParamArray } from '@ember/-internals/routing/route-managers/classic/query-params';
 import { assert, info } from '@ember/debug';
-import { cancel, later } from '@ember/runloop';
 import { scheduleMethodOnce } from '@ember/-internals/utils/lib/microtask-scheduling';
 import { associateDestroyableChild } from '@glimmer/destroyable';
 import { DEBUG } from '@glimmer/env';
@@ -436,7 +435,15 @@ class EmberRouter extends EmberObject {
       assert('BUG: Missing factory for route', factoryManager);
       const RouteClass = factoryManager.class as object;
 
-      if (routeOwner !== mainOwner && !hasDefaultSerialize((RouteClass as any).prototype)) {
+      // Engine routes serialize with the engine's `serializeMethod`, so a route's
+      // own `serialize` would be ignored. A route from another manager may not
+      // have one at all.
+      const prototype = (RouteClass as any).prototype;
+      if (
+        routeOwner !== mainOwner &&
+        prototype?.serialize !== undefined &&
+        !hasDefaultSerialize(prototype)
+      ) {
         throw new Error('Defining a custom serialize method on an Engine route is not supported.');
       }
 
@@ -624,50 +631,8 @@ class EmberRouter extends EmberObject {
         return router.isDestroying || router.isDestroyed;
       }
 
-      #pendingOutletFlush: ReturnType<typeof later> | null = null;
-
-      protected override scheduleOutletUpdate(immediate = false): void {
-        if (immediate) {
-          if (this.#pendingOutletFlush !== null) {
-            cancel(this.#pendingOutletFlush);
-            this.#pendingOutletFlush = null;
-          }
-          scheduleMethodOnce(router, '_setOutlets');
-          return;
-        }
-
-        // Incremental (mid-transition) passes are coalesced onto the next
-        // timer tick: an instant-resolving transition never yields the event
-        // loop, so its per-route readiness folds into the settle-time render
-        // (12 passes down to 2, measured on a 9-deep transition); a genuinely
-        // pending model yields, the timer fires, and parents still render
-        // progressively above the pending child.
-        //
-        // `once` would not coalesce here: each route's readiness arrives via
-        // a native promise callback, which backburner wraps in its own
-        // autorun, and `once` only dedupes within a single run loop — one
-        // pass per resolving route, the exact behavior this replaces. A
-        // timer lives outside any one run loop, so the pending-handle guard
-        // below dedupes across all of them. `later` (not setTimeout) so the
-        // pass is cancelable and visible to test waiters.
-        if (this.#pendingOutletFlush !== null) {
-          return;
-        }
-        this.#pendingOutletFlush = later(() => {
-          this.#pendingOutletFlush = null;
-          if (router.isDestroying || router.isDestroyed) {
-            return;
-          }
-          updatePaths(router);
-          router._setOutlets();
-        }, 0);
-      }
-
-      cancelPendingOutletUpdate(): void {
-        if (this.#pendingOutletFlush !== null) {
-          cancel(this.#pendingOutletFlush);
-          this.#pendingOutletFlush = null;
-        }
+      protected override scheduleOutletUpdate(): void {
+        scheduleMethodOnce(router, '_setOutlets');
       }
     }
 
@@ -798,7 +763,9 @@ class EmberRouter extends EmberObject {
       return;
     }
 
-    let routeInfos = this._routerMicrolib.currentRouteInfos;
+    // A route destroyed before its router is set up (one looked up in a unit
+    // test, say) still schedules this.
+    let routeInfos = this._routerMicrolib?.currentRouteInfos;
     if (!routeInfos) {
       return;
     }
@@ -1000,10 +967,6 @@ class EmberRouter extends EmberObject {
   }
 
   willDestroy() {
-    // A deferred incremental outlet pass must not fire into a tearing-down
-    // renderer.
-    (this._routerMicrolib as { cancelPendingOutletUpdate?(): void })?.cancelPendingOutletUpdate?.();
-
     this._updatableRootOutletState = null;
 
     super.willDestroy();
@@ -1505,15 +1468,7 @@ class EmberRouter extends EmberObject {
     this._handledErrors.delete(error);
   }
 
-  _getEngineInstance({
-    name,
-    instanceId,
-    mountPoint,
-  }: {
-    name: string;
-    instanceId: number;
-    mountPoint: string;
-  }) {
+  _getEngineInstance({ name, instanceId, mountPoint, parent }: EngineInfo): EngineInstance {
     let engineInstances = this._engineInstances;
     let namedInstances = engineInstances[name];
 
@@ -1528,7 +1483,15 @@ class EmberRouter extends EmberObject {
     let engineInstance = namedInstances[instanceId];
 
     if (!engineInstance) {
-      let owner = getOwner(this);
+      // A nested engine is built by the engine that mounts it if that engine is
+      // built and registers it, and otherwise by the application, as before.
+      // Routes resolve outermost first, but a lazy loader may resolve this one
+      // before its parent's bundle has loaded, so don't build the parent here.
+      let owner: Owner | undefined = getOwner(this);
+      let parentInstance = parent && engineInstances[parent.name]?.[parent.instanceId];
+      if (parentInstance?.hasRegistration(`engine:${name}`)) {
+        owner = parentInstance;
+      }
       assert('Expected router to have EngineInstance as owner', owner instanceof EngineInstance);
 
       assert(

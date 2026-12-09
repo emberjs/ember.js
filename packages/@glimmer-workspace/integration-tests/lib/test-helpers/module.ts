@@ -174,7 +174,10 @@ function componentModule<D extends RenderDelegate, T extends IRenderTest>(
   }
   QUnit.module(`[integration] ${name}`, (hooks) => {
     hooks.afterEach(() => {
-      if (current !== null) teardown(current);
+      if (current !== null) {
+        current.afterEach?.();
+        teardown(current);
+      }
       current = null;
     });
     nestedComponentModules(klass, tests);
