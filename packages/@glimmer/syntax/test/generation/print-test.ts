@@ -113,6 +113,11 @@ let templates = [
   'a\\\\{{!-- c --}}',
   'a\\\\{{#if x}}b\\\\{{else if y}}c\\\\{{else}}d\\\\{{/if}}',
   '<div class="a\\\\{{x}}b&#123;{{y}}"></div>',
+  '\\{{{{x}}',
+  '{{#if x}}&#125;a{{else if y}}&#125;b{{else}}&#125;c{{/if}}&#125;',
+
+  // a `}` after a comment needs no entity
+  '{{!-- c --}}}',
 
   // segment literals
   '{{foo.[bar baz]}}',
@@ -123,6 +128,9 @@ let templates = [
   '{{[foo bar]}}',
   '{{@[foo bar].baz}}',
   '<Foo @value={{this.list.[1]}} />',
+  '{{foo.[this]}}',
+  '{{this.[this]}}',
+  '{{[else]}}',
 ];
 
 QUnit.module('[glimmer-syntax] Code generation', () => {
@@ -149,6 +157,22 @@ QUnit.module('[glimmer-syntax] Code generation', () => {
 
   test('segment literals that are plain IDs print without brackets', (assert) => {
     assert.strictEqual(printTransform('{{this.[foo]}}'), '{{this.foo}}');
+  });
+
+  /**
+   * AST plugins that do not use the builders make nodes like this one.
+   */
+  test('a path with no head prints its original', (assert) => {
+    let ast = parse('{{x}}');
+    let mustache = ast.body[0] as ASTv1.MustacheStatement;
+
+    mustache.path = {
+      type: 'PathExpression',
+      original: 'foo.bar',
+      loc: mustache.path.loc,
+    } as ASTv1.PathExpression;
+
+    assert.strictEqual(print(ast), '{{foo.bar}}');
   });
 
   /**
@@ -217,10 +241,10 @@ QUnit.module('[glimmer-syntax] Code generation', () => {
       [[b.text('a\\'), b.text('{{b')], 'a&#92;\\{{b'],
       /** source: `\{{&#123;{{x}}` */
       [[b.text('{{{'), x()], '\\{{&#123;{{x}}'],
-      /** source: `{{!-- c --}}&#125;` */
-      [[b.mustacheComment(' c '), b.text('}')], '{{!-- c --}}&#125;'],
       /** source: none, codemods and AST plugins only */
       [[b.text('a{'), b.text('{b}}')], 'a{&#123;b}}'],
+      /** source: none, codemods and AST plugins only */
+      [[b.text('a{'), b.text('{{b')], 'a{\\{{b'],
       /** source: none, codemods and AST plugins only */
       [[x(), b.text(''), b.text('}')], '{{x}}&#125;'],
     ];

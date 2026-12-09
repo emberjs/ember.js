@@ -63,6 +63,11 @@ export function isVoidTag(tag: string): boolean {
  * Glimmer joins a slash path such as `namespace/foo` into one head name.
  */
 function printVarHead(name: string): string {
+  /** `{{else}}` is the inverse of a block. */
+  if (name === 'else') {
+    return '[else]';
+  }
+
   for (let piece of name.split('/')) {
     if (printPathSegment(piece) !== piece) {
       return printPathSegment(name);
@@ -74,6 +79,15 @@ function printVarHead(name: string): string {
 
 export default class Printer {
   private buffer = '';
+
+  /**
+   * Where the last text and the last `}}` ended, as buffer lengths.
+   * A read of the buffer tail copies the whole buffer in V8,
+   * so the printer compares lengths.
+   */
+  private textEnd = -1;
+  private textTail = '';
+  private curliesEnd = -1;
   private options: PrinterOptions;
 
   constructor(options: PrinterOptions) {
@@ -353,18 +367,34 @@ export default class Printer {
     let pieces = chars.split('{{');
     let first = pieces[0] as string;
 
-    if (this.buffer.endsWith('}}') && first.startsWith('}')) {
-      first = `&#125;${first.slice(1)}`;
-    } else if (this.buffer.endsWith('{') && first.startsWith('{')) {
-      first = `&#123;${first.slice(1)}`;
+    if (
+      (first.startsWith('}') && this.buffer.length === this.curliesEnd) ||
+      (first.startsWith('{') && this.tail() === '{')
+    ) {
+      first = `&#${first.charCodeAt(0)};${first.slice(1)}`;
     }
 
-    this.buffer += first;
+    this.text(first);
 
     for (let i = 1; i < pieces.length; i++) {
       this.openCurlies(true);
-      this.buffer += pieces[i] as string;
+      this.text(pieces[i] as string);
     }
+  }
+
+  private text(chars: string): void {
+    if (chars !== '') {
+      this.buffer += chars;
+      this.textEnd = this.buffer.length;
+      this.textTail = chars.slice(-1);
+    }
+  }
+
+  /**
+   * The last character, if text wrote it.
+   */
+  private tail(): string {
+    return this.buffer.length === this.textEnd ? this.textTail : '';
   }
 
   /**
@@ -373,13 +403,20 @@ export default class Printer {
    * @param escaped write `\{{`, which is text
    */
   private openCurlies(escaped = false): void {
-    if (this.buffer.endsWith('\\')) {
+    let tail = this.tail();
+
+    if (tail === '\\') {
       this.buffer = escaped ? `${this.buffer.slice(0, -1)}&#92;` : `${this.buffer}\\`;
-    } else if (!escaped && this.buffer.endsWith('{')) {
+    } else if (tail === '{' && !escaped) {
       this.buffer = `${this.buffer.slice(0, -1)}&#123;`;
     }
 
     this.buffer += escaped ? '\\{{' : '{{';
+  }
+
+  private closeCurlies(close: string): void {
+    this.buffer += close;
+    this.curliesEnd = this.buffer.length;
   }
 
   MustacheStatement(mustache: ASTv1.MustacheStatement): void {
@@ -402,7 +439,7 @@ export default class Printer {
       this.buffer += '~';
     }
 
-    this.buffer += mustache.trusting ? '}}}' : '}}';
+    this.closeCurlies(mustache.trusting ? '}}}' : '}}');
   }
 
   BlockStatement(block: ASTv1.BlockStatement): void {
@@ -426,9 +463,9 @@ export default class Printer {
     }
 
     if (block.chained) {
-      this.buffer += block.inverseStrip.close ? '~}}' : '}}';
+      this.closeCurlies(block.inverseStrip.close ? '~}}' : '}}');
     } else {
-      this.buffer += block.openStrip.close ? '~}}' : '}}';
+      this.closeCurlies(block.openStrip.close ? '~}}' : '}}');
     }
 
     this.Block(block.program);
@@ -437,7 +474,7 @@ export default class Printer {
       if (!block.inverse.chained) {
         this.openCurlies();
         this.buffer += block.inverseStrip.open ? '~else' : 'else';
-        this.buffer += block.inverseStrip.close ? '~}}' : '}}';
+        this.closeCurlies(block.inverseStrip.close ? '~}}' : '}}');
       }
 
       this.Block(block.inverse);
@@ -447,7 +484,7 @@ export default class Printer {
       this.openCurlies();
       this.buffer += block.closeStrip.open ? '~/' : '/';
       this.Expression(block.path);
-      this.buffer += block.closeStrip.close ? '~}}' : '}}';
+      this.closeCurlies(block.closeStrip.close ? '~}}' : '}}');
     }
   }
 
@@ -505,7 +542,14 @@ export default class Printer {
       return;
     }
 
-    let { head, tail } = path;
+    let { tail } = path;
+    let head = path.head as ASTv1.PathHead | undefined;
+
+    /** A node that was not made by the builders has no `head`. */
+    if (head === undefined) {
+      this.buffer += path.original;
+      return;
+    }
 
     switch (head.type) {
       case 'ThisHead':
@@ -520,7 +564,8 @@ export default class Printer {
     }
 
     for (let segment of tail) {
-      this.buffer += `.${printPathSegment(segment)}`;
+      /** A bare `this` is not valid after the head. */
+      this.buffer += segment === 'this' ? '.[this]' : `.${printPathSegment(segment)}`;
     }
   }
 
