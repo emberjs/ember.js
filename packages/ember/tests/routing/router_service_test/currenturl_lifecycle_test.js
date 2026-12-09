@@ -3,7 +3,7 @@ import { action } from '@ember/object';
 import Component from '@glimmer/component';
 import Route from '@ember/routing/route';
 import { RouterTestCase, moduleFor } from 'internal-test-helpers';
-import { RSVP } from '@ember/-internals/runtime';
+import * as RSVP from 'rsvp';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
 

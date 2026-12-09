@@ -4,9 +4,9 @@
 
 import EmberObject from '@ember/object';
 import type Container from '@ember/-internals/container/lib/container';
-import { join, schedule } from '@ember/runloop';
 import { destroy, isDestroyed, isDestroying, registerDestructor } from '@glimmer/destroyable';
-import RSVP from '@ember/-internals/runtime/lib/ext/rsvp';
+import { scheduleDestroyed } from '@glimmer/global-context';
+import { _drainScheduledDestroys } from '@ember/-internals/glimmer/lib/environment';
 import { assert } from '@ember/debug';
 import { default as Registry, privatize as P } from '@ember/-internals/container/lib/registry';
 import { guidFor } from '@ember/-internals/utils/lib/guid';
@@ -170,10 +170,9 @@ class PlainEngineInstanceBase {
 }
 
 function destroyContainer(container: Container) {
-  join(() => {
-    container.destroy();
-    schedule('destroy', container, 'finalizeDestroy');
-  });
+  container.destroy();
+  scheduleDestroyed(() => container.finalizeDestroy());
+  _drainScheduledDestroys();
 }
 
 /** A function, so that the build with the flag does not create the classic base. */
@@ -236,7 +235,7 @@ class EngineInstance extends EngineInstanceBase {
     this._booted = false;
   }
 
-  _bootPromise: RSVP.Promise<this> | null = null;
+  _bootPromise: Promise<this> | null = null;
 
   /**
     Initialize the `EngineInstance` and return a promise that resolves
@@ -256,7 +255,7 @@ class EngineInstance extends EngineInstanceBase {
       return this._bootPromise;
     }
 
-    this._bootPromise = new RSVP.Promise((resolve) => {
+    this._bootPromise = new Promise((resolve) => {
       resolve(this._bootSync(options));
     });
 

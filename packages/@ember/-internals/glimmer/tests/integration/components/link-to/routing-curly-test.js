@@ -7,7 +7,7 @@ import {
 import Controller, { inject as injectController } from '@ember/controller';
 import { trackedArray } from '@ember/reactive/collections';
 import { tracked } from '@glimmer/tracking';
-import { RSVP } from '@ember/-internals/runtime';
+import * as RSVP from 'rsvp';
 import Route from '@ember/routing/route';
 import NoneLocation from '@ember/routing/none-location';
 import { service } from '@ember/service';

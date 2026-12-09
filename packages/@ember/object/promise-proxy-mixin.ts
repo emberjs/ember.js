@@ -4,7 +4,6 @@ import computed from '@ember/-internals/metal/lib/computed';
 import { InternalMixin } from '@ember/object/mixin-internal';
 import { DEPRECATIONS, deprecateUntil } from '@ember/-internals/deprecations';
 import type { AnyFn, MethodNamesOf } from '@ember/-internals/utility-types';
-import type RSVP from 'rsvp';
 import type CoreObject from '@ember/object/core';
 
 /**
@@ -12,7 +11,7 @@ import type CoreObject from '@ember/object/core';
   @deprecated
 */
 
-function tap<T>(proxy: PromiseProxyMixin<T>, promise: RSVP.Promise<T>) {
+function tap<T>(proxy: PromiseProxyMixin<T>, promise: Promise<T>) {
   setProperties(proxy, {
     isFulfilled: false,
     isRejected: false,
@@ -42,8 +41,7 @@ function tap<T>(proxy: PromiseProxyMixin<T>, promise: RSVP.Promise<T>) {
         });
       }
       throw reason;
-    },
-    'Ember: PromiseProxy'
+    }
   );
 }
 
@@ -242,7 +240,7 @@ const PromiseProxyMixin = InternalMixin.create({
     get() {
       throw new Error("PromiseProxy's promise must be set");
     },
-    set(_key, promise: RSVP.Promise<unknown>) {
+    set(_key, promise: Promise<unknown>) {
       return tap(this, promise);
     },
   }),

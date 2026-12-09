@@ -1,0 +1,56 @@
+diff --git a/dist/-internal/debug-info.js b/dist/-internal/debug-info.js
+index 45733a3..fe920ad 100644
+--- a/dist/-internal/debug-info.js
++++ b/dist/-internal/debug-info.js
+@@ -1,4 +1,5 @@
+-import { _backburner } from '@ember/runloop';
++/* Ember without backburner has no run loop debug info. */
++const _backburner = { DEBUG: false };
+ import { debugInfoHelpers } from './debug-info-helpers.js';
+ import { getPendingWaiterState } from '@ember/test-waiters';
+ 
+diff --git a/dist/setup-context-bsjQwCD9.js b/dist/setup-context-bsjQwCD9.js
+index 62bcf8b..4f80a50 100644
+--- a/dist/setup-context-bsjQwCD9.js
++++ b/dist/setup-context-bsjQwCD9.js
+@@ -1,4 +1,23 @@
+-import { _backburner, run } from '@ember/runloop';
++import { run } from '@ember/runloop';
++import { _onRenderSettledChange, renderSettled } from '@ember/renderer';
++
++/*
++  Ember without backburner reports render settledness as edges.
++  A pending render counts as an open run loop for getSettledState().
++*/
++let renderPending = false;
++_onRenderSettledChange((pending) => {
++  renderPending = pending;
++});
++const _backburner = {
++  DEBUG: false,
++  hasTimers() {
++    return false;
++  },
++  get currentInstance() {
++    return renderPending ? {} : null;
++  },
++};
+ import { set, setProperties, get, getProperties } from '@ember/object';
+ import Application, { setOwner } from '@ember/application';
+ import { registerDestructor } from '@ember/destroyable';
+@@ -705,9 +724,13 @@ function isSettled() {
+   @returns {Promise<void>} resolves when settled
+ */
+ function settled() {
+-  return waitUntil(isSettled, {
++  /*
++    Ember without backburner gives render errors of scheduled work
++    to renderSettled(), so wait for it first.
++  */
++  return renderSettled().then(() => waitUntil(isSettled, {
+     timeout: Infinity
+-  }).then(() => {});
++  })).then(() => {});
+ }
+ 
+ const cachedOnerror = new Map();

@@ -1,6 +1,6 @@
 import Application from '@ember/application';
 import { setTesting } from '@ember/debug';
-import { _backburner, schedule } from '@ember/runloop';
+import { schedule } from '@ember/runloop';
 import { getContext, getRootElement, setApplication, settled } from '@ember/test-helpers';
 import { registerDestructor } from '@glimmer/destroyable';
 import { trackedValue } from '@glimmer/validator';
@@ -50,11 +50,9 @@ export default function setupTestHelpers() {
 
   setApplication(applicationPerTest);
 
-  // `teardownContext()` turns testing mode off, and `setupContext()` leaves
-  // the backburner debug mode on.
+  // `teardownContext()` turns testing mode off.
   QUnit.testStart(() => {
     setTesting(true);
-    _backburner.DEBUG = false;
   });
 
   setupQUnitDOM(QUnit.assert, { getRootElement });

@@ -1,6 +1,7 @@
 import { moduleFor, ModuleBasedTestResolver, ApplicationTestCase } from 'internal-test-helpers';
 import { setComponentTemplate } from '@glimmer/manager';
-import { RSVP, onerrorDefault } from '@ember/-internals/runtime';
+import * as RSVP from 'rsvp';
+const onerrorDefault = () => {};
 import Application from '@ember/application';
 import Engine from '@ember/engine';
 import { helper } from '@ember/-internals/glimmer';

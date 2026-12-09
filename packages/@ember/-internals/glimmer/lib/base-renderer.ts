@@ -1,7 +1,5 @@
-import { ENV } from '@ember/-internals/environment/lib/env';
 import type { InternalOwner } from '@ember/-internals/owner';
 import { assert } from '@ember/debug';
-import { _backburner, _getCurrentRunLoop } from '@ember/runloop';
 import {
   associateDestroyableChild,
   destroy,
@@ -28,8 +26,19 @@ import { renderComponent as glimmerRenderComponent } from '@glimmer/runtime/lib/
 import { CURRENT_TAG, validateTag, valueForTag } from '@glimmer/validator/lib/validators';
 import type { SimpleDocument, SimpleElement } from '@simple-dom/interface';
 import { hasDOM } from '../../browser-environment';
-import { EmberEnvironmentDelegate } from './environment';
+import {
+  EmberEnvironmentDelegate,
+  _setNotifyRevalidate,
+  _beginRenderTransaction,
+  _drainScheduledDestroys,
+  _endRenderTransaction,
+  _hasScheduledDestroys,
+  _setDestroyQueueObserver,
+} from './environment';
 import ResolverImpl from './resolver';
+import schedulerStrategy from '@ember/scheduler/strategy';
+import { getOnerror } from '@ember/-internals/error-handling';
+import { _setScheduledErrorHandler } from '@ember/-internals/utils/lib/microtask-scheduling';
 import { renderers } from './renderers';
 import { EvaluationContextImpl } from '@glimmer/opcode-compiler/lib/program-context';
 
@@ -48,15 +57,13 @@ import { EvaluationContextImpl } from '@glimmer/opcode-compiler/lib/program-cont
  * Each arrow is also a destroyable parent → child link.
  * The destruction of a part destroys everything to its right.
  *
- * The run loop hooks keep every renderer in the `renderers` list current.
+ * The scheduler hooks keep every renderer in the `renderers` list current.
  * They come after `BaseRenderer`.
  */
 
 export type IBuilder = (env: Environment, cursor: Cursor) => TreeBuilder;
 
 type IntoTarget = Cursor | Element | SimpleElement;
-
-const NO_OP = () => {};
 
 /**
  * Wraps a render function so that it runs until its first error.
@@ -222,7 +229,34 @@ export class RendererState {
     this.builder = data.builder;
 
     associateDestroyableChild(renderer, this);
-    registerDestructor(this, () => this.clearAllRoots());
+    registerDestructor(this, () => {
+      this.clearAllRoots();
+      this.#stopTicks();
+    });
+  }
+
+  /**
+   * Cancels a pending tick and closes the message channel.
+   *
+   * An open port with an `onmessage` handler is never garbage.
+   * Its handler holds this state, so without the close
+   * every destroyed renderer stays in memory.
+   */
+  #stopTicks(): void {
+    this.#flushScheduled = false;
+
+    if (this.#rafHandle !== null) {
+      cancelAnimationFrame(this.#rafHandle);
+      this.#rafHandle = null;
+    }
+
+    if (this.#channel !== null) {
+      this.#channel.port1.onmessage = null;
+      this.#channel.port1.close();
+      this.#channel.port2.close();
+      this.#channel = null;
+      this.#channelArmed = false;
+    }
   }
 
   get debug() {
@@ -283,6 +317,7 @@ export class RendererState {
     if (this.#inRenderTransaction) return;
 
     this.#inRenderTransaction = true;
+    _beginRenderTransaction();
 
     let completedWithoutError = false;
     try {
@@ -291,13 +326,14 @@ export class RendererState {
     } finally {
       /**
        * After an error, mark the state as current.
-       * If it stays invalid, `loopEnd` starts one more run loop,
-       * and that run loop throws the same error again.
+       * If it stays invalid, the next tick renders again,
+       * and that render throws the same error again.
        */
       if (!completedWithoutError) {
         this.#lastRevision = valueForTag(CURRENT_TAG);
       }
       this.#inRenderTransaction = false;
+      _endRenderTransaction();
     }
   }
 
@@ -378,8 +414,192 @@ export class RendererState {
     }
   }
 
+  #flushScheduled = false;
+  #rafHandle: number | null = null;
+  #channel: MessageChannel | null = null;
+  #channelArmed = false;
+  #flushesThisFrame = 0;
+  #lastFrameAt = 0;
+  #viaStream = false;
+
+  /**
+   * True during the microtask drain that follows a tick. Dirt arriving
+   * in that window comes from the tick's own continuations
+   * (render-coupled follow-ups: an after-render effect awaiting a
+   * microtask before setting state), so the next tick is scheduled at
+   * microtask speed; anything later takes the frame-paced legs. This is
+   * the same classifier Angular's zoneless scheduler ships
+   * (useMicrotaskScheduler + switchToMicrotaskScheduler): semantically
+   * exact, no wall clocks, no misclassification under CPU throttle.
+   */
+  #microtaskWindow = false;
+
+  #closeMicrotaskWindow = () => {
+    this.#microtaskWindow = false;
+  };
+
+  // scheduling must not allocate per dirt event: dependent chains
+  // (render -> effect -> set) re-enter scheduleRevalidate once per step,
+  // and per-step closures were measurable GC pressure in exactly that
+  // case, so every callback here is persistent
+  #microtaskFlush = () => this.#flush(false);
+
+  #frameFlush = () => {
+    this.#lastFrameAt = performance.now();
+    this.#flush(true);
+  };
+
+  /**
+   * consecutive ticks that ended still-dirty (state was dirtied while
+   * we were rendering). A few settle rounds run at microtask speed for
+   * legitimate measure-then-adjust patterns; past that, ticking
+   * degrades to the frame-paced stream legs so a pathological
+   * render->dirty loop paints between ticks instead of freezing the
+   * thread. Replaces the old unbounded flush-until-stable loop.
+   */
+  #settleRounds = 0;
+
+  #flush(viaFrame: boolean): void {
+    if (!this.#flushScheduled) return;
+
+    if (viaFrame) {
+      this.#flushesThisFrame = 0;
+      this.#rafHandle = null;
+    } else {
+      if (this.#viaStream) {
+        // only stream-scheduled flushes count toward the rAF
+        // stand-down: chain flushes are same-task and invisible to
+        // frames, and counting them would starve later stream dirt of
+        // its macrotask leg
+        this.#flushesThisFrame++;
+      }
+      if (this.#rafHandle !== null) {
+        cancelAnimationFrame(this.#rafHandle);
+        this.#rafHandle = null;
+      }
+    }
+
+    this.#viaStream = false;
+
+    // clock semantics: one render per tick, taking whatever has been
+    // dirtied so far. Code that keeps dirtying state while we render
+    // just accumulates work for the next tick -- the flag stays set
+    // through revalidation so mid-render dirt dedupes into this tick's
+    // snapshot rather than arming machinery, and clears before the
+    // destroy drain, whose destructors may dirty state that genuinely
+    // belongs to the next tick.
+    let failure: { error: unknown } | null = null;
+
+    try {
+      this.revalidate();
+    } catch (error) {
+      failure = { error };
+    }
+
+    /**
+     * Clear the flag also after an error.
+     *
+     * If it stays set, `scheduleRevalidate` returns early forever,
+     * and no later change renders.
+     */
+    this.#flushScheduled = false;
+
+    if (failure !== null) {
+      _reportRenderError(failure.error);
+    }
+
+    this.#microtaskWindow = true;
+    queueMicrotask(this.#closeMicrotaskWindow);
+
+    _drainScheduledDestroys();
+
+    if (this.isValid()) {
+      this.#settleRounds = 0;
+      schedulerStrategy._onRendererTick();
+      resolveRenderPromiseIfSettled();
+    } else if (this.#settleRounds < 3) {
+      this.#settleRounds++;
+      this.#flushScheduled = true;
+      queueMicrotask(this.#microtaskFlush);
+    } else {
+      this.#armStreamTick(performance.now());
+    }
+
+    // the quiet edge for the settledness observer (a no-op while the
+    // settle rounds above still hold the renderer invalid)
+    sampleSettledState();
+  }
+
+  /**
+   * SPIKE: task-coalesced flushing, zoneless-Angular shaped but
+   * adaptive:
+   *
+   * - a flush is scheduled as a race between an UNCLAMPED macrotask
+   *   (MessageChannel -- setTimeout's 4ms nesting clamp would make
+   *   render->microtask->set chains crawl) and requestAnimationFrame
+   * - every update inside the current task + microtasks coalesces into
+   *   one flush; awaited (microtask) update loops stop paying a render
+   *   per resume
+   * - adaptive frame alignment: when several flushes land within one
+   *   frame (a sustained external stream like a worker firehose), the
+   *   macrotask leg stands down and flushes ride rAF until the burst
+   *   subsides -- unless rAF itself has stopped being serviced (see
+   *   below)
+   */
   scheduleRevalidate(): void {
-    _backburner.scheduleOnce('render', this, this.revalidate);
+    if (this.#flushScheduled) {
+      return;
+    }
+
+    this.#flushScheduled = true;
+
+    // Dirt inside the post-tick microtask window is render-coupled
+    // (chain) work and ticks at microtask speed, like the classic
+    // runloop -- this cannot defeat coalescing of awaited update loops,
+    // which drain their entire microtask chain before their first tick
+    // ever runs. Everything else is stream dirt and takes the
+    // frame-paced legs. SSR has no paint to schedule against, so it
+    // always ticks on a microtask.
+    if (this.#microtaskWindow || typeof requestAnimationFrame !== 'function') {
+      queueMicrotask(this.#microtaskFlush);
+      return;
+    }
+
+    this.#armStreamTick(performance.now());
+  }
+
+  /**
+   * The frame-paced legs of the clock: a tick arrives at the next
+   * rendering opportunity (rAF), raced by an unclamped macrotask that
+   * stands down under sustained per-frame bursts so flushes ride the
+   * frame.
+   */
+  #armStreamTick(now: number): void {
+    this.#flushScheduled = true;
+    this.#viaStream = true;
+    this.#rafHandle = requestAnimationFrame(this.#frameFlush);
+
+    // The stand-down only applies while rAF is actually being serviced:
+    // backgrounded/occluded pages stop firing rAF entirely, and since
+    // the per-frame counter is only reset by a frame firing, standing
+    // the macrotask leg down there would strand all rendering until the
+    // tab becomes visible again.
+    const rafStarved = now - this.#lastFrameAt > 250;
+
+    if (this.#flushesThisFrame < 3 || rafStarved) {
+      if (this.#channel === null) {
+        this.#channel = new MessageChannel();
+        this.#channel.port1.onmessage = () => {
+          this.#channelArmed = false;
+          this.#flush(false);
+        };
+      }
+
+      if (!this.#channelArmed) {
+        this.#channelArmed = true;
+        this.#channel.port2.postMessage(null);
+      }
+    }
   }
 
   /**
@@ -507,25 +727,20 @@ export class BaseRenderer {
 
 /**
  * ----------------------------------------------------------------------------
- * Run loop hooks
+ * Scheduler hooks
  * ----------------------------------------------------------------------------
  *
- * Backburner emits `begin` and `end` for each run loop.
- * These two events keep every registered renderer current:
+ * A changed tag tells every registered renderer to schedule a tick:
  *
- *   begin ───► loopBegin   each renderer schedules `revalidate`
- *     │                    in the `render` queue
+ *   tag dirtied ───► rerender()   each renderer arms one flush
+ *     │
  *     ▼
- *   queues flush           `revalidate` renders the roots,
- *     │                    if a tracked value changed
+ *   flush           `revalidate` renders the roots,
+ *     │             then pending destructors run
  *     ▼
- *   end ─────► loopEnd     is every renderer valid?
- *
- *                            yes → resolve `renderSettled()`
- *                            no  → start one more run loop, back to `begin`
- *
- * The answer is "no" when code that ran after the `render` queue
- * changed a tracked value.
+ *   valid?          yes → resolve `renderSettled()`
+ *                   no  → up to 3 more ticks on a microtask,
+ *                         then ticks wait for the next frame
  */
 
 export function _resetRenderers() {
@@ -543,75 +758,169 @@ function deregister(renderer: BaseRenderer): void {
   renderers.splice(index, 1);
 }
 
-function loopBegin(): void {
+// SPIKE (RFC 957 end state): tag invalidation notifies the renderer's
+// scheduler directly -- there is no runloop in the render path. This
+// replaces the classic wiring where every dirty tag spun up a
+// backburner autorun whose `begin` hook rerendered the renderers.
+_setNotifyRevalidate(() => {
   for (let renderer of renderers) {
     renderer.rerender();
   }
-}
 
-/**
- * The number of run loops in a row that `loopEnd` started.
- */
-let loops = 0;
+  // the pending edge for the settledness observer
+  sampleSettledState();
+});
 
-function loopEnd() {
-  for (let renderer of renderers) {
-    if (!renderer.isValid()) {
-      if (loops > ENV._RERENDER_LOOP_LIMIT) {
-        loops = 0;
-        // TODO: do something better
-        renderer.destroy();
-        throw new Error('infinite rendering invalidation detected');
-      }
-      loops++;
-      return _backburner.join(null, NO_OP);
-    }
+// Settledness edges. Work is outstanding while any renderer awaits its
+// flush or destruction awaits its drain -- the window classic's autorun
+// instance covered. Rather than exporting that level as a probe, the
+// renderer reports its EDGES to a single observer (test infrastructure
+// registers a bridge that translates them into an @ember/test-waiters
+// waiter, folding rendering into the one settledness protocol the
+// ecosystem already has). The level is sampled at every site that can
+// change it; with no observer registered the sites pay one null check.
+let settledObserver: ((pending: boolean) => void) | null = null;
+let observedPending = false;
+
+function sampleSettledState(): void {
+  if (settledObserver === null) return;
+
+  const pending = renderers.some((renderer) => !renderer.isValid()) || _hasScheduledDestroys();
+
+  if (pending !== observedPending) {
+    observedPending = pending;
+    settledObserver(pending);
   }
-  loops = 0;
-  resolveRenderPromise();
 }
 
-_backburner.on('begin', loopBegin);
-_backburner.on('end', loopEnd);
+export function _onRenderSettledChange(observer: (pending: boolean) => void): void {
+  settledObserver = observer;
+  observedPending = false;
+  sampleSettledState();
+}
+
+_setDestroyQueueObserver(sampleSettledState);
+
+// The default @ember/scheduler strategy IS this clock: awaited phases
+// request a tick here (a clean renderer revalidates as a no-op and the
+// tick still arrives pre-paint), and every tick that leaves the
+// renderer valid drives the strategy's phase windows below.
+schedulerStrategy._setTickRequester(() => {
+  for (let renderer of renderers) {
+    renderer.rerender();
+  }
+});
 
 interface RenderSettledDeferred {
   promise: Promise<void>;
   resolve: () => void;
+  reject: (error: unknown) => void;
 }
 
 let renderSettledDeferred: RenderSettledDeferred | null = null;
 
 /**
- * Returns a promise that resolves when rendering settles.
- *
- * Rendering is settled when every renderer is valid at the end of a run loop.
- * All callers that wait at the same time get the same promise.
+ * A render error that no `renderSettled()` call has received yet.
  */
+let unclaimedRenderError: { error: unknown } | null = null;
+
+/**
+ * Reports an error of scheduled work that has no caller to throw to:
+ * a scheduler tick, the outlet render of a transition,
+ * or a job of an `@ember/runloop` queue.
+ *
+ * The run loop threw such an error out of the `run` call
+ * that scheduled the work.
+ * With microtasks, nothing waits on that call.
+ *
+ * 1. A pending `renderSettled()` promise rejects with the error.
+ * 2. Else the next `renderSettled()` call rejects with it.
+ *    `visit()` makes that call after its transition resolves.
+ * 3. If no call takes it before the next task,
+ *    `Ember.onerror` gets it, or it is thrown as an uncaught error.
+ */
+export function _reportRenderError(error: unknown): void {
+  if (renderSettledDeferred !== null) {
+    let { reject } = renderSettledDeferred;
+    renderSettledDeferred = null;
+    reject(error);
+    return;
+  }
+
+  let report = { error };
+  unclaimedRenderError = report;
+
+  setTimeout(() => {
+    if (unclaimedRenderError !== report) return;
+
+    unclaimedRenderError = null;
+
+    let onerror = getOnerror();
+
+    if (onerror) {
+      onerror(error);
+    } else {
+      throw error;
+    }
+  });
+}
+
+_setScheduledErrorHandler(_reportRenderError);
+/*
+  Returns a promise which will resolve when rendering has settled. Settled in
+  this context is defined as when all of the tags in use are "current" (e.g.
+  `renderers.every(r => r._isValid())`). Resolution is attempted at the end
+  of every scheduler flush; if nothing is dirty when this is called, it
+  settles on a microtask.
+
+  @method renderSettled
+  @returns {Promise<void>} a promise which fulfills when rendering has settled
+*/
 export function renderSettled() {
+  if (unclaimedRenderError !== null) {
+    let { error } = unclaimedRenderError;
+    unclaimedRenderError = null;
+    return Promise.reject(error);
+  }
+
   if (renderSettledDeferred === null) {
     let resolve!: () => void;
-    let promise = new Promise<void>((r) => (resolve = r));
-    renderSettledDeferred = { promise, resolve };
-
-    /**
-     * Only the `end` event of a run loop resolves the promise.
-     * With no run loop open, start one.
-     */
-    if (!_getCurrentRunLoop()) {
-      _backburner.schedule('actions', null, NO_OP);
+    let reject!: (error: unknown) => void;
+    let promise = new Promise<void>((res, rej) => {
+      resolve = res;
+      reject = rej;
+    });
+    renderSettledDeferred = { promise, resolve, reject };
+    // Resolution belongs to the end of a scheduler flush -- classic
+    // resolved at the end of the next runloop flush, whose render queue
+    // had already run. Request a tick (a no-op revalidation when
+    // nothing is dirty) and the flush resolves on its way out; work
+    // that lands before that tick, like an un-awaited render() call
+    // dirtying the renderer, coalesces into the same flush and is
+    // rendered before resolution. With no renderers yet (pre-boot),
+    // settle on a microtask.
+    if (renderers.length === 0) {
+      queueMicrotask(resolveRenderPromiseIfSettled);
+    } else {
+      for (let renderer of renderers) {
+        renderer.rerender();
+      }
     }
   }
 
   return renderSettledDeferred.promise;
 }
 
-function resolveRenderPromise() {
-  if (renderSettledDeferred !== null) {
-    let resolve = renderSettledDeferred.resolve;
-    renderSettledDeferred = null;
+function resolveRenderPromiseIfSettled() {
+  if (renderSettledDeferred === null) return;
 
-    _backburner.join(null, resolve);
+  for (let renderer of renderers) {
+    if (!renderer.isValid()) return;
   }
+
+  let resolve = renderSettledDeferred.resolve;
+  renderSettledDeferred = null;
+  resolve();
 }
 
 /**

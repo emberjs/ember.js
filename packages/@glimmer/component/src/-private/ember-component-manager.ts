@@ -1,7 +1,7 @@
 import { DEBUG } from '@glimmer/env';
 import { destroy } from '@ember/destroyable';
 import { capabilities } from '@ember/component';
-import { schedule } from '@ember/runloop';
+import { scheduleDestroy, scheduleDestroyed } from '@glimmer/global-context';
 
 import {
   type default as GlimmerComponent,
@@ -19,6 +19,10 @@ const CAPABILITIES = capabilities('3.13', {
 
 interface Constructor<T> {
   new (owner: unknown, args: Record<string, unknown>): T;
+}
+
+function invokeWillDestroy(component: GlimmerComponent): void {
+  component.willDestroy();
 }
 
 function scheduledDestroyComponent(component: GlimmerComponent): void {
@@ -67,8 +71,10 @@ class EmberGlimmerComponentManager implements ComponentManager<GlimmerComponent>
 
     component[IS_DESTROYING_KEY] = true;
 
-    schedule('actions', component, component.willDestroy);
-    schedule('destroy', this, scheduledDestroyComponent, component);
+    scheduleDestroy(component, invokeWillDestroy);
+    scheduleDestroyed(() => {
+      scheduledDestroyComponent(component);
+    });
   }
 }
 

@@ -1,7 +1,7 @@
 import { moduleFor, ApplicationTestCase, ModuleBasedTestResolver } from 'internal-test-helpers';
 
 import Component from '@glimmer/component';
-import { RSVP } from '@ember/-internals/runtime';
+import * as RSVP from 'rsvp';
 import Controller from '@ember/controller';
 import Engine from '@ember/engine';
 
