@@ -1,7 +1,8 @@
 import Controller from '@ember/controller';
 import Router from '@ember/routing/router';
 import { EventDispatcher } from '@ember/-internals/views';
-import { moduleFor, AutobootApplicationTestCase } from 'internal-test-helpers';
+import { registerDestructor } from '@ember/destroyable';
+import { moduleFor, AutobootApplicationTestCase, runDestroy } from 'internal-test-helpers';
 import { settled } from '@ember/test-helpers';
 
 moduleFor(
@@ -49,39 +50,34 @@ moduleFor(
     async ['@test When an application is reset, the eventDispatcher is destroyed and recreated'](
       assert
     ) {
-      let eventDispatcherWasSetup = 0;
-      let eventDispatcherWasDestroyed = 0;
-
       class FakeEventDispatcher extends EventDispatcher {
-        setup() {
-          eventDispatcherWasSetup++;
+        constructor(owner) {
+          super(owner);
+          registerDestructor(this, () => assert.step('destroyed'));
         }
 
-        destroy() {
-          if (this.isDestroying) {
-            return;
-          }
-          super.destroy();
-
-          eventDispatcherWasDestroyed++;
+        setup(...args) {
+          assert.step('setup');
+          return super.setup(...args);
         }
       }
 
       this.createApplication();
       this.add('event_dispatcher:main', FakeEventDispatcher);
 
-      assert.equal(eventDispatcherWasSetup, 0, 'not setup yet');
-      assert.equal(eventDispatcherWasDestroyed, 0, 'not destroyed yet');
+      assert.verifySteps([], 'not setup or destroyed yet');
 
       await settled();
 
-      assert.equal(eventDispatcherWasSetup, 1, 'setup');
-      assert.equal(eventDispatcherWasDestroyed, 0, 'still not destroyed');
+      assert.verifySteps(['setup']);
 
       this.application.reset();
 
-      assert.equal(eventDispatcherWasDestroyed, 1, 'destroyed');
-      assert.equal(eventDispatcherWasSetup, 2, 'setup called after reset');
+      assert.verifySteps(['destroyed', 'setup']);
+
+      runDestroy(this.application);
+
+      assert.verifySteps(['destroyed']);
     }
 
     async ['@test When an application is reset, the router URL is reset to `/`'](assert) {
