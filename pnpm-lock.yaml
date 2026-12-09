@@ -179,8 +179,8 @@ importers:
         specifier: ^0.16.1
         version: 0.16.1(@babel/eslint-parser@7.29.17(@babel/core@7.29.7)(eslint@9.39.4))(@typescript-eslint/parser@8.60.0(eslint@9.39.4)(typescript@5.9.3))(typescript@5.9.3)
       ember-qunit:
-        specifier: ^9.1.0
-        version: 9.1.0(@ember/test-helpers@5.8.1(@babel/core@7.29.7))(qunit@2.26.0)
+        specifier: ^9.3.0
+        version: 9.3.0(@ember/test-helpers@5.8.1(@babel/core@7.29.7))(qunit@2.26.0)
       eslint:
         specifier: ^9.21.0
         version: 9.39.4
@@ -2941,8 +2941,8 @@ importers:
         specifier: ^9.0.3
         version: 9.0.3
       ember-qunit:
-        specifier: ^9.1.0
-        version: 9.1.0(@ember/test-helpers@5.7.0(@babel/core@7.29.7))(qunit@2.26.0)
+        specifier: ^9.3.0
+        version: 9.3.0(@ember/test-helpers@5.7.0(@babel/core@7.29.7))(qunit@2.26.0)
       ember-resolver:
         specifier: ^13.2.0
         version: 13.2.0
@@ -3235,8 +3235,8 @@ importers:
         specifier: ^9.0.3
         version: 9.0.3
       ember-qunit:
-        specifier: ^9.2.0
-        version: 9.2.1(@ember/test-helpers@5.8.1(@babel/core@7.29.17))(qunit@2.26.0)
+        specifier: ^9.3.0
+        version: 9.3.0(@ember/test-helpers@5.8.1(@babel/core@7.29.17))(qunit@2.26.0)
       ember-resolver:
         specifier: ^13.2.0
         version: 13.2.0
@@ -8362,14 +8362,8 @@ packages:
     resolution: {integrity: sha512-fedRHUsvq8tIZgOii8jTrfAyeq+la/9H5eAzhNNwEyzo7nDMmqK2SxsyBUGXprd8fOacsPabLlzlucMi/4mUpA==}
     engines: {node: 16.* || >= 18}
 
-  ember-qunit@9.1.0:
-    resolution: {integrity: sha512-dE32lSODyv4em0ACBS8PDzrAIPKR75hhSpn/au0qFBlzbdmNA/VVsgv2aoFAVRdlQ0zYJ8EiNPFqsBFciIeXVA==}
-    peerDependencies:
-      '@ember/test-helpers': '>=3.0.3'
-      qunit: ^2.13.0
-
-  ember-qunit@9.2.1:
-    resolution: {integrity: sha512-aZfX6A6092b1bTL6g+dj4gQT0a75YPli3/HBcTaS7AcGCqj/j2CU3FfPIz/ZZkeAe8oVGedttR1FB3Bs6LTEGw==}
+  ember-qunit@9.3.0:
+    resolution: {integrity: sha512-ADUjhlGR9suiGD9Hsdwjx06EQQCHWLqz5aFsOn0J4iDvADFBV7wVm4Ppx2DUXzEVq7kVG1C16dnnJZmyXHtLgA==}
     peerDependencies:
       '@ember/test-helpers': '>=3.0.3'
       qunit: ^2.13.0 || ^3.0.0
@@ -21498,27 +21492,23 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  ember-qunit@9.1.0(@ember/test-helpers@5.7.0(@babel/core@7.29.7))(qunit@2.26.0):
+  ember-qunit@9.3.0(@ember/test-helpers@5.7.0(@babel/core@7.29.7))(qunit@2.26.0):
     dependencies:
       '@ember/test-helpers': 5.7.0(@babel/core@7.29.7)
-      '@embroider/addon-shim': 1.10.2
+      '@embroider/addon-shim': 1.11.0
       qunit: 2.26.0
       qunit-theme-ember: 1.0.0
-    transitivePeerDependencies:
-      - supports-color
 
-  ember-qunit@9.1.0(@ember/test-helpers@5.8.1(@babel/core@7.29.7))(qunit@2.26.0):
-    dependencies:
-      '@ember/test-helpers': 5.8.1(@babel/core@7.29.7)
-      '@embroider/addon-shim': 1.10.2
-      qunit: 2.26.0
-      qunit-theme-ember: 1.0.0
-    transitivePeerDependencies:
-      - supports-color
-
-  ember-qunit@9.2.1(@ember/test-helpers@5.8.1(@babel/core@7.29.17))(qunit@2.26.0):
+  ember-qunit@9.3.0(@ember/test-helpers@5.8.1(@babel/core@7.29.17))(qunit@2.26.0):
     dependencies:
       '@ember/test-helpers': 5.8.1(@babel/core@7.29.17)
+      '@embroider/addon-shim': 1.11.0
+      qunit: 2.26.0
+      qunit-theme-ember: 1.0.0
+
+  ember-qunit@9.3.0(@ember/test-helpers@5.8.1(@babel/core@7.29.7))(qunit@2.26.0):
+    dependencies:
+      '@ember/test-helpers': 5.8.1(@babel/core@7.29.7)
       '@embroider/addon-shim': 1.11.0
       qunit: 2.26.0
       qunit-theme-ember: 1.0.0
