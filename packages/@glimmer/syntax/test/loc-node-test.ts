@@ -704,6 +704,30 @@ foo"
   }
 });
 
+test('concat statement with one-character text parts', () => {
+  let ast = parse(`<div a="{{b}}-" c="-{{d}}" e="{{f}}&amp;"></div>`);
+
+  let [div] = ast.body;
+  if (assertNodeType(div, 'ElementNode')) {
+    let [a, c, e] = guardArray({ attributes: div.attributes }, { min: 3 });
+
+    if (assertNodeType(a.value, 'ConcatStatement')) {
+      let [, dash] = a.value.parts;
+      locEqual(dash, 1, 13, 1, 14);
+    }
+
+    if (assertNodeType(c.value, 'ConcatStatement')) {
+      let [dash] = c.value.parts;
+      locEqual(dash, 1, 19, 1, 20);
+    }
+
+    if (assertNodeType(e.value, 'ConcatStatement')) {
+      let [, ampersand] = e.value.parts;
+      locEqual(ampersand, 1, 35, 1, 40);
+    }
+  }
+});
+
 test('char references', () => {
   let ast = parse(`
     &gt;<div>&lt;<p>
