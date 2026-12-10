@@ -5,18 +5,44 @@
 
 export { setComponentTemplate, getComponentTemplate } from '@glimmer/manager/lib/public/template';
 
-import Component from '@ember/-internals/glimmer/lib/component';
+import ClassicComponent from '@ember/-internals/glimmer/lib/component';
+
+function classicComponentUnavailable(): never {
+  throw new Error(
+    'The classic Component from `@ember/component` is not available with the EMBER_DROP_CLASSIC_FEATURES build flag. Use `@glimmer/component` or a template-only component.'
+  );
+}
 
 /**
-  With `EMBER_DROP_CLASSIC_FEATURES`, apps use `@glimmer/component`
-  or template-only components. The classic class stays internal.
+  The base of the exported `Component` with `EMBER_DROP_CLASSIC_FEATURES`.
+  The classic class stays internal, so any use of the export throws.
 */
-const ExportedComponent = (
-  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? undefined : Component
-) as typeof Component;
-type ExportedComponent<S = unknown> = Component<S>;
+class UnavailableComponent {
+  static create(): never {
+    return classicComponentUnavailable();
+  }
 
-export default ExportedComponent;
+  static extend(): never {
+    return classicComponentUnavailable();
+  }
+
+  constructor() {
+    classicComponentUnavailable();
+  }
+}
+
+const ComponentBase = (
+  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? UnavailableComponent : ClassicComponent
+) as typeof ClassicComponent;
+
+/**
+  A class declaration, not a cast constant, so that a module augmentation
+  of `@ember/component` (Glint adds its signature types this way) merges
+  with the default export.
+*/
+class Component<S = unknown> extends ComponentBase<S> {}
+
+export default Component;
 export { default as Input } from '@ember/-internals/glimmer/lib/components/input';
 export { default as Textarea } from '@ember/-internals/glimmer/lib/components/textarea';
 export { componentCapabilities as capabilities } from '@glimmer/manager/lib/public/component';

@@ -18,8 +18,16 @@ if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
     'EMBER_DROP_CLASSIC_FEATURES build flag: Component',
     class extends RenderingTestCase {
-      ['@test @ember/component has no default export'](assert) {
-        assert.strictEqual(Component, undefined);
+      ['@test the default export of @ember/component throws when used'](assert) {
+        let message =
+          /The classic Component from `@ember\/component` is not available with the EMBER_DROP_CLASSIC_FEATURES build flag/;
+
+        assert.throws(() => new Component(), message);
+        assert.throws(() => Component.create(), message);
+        assert.throws(() => Component.extend({}), message);
+
+        class MyComponent extends Component {}
+        assert.throws(() => MyComponent.create(), message);
       }
 
       ['@test the other exports of @ember/component stay'](assert) {
