@@ -70,8 +70,8 @@ importers:
         specifier: ^1.1.1
         version: 1.1.1
       simple-html-tokenizer:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@arethetypeswrong/cli':
         specifier: ^0.18.5
@@ -1425,8 +1425,8 @@ importers:
         specifier: ^2.24.1
         version: 2.26.0
       simple-html-tokenizer:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@ember/-internals':
         specifier: workspace:*
@@ -2215,8 +2215,8 @@ importers:
   packages/@glimmer/syntax:
     dependencies:
       simple-html-tokenizer:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@glimmer/debug-util':
         specifier: workspace:*
@@ -2832,8 +2832,8 @@ importers:
         specifier: ^4.8.5
         version: 4.8.5
       simple-html-tokenizer:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
 
   packages/router_js:
     dependencies:
@@ -12049,8 +12049,8 @@ packages:
   simple-html-tokenizer@0.5.11:
     resolution: {integrity: sha512-C2WEK/Z3HoSFbYq8tI7ni3eOo/NneSPRoPpcM7WdLjFOArFuyXEjAoCdOC3DgMfRyziZQ1hCNR4mrNdWEvD0og==}
 
-  simple-html-tokenizer@1.0.0:
-    resolution: {integrity: sha512-ydo9dHOcttfRxVWBglPk7jcBucsuva2zN+5SmUO5eXgUBlxFCZ9CwYEpF30ESzfKsckimVQE+GIbfsgM3mgSdQ==}
+  simple-html-tokenizer@1.0.1:
+    resolution: {integrity: sha512-cqZBK+fihTxHqnmJqNwu8yA/0ZHywi98QpfPgNJco/1TGpTdjWHUGLgGofKO9rYIdUjbrSH7pGxpmX5N4PjMbw==}
     engines: {node: '>= 20.19'}
 
   skin-tone@2.0.0:
@@ -16815,7 +16815,7 @@ snapshots:
 
   '@glimmer/syntax@0.97.0':
     dependencies:
-      simple-html-tokenizer: 1.0.0
+      simple-html-tokenizer: 1.0.1
 
   '@glimmer/tracking@1.1.2':
     dependencies:
@@ -25911,7 +25911,7 @@ snapshots:
 
   simple-html-tokenizer@0.5.11: {}
 
-  simple-html-tokenizer@1.0.0: {}
+  simple-html-tokenizer@1.0.1: {}
 
   skin-tone@2.0.0:
     dependencies:
