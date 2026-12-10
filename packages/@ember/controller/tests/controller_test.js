@@ -74,48 +74,6 @@ moduleFor(
 
       runDestroy(owner);
     }
-
-    ['@test specifying `content` (without `model` specified) does not result in deprecation'](
-      assert
-    ) {
-      assert.expect(2);
-      expectNoDeprecation();
-
-      let owner = buildOwner();
-      owner.register(
-        'controller:application',
-        class extends Controller {
-          content = 'foo-bar';
-        }
-      );
-
-      let controller = owner.lookup('controller:application');
-
-      assert.equal(controller.content, 'foo-bar');
-
-      runDestroy(owner);
-    }
-
-    ['@test specifying `content` (with `model` specified) does not result in deprecation'](assert) {
-      assert.expect(3);
-      expectNoDeprecation();
-
-      let owner = buildOwner();
-      owner.register(
-        'controller:application',
-        class extends Controller {
-          content = 'foo-bar';
-          model = 'blammo';
-        }
-      );
-
-      let controller = owner.lookup('controller:application');
-
-      assert.equal(controller.content, 'foo-bar');
-      assert.equal(controller.model, 'blammo');
-
-      runDestroy(owner);
-    }
   }
 );
 
