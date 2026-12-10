@@ -1025,13 +1025,22 @@ test('path expression with "dangling dot" throws error', (assert) => {
 });
 
 test('path expression with an empty head throws error, with or without a tail', (assert) => {
-  for (const path of ['[]', '[].foo', '[].foo.bar']) {
+  const cases: [string, string][] = [
+    ['[]', 'Paths must start with a-z or A-Z.'],
+    ['[].foo', 'Paths must start with a-z or A-Z.'],
+    ['[].foo.bar', 'Paths must start with a-z or A-Z.'],
+    ['this.[].foo', 'Paths must start with a-z or A-Z.'],
+    ['[]/foo', 'Paths must start with a-z or A-Z.'],
+    ['@[].foo', 'Paths beginning with @ must start with a-z.'],
+  ];
+
+  for (const [path, reason] of cases) {
     assert.throws(
       () => {
         parse(`{{${path}}}`, { meta: { moduleName: 'test-module' } });
       },
       syntaxErrorFor(
-        'Attempted to parse a path expression, but it was not valid. Paths must start with a-z or A-Z.',
+        `Attempted to parse a path expression, but it was not valid. ${reason}`,
         path,
         'test-module',
         1,
