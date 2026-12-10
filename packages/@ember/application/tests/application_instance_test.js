@@ -58,6 +58,15 @@ moduleFor(
       assert.equal(appInstance.application, application, 'application should be set to parent');
     }
 
+    ['@test creating the removed outlet view throws a migration error'](assert) {
+      appInstance = run(() => ApplicationInstance.create({ application }));
+
+      assert.throws(
+        () => appInstance.factoryFor('view:-outlet').create(),
+        /OutletView API has been removed\.[\s\S]+`renderComponent`[\s\S]+`@ember\/test-helpers` >= v5\.5\.1/
+      );
+    }
+
     ['@test customEvents added to the application before setupEventDispatcher'](assert) {
       assert.expect(1);
 
