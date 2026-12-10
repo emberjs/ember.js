@@ -244,8 +244,10 @@ export class TokenizerEventHandlers extends HandlebarsNodeVisitors {
 
     // The block params parsing code can actually handle peek=non-space just
     // fine, but this check was added as an optimization, as there is a little
-    // bit of setup overhead for the parsing logic just to immediately bail
-    if (this.currentAttr.name === 'as') {
+    // bit of setup overhead for the parsing logic just to immediately bail.
+    // On an end tag, `as` stays an attribute, which `finishAttributeValue`
+    // rejects like any other attribute.
+    if (this.currentAttr.name === 'as' && this.currentTag.type === 'StartTag') {
       this.parsePossibleBlockParams();
     }
   }

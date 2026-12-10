@@ -152,6 +152,12 @@ module(
       assertSyntaxError(assert, '<div></{{x}}>', tagName, '{{x}}', 1, 7);
     });
 
+    test('block parameters on an end tag', (assert) => {
+      const message = 'Invalid end tag: closing tag must not have attributes';
+      assertSyntaxError(assert, '<div></div as |a|>', message, '</div as ', 1, 5);
+      assertSyntaxError(assert, '<div></div as |a b|>', message, '</div as ', 1, 5);
+    });
+
     test('mustaches in markup declarations', (assert) => {
       assertSyntaxError(
         assert,
