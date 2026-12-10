@@ -87,7 +87,7 @@ export default abstract class QueryParamTestCase extends ApplicationTestCase {
   }
 
   assertCurrentPath(path: string, message = `current path equals '${path}'`) {
-    this.assert.equal(this.appRouter.get('location.path'), path, message);
+    this.assert.equal((this.appRouter.location as NoneLocation).path, path, message);
   }
 
   /**

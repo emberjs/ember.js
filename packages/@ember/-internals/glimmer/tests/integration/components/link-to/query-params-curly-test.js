@@ -1,4 +1,3 @@
-import { get, getProperties } from '@ember/object';
 import Controller from '@ember/controller';
 import { tracked } from '@glimmer/tracking';
 import { RSVP } from '@ember/-internals/runtime';
@@ -147,7 +146,7 @@ moduleFor(
       let indexController = this.getController('index');
 
       assert.deepEqual(
-        getProperties(indexController, 'foo', 'bar'),
+        { foo: indexController.foo, bar: indexController.bar },
         this.indexProperties,
         'controller QP properties do not update'
       );
@@ -170,7 +169,7 @@ moduleFor(
       let indexController = this.getController('index');
 
       assert.deepEqual(
-        getProperties(indexController, 'foo', 'bar'),
+        { foo: indexController.foo, bar: indexController.bar },
         this.indexProperties,
         'controller QP properties do not update'
       );
@@ -191,7 +190,7 @@ moduleFor(
       let indexController = this.getController('index');
 
       assert.deepEqual(
-        getProperties(indexController, 'foo', 'bar'),
+        { foo: indexController.foo, bar: indexController.bar },
         this.indexProperties,
         'controller QP properties do not update'
       );
@@ -218,7 +217,7 @@ moduleFor(
       let indexController = this.getController('index');
 
       assert.deepEqual(
-        getProperties(indexController, 'foo', 'bar'),
+        { foo: indexController.foo, bar: indexController.bar },
         { foo: '456', bar: 'abc' },
         'controller QP properties updated'
       );
@@ -247,7 +246,7 @@ moduleFor(
       let indexController = this.getController('index');
 
       assert.deepEqual(
-        getProperties(indexController, 'foo', 'bar'),
+        { foo: indexController.foo, bar: indexController.bar },
         { foo: '456', bar: 'abc' },
         'controller QP properties updated'
       );
@@ -284,7 +283,7 @@ moduleFor(
       let aboutController = this.getController('about');
 
       assert.deepEqual(
-        getProperties(aboutController, 'baz', 'bat'),
+        { baz: aboutController.baz, bat: aboutController.bat },
         { baz: 'lol', bat: 'borf' },
         'about controller QP properties updated'
       );
@@ -338,7 +337,7 @@ moduleFor(
       await this.click('#the-link > a');
 
       assert.deepEqual(
-        getProperties(indexController, 'foo', 'bar', 'abool'),
+        { foo: indexController.foo, bar: indexController.bar, abool: indexController.abool },
         { foo: '123', bar: 'abc', abool: false },
         'bound bool QP properties update'
       );
@@ -419,14 +418,14 @@ moduleFor(
       runTask(() => this.click('#close-link > a'));
 
       assert.equal(router.currentRouteName, 'cars.index');
-      assert.equal(router.get('url'), '/cars');
-      assert.equal(get(carsController, 'page'), 1, 'The page query-param is 1');
+      assert.equal(router.url, '/cars');
+      assert.equal(carsController.page, 1, 'The page query-param is 1');
 
       runTask(() => this.click('#page2-link > a'));
 
       assert.equal(router.currentRouteName, 'cars.index', 'The active route is still cars');
-      assert.equal(router.get('url'), '/cars?page=2', 'The url has been updated');
-      assert.equal(get(carsController, 'page'), 2, 'The query params have been updated');
+      assert.equal(router.url, '/cars?page=2', 'The url has been updated');
+      assert.equal(carsController.page, 2, 'The query params have been updated');
     }
 
     async ['@test it applies activeClass when query params are not changed'](assert) {
@@ -716,18 +715,18 @@ moduleFor(
 
       let parentController = this.getController('parent');
 
-      assert.equal(get(parentController, 'page'), 2);
+      assert.equal(parentController.page, 2);
 
       runTask(() => (parentController.page = 3));
       await runLoopSettled();
 
-      assert.equal(router.get('location.path'), '/parent?page=3');
+      assert.equal(router.location.path, '/parent?page=3');
       this.shouldBeActive(assert, '#app-link > a');
       this.shouldBeActive(assert, '#parent-link > a');
 
       await this.click('#app-link > a');
 
-      assert.equal(router.get('location.path'), '/parent');
+      assert.equal(router.location.path, '/parent');
     }
 
     async ['@test it defaults query params while in active transition regression test'](assert) {
@@ -794,7 +793,7 @@ moduleFor(
       assert.equal(foosLink.attr('href'), '/foos');
       assert.equal(bazLink.attr('href'), '/foos?baz=true');
       assert.equal(barsLink.attr('href'), '/bars?quux=true');
-      assert.equal(router.get('location.path'), '/');
+      assert.equal(router.location.path, '/');
       this.shouldNotBeActive(assert, '#foos-link > a');
       this.shouldNotBeActive(assert, '#baz-foos-link > a');
       this.shouldNotBeActive(assert, '#bars-link > a');
@@ -807,7 +806,7 @@ moduleFor(
 
       runTask(() => foos.resolve());
 
-      assert.equal(router.get('location.path'), '/foos');
+      assert.equal(router.location.path, '/foos');
       this.shouldBeActive(assert, '#foos-link > a');
     }
 
