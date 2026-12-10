@@ -261,9 +261,13 @@ const ControllerMixin = DeprecatedMixin.create(InternalControllerMixin, {
 */
 class PlainControllerBase {
   /** The container creates instances only through `create`. */
-  static create<C extends PlainControllerBase>(this: new (owner: Owner) => C, props: object): C {
-    let owner = getOwner(props);
-    assert('A controller must be created by its owner', owner);
+  static create<C extends PlainControllerBase>(this: new (owner: Owner) => C, props?: object): C {
+    let owner = props === undefined ? undefined : getOwner(props);
+    assert('A controller must be created by its owner', owner && props);
+    assert(
+      `Controller.create() ignores properties when EMBER_DROP_CLASSIC_FEATURES is set. Set ${Object.keys(props).join(', ')} after creating the controller.`,
+      Object.keys(props).length === 0
+    );
 
     return new this(owner);
   }
