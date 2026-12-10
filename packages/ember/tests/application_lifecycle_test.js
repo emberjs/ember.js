@@ -1,4 +1,4 @@
-import { get, set } from '@ember/object';
+import { set } from '@ember/object';
 import { moduleFor, AutobootApplicationTestCase, runTask } from 'internal-test-helpers';
 import Route from '@ember/routing/route';
 import Router from '@ember/routing/router';
@@ -61,28 +61,28 @@ moduleFor(
       assert
     ) {
       let { indexController, applicationController } = this;
-      assert.equal(get(indexController, 'selectedMenuItem'), this.menuItem);
-      assert.equal(get(applicationController, 'selectedMenuItem'), this.menuItem);
+      assert.equal(indexController.selectedMenuItem, this.menuItem);
+      assert.equal(applicationController.selectedMenuItem, this.menuItem);
 
       this.application.reset();
 
-      assert.equal(get(indexController, 'selectedMenuItem'), null);
-      assert.equal(get(applicationController, 'selectedMenuItem'), null);
+      assert.equal(indexController.selectedMenuItem, null);
+      assert.equal(applicationController.selectedMenuItem, null);
     }
 
     [`@test Destroying the application resets the router before the appInstance is destroyed`](
       assert
     ) {
       let { indexController, applicationController } = this;
-      assert.equal(get(indexController, 'selectedMenuItem'), this.menuItem);
-      assert.equal(get(applicationController, 'selectedMenuItem'), this.menuItem);
+      assert.equal(indexController.selectedMenuItem, this.menuItem);
+      assert.equal(applicationController.selectedMenuItem, this.menuItem);
 
       runTask(() => {
         this.application.destroy();
       });
 
-      assert.equal(get(indexController, 'selectedMenuItem'), null);
-      assert.equal(get(applicationController, 'selectedMenuItem'), null);
+      assert.equal(indexController.selectedMenuItem, null);
+      assert.equal(applicationController.selectedMenuItem, null);
     }
   }
 );
