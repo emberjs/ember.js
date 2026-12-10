@@ -7,6 +7,7 @@ import {
   isPresentArray,
 } from '@glimmer/debug-util/lib/present';
 import assert from '@glimmer/debug-util/lib/assert';
+import { expect } from '@glimmer/debug-util/lib/platform-utils';
 import { assign } from '@glimmer/util/lib/object-utils';
 import { parse, parseWithoutProcessing } from '@handlebars/parser';
 import { EntityParser } from 'simple-html-tokenizer';
@@ -267,17 +268,14 @@ export class TokenizerEventHandlers extends HandlebarsNodeVisitors {
       // update end location for each added char
       current.loc = current.loc.withEnd(this.offset());
     } else {
-      // initially assume the text node is a single char
-      let loc: src.SourceOffset = this.offset();
+      // The tokenizer has already consumed `char`, which may be a whole
+      // character reference. A part after a mustache starts where its content
+      // statement starts; a first part starts after the opening quote.
+      let start = lastPart
+        ? expect(this.contentStart, 'expected content start')
+        : this.currentAttr.valueSpan.getStart().move(this.currentAttr.isQuoted ? 1 : 0);
 
-      // the tokenizer line/column have already been advanced, correct location info
-      if (char === '\n') {
-        loc = lastPart ? lastPart.loc.getEnd() : this.currentAttr.valueSpan.getStart();
-      } else {
-        loc = loc.move(-1);
-      }
-
-      this.currentAttr.currentPart = b.text({ chars: char, loc: loc.collapsed() });
+      this.currentAttr.currentPart = b.text({ chars: char, loc: start.until(this.offset()) });
     }
   }
 

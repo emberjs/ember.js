@@ -30,6 +30,10 @@ export abstract class HandlebarsNodeVisitors extends Parser {
   // the error.
   protected pendingError: Nullable<PendingError> = null;
 
+  // Where the tokenizer began the current content statement, after any
+  // whitespace that `~` stripped
+  protected contentStart: Nullable<SourceOffset> = null;
+
   abstract override appendToCommentData(s: string): void;
   abstract override beginAttributeValue(quoted: boolean): void;
   abstract override finishAttributeValue(): void;
@@ -371,6 +375,7 @@ export abstract class HandlebarsNodeVisitors extends Parser {
 
   ContentStatement(content: HBS.ContentStatement): void {
     updateTokenizerLocation(this.tokenizer, content);
+    this.contentStart = this.offset();
 
     this.tokenizer.tokenizePart(content.value);
     this.tokenizer.flushData();
