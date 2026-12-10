@@ -1,20 +1,6 @@
 # Ember Changelog
 
-## v7.5.0-beta.4 (December 1, 2026)
-
-- [#21807](https://github.com/emberjs/ember.js/pull/21807) [BUGFIX] Allow a component as a mounted engine's application template
-
-## v7.5.0-beta.3 (November 16, 2026)
-
-- [#21771](https://github.com/emberjs/ember.js/pull/21771) [BUGFIX] LinkTo: do not read unknown properties from models
-
-## v7.5.0-beta.2 (November 4, 2026)
-
-- [#21762](https://github.com/emberjs/ember.js/pull/21762) [BUGFIX] Render {{outlet}} inside components again
-- [#21778](https://github.com/emberjs/ember.js/pull/21778) [BUGFIX] correct the destroyable hierarchy in base renderer
-- [#21782](https://github.com/emberjs/ember.js/pull/21782) [BUGFIX] backport assorted renderer and outlet fixes
-
-## v7.5.0-beta.1 (October 28, 2026)
+## v7.5.0 (December 10, 2026)
 
 - [#21460](https://github.com/emberjs/ember.js/pull/21460) [FEATURE] Implement the Route Manager API per [RFC #1169](https://rfcs.emberjs.com/id/1169-route-manager-api/).
 - [#21517](https://github.com/emberjs/ember.js/pull/21517) [DEPRECATION] Deprecate `send` and `TargetActionSupport` mixins and related per [RFC #1041](https://rfcs.emberjs.com/id/1041-deprecate-target-action-support/).
@@ -25,7 +11,16 @@
 - [#21688](https://github.com/emberjs/ember.js/pull/21688) [DEPRECATION] Deprecate classic computed property macros from `@ember/object/computed` per [RFC #1234](https://github.com/emberjs/rfcs/pull/1234).
 - [#21588](https://github.com/emberjs/ember.js/pull/21588) [DEPRECATION] Deprecate the `Observable`, `Enumerable`, `MutableEnumerable`, `EmberArray`, `MutableArray`, `NativeArray`, `ControllerMixin`, `ActionHandler`, `ProxyMixin`, `ContainerProxyMixin`, and `RegistryProxyMixin` mixins per [RFC #1116](https://rfcs.emberjs.com/id/1116-deprecate-mixins/).
 - [#21687](https://github.com/emberjs/ember.js/pull/21687) [DEPRECATION] Deprecate `A()`, array computed macros, and Ember array methods on array-valued query parameters per [RFC #1114](https://rfcs.emberjs.com/id/1114-deprecate-ember-array/).
-- [#21635](https://github.com/emberjs/ember.js/pull/21635) [BUGFIX] Fix parser crashes and mis-parsed HTML comments and closing tags
+- [#21881](https://github.com/emberjs/ember.js/pull/21881) [BUGFIX] Give a clear error to users when removed private API OutletView is used
+  * `ember-source` >= 7.5.0 requires `@ember/test-helpers` >= 5.5.1 because previous versions of `@ember/test-helpers` used this removed private API
+- [#21807](https://github.com/emberjs/ember.js/pull/21807) [BUGFIX] Allow a component as a mounted engine's application template
+- [#21771](https://github.com/emberjs/ember.js/pull/21771) [BUGFIX] LinkTo: do not read unknown properties from models
+- [#21825](https://github.com/emberjs/ember.js/pull/21825) [BUGFIX] Clear the renderComponent target without innerHTML
+- [#21849](https://github.com/emberjs/ember.js/pull/21849) [BUGFIX] Let a route be destroyed before its router is set up
+- [#21862](https://github.com/emberjs/ember.js/pull/21862) [BUGFIX] Render routes when their transition settles
+- [#21762](https://github.com/emberjs/ember.js/pull/21762) [BUGFIX] Render {{outlet}} inside components again
+- [#21778](https://github.com/emberjs/ember.js/pull/21778) [BUGFIX] Fix the destroyable hierarchy in base renderer
+- [#21779](https://github.com/emberjs/ember.js/pull/21779) [BUGFIX] Test that the owner releases a root whose first render threw
 - [#21636](https://github.com/emberjs/ember.js/pull/21636) [BUGFIX] @tracked accessor should dirty the SELF_TAG
 - [#21639](https://github.com/emberjs/ember.js/pull/21639) [BUGFIX] Modifier destruction order varied between dev and prod
 - [#21694](https://github.com/emberjs/ember.js/pull/21694) [BUGFIX] Do not hide a change after a read of a dependentKeyCompat getter
