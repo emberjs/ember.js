@@ -114,11 +114,13 @@ class MountManager
       controller = controllerFactory.create();
     } else {
       let model = valueForRef(modelRef);
-      controller = controllerFactory.create({ model });
 
-      /** The plain `Controller` ignores the properties that `create` receives. */
+      /** The plain `Controller` asserts when `create` receives properties. */
       if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
-        set(controller, 'model', model);
+        controller = controllerFactory.create();
+        controller.model = model;
+      } else {
+        controller = controllerFactory.create({ model });
       }
     }
 
@@ -208,7 +210,11 @@ class MountManager
     let { controller, modelRef } = bucket;
 
     if (modelRef !== undefined) {
-      set(controller, 'model', valueForRef(modelRef));
+      if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+        controller.model = valueForRef(modelRef);
+      } else {
+        set(controller, 'model', valueForRef(modelRef));
+      }
     }
   }
 }
