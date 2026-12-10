@@ -244,8 +244,10 @@ export class TokenizerEventHandlers extends HandlebarsNodeVisitors {
 
     // The block params parsing code can actually handle peek=non-space just
     // fine, but this check was added as an optimization, as there is a little
-    // bit of setup overhead for the parsing logic just to immediately bail
-    if (this.currentAttr.name === 'as') {
+    // bit of setup overhead for the parsing logic just to immediately bail.
+    // On an end tag, `as` stays an attribute, which `finishAttributeValue`
+    // rejects like any other attribute.
+    if (this.currentAttr.name === 'as' && this.currentTag.type === 'StartTag') {
       this.parsePossibleBlockParams();
     }
   }
@@ -340,24 +342,10 @@ export class TokenizerEventHandlers extends HandlebarsNodeVisitors {
 
     assert(this.tokenizer.state === 'attributeName', 'must be in attributeName state');
 
-    const tag = this.currentTag;
-    // An end tag's parameters are parsed only to locate the error at the closing pipe.
-    const params: ASTv1.VarHead[] = tag.type === 'StartTag' ? tag.params : [];
+    const element = this.currentStartTag;
     const as = this.currentAttr;
 
     let state = { state: 'PossibleAs' } as State;
-
-    const consumeEndPipe = () => {
-      if (tag.type === 'EndTag') {
-        throw generateSyntaxError(
-          `Invalid end tag: closing tag must not have block parameters`,
-          tag.start.until(this.offset().move(1))
-        );
-      }
-
-      state = { state: 'AfterEndPipe' };
-      this.tokenizer.consume();
-    };
 
     const handlers = {
       PossibleAs: (next: string) => {
@@ -422,14 +410,15 @@ export class TokenizerEventHandlers extends HandlebarsNodeVisitors {
             },
           };
         } else if (next === '|') {
-          if (params.length === 0) {
+          if (element.params.length === 0) {
             // Following Handlebars and treat empty block params a syntax error
             throw generateSyntaxError(
               `Invalid block parameters syntax: empty parameters list, expecting at least one identifier`,
               as.start.until(this.offset().move(1))
             );
           } else {
-            consumeEndPipe();
+            state = { state: 'AfterEndPipe' };
+            this.tokenizer.consume();
           }
         } else if (next === '>' || next === '/') {
           throw generateSyntaxError(
@@ -479,14 +468,10 @@ export class TokenizerEventHandlers extends HandlebarsNodeVisitors {
             );
           }
 
-          params.push(b.var({ name: state.name, loc }));
+          element.params.push(b.var({ name: state.name, loc }));
 
-          if (next === '|') {
-            consumeEndPipe();
-          } else {
-            state = { state: 'BeforeBlockParamName' };
-            this.tokenizer.consume();
-          }
+          state = next === '|' ? { state: 'AfterEndPipe' } : { state: 'BeforeBlockParamName' };
+          this.tokenizer.consume();
         } else if (next === '>' || next === '/') {
           throw generateSyntaxError(
             `Invalid block parameters syntax: expecting "|" but the tag was closed prematurely`,

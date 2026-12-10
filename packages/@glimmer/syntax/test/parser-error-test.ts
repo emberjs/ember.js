@@ -153,9 +153,9 @@ module(
     });
 
     test('block parameters on an end tag', (assert) => {
-      const message = 'Invalid end tag: closing tag must not have block parameters';
-      assertSyntaxError(assert, '<div></div as |a|>', message, '</div as |a|', 1, 5);
-      assertSyntaxError(assert, '<div></div as |a b|>', message, '</div as |a b|', 1, 5);
+      const message = 'Invalid end tag: closing tag must not have attributes';
+      assertSyntaxError(assert, '<div></div as |a|>', message, '</div as ', 1, 5);
+      assertSyntaxError(assert, '<div></div as |a b|>', message, '</div as ', 1, 5);
     });
 
     test('mustaches in markup declarations', (assert) => {
