@@ -92,6 +92,12 @@ let templates = [
   // unescaped
   '{{{unescaped}}}',
 
+  // raw blocks
+  '{{{{wrap}}}}hi{{{{/wrap}}}}',
+  '{{{{wrap}}}}hi {{this.x}}{{{{/wrap}}}}',
+  '{{{{wrap 1 k=2}}}}x{{{{/wrap}}}}',
+  '{{{{wrap}}}}<b>{{x}}</b>{{{{/wrap}}}}',
+
   // Comment in Angle Bracket component
   '<Foo {{!-- This is a comment --}} attribute></Foo>',
 
