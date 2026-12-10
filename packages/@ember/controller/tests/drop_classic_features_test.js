@@ -89,6 +89,29 @@ if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
         assert.true(isDestroyed(main));
       }
 
+      ['@test create() without an owner asserts']() {
+        expectAssertion(() => {
+          Controller.create();
+        }, /A controller must be created by its owner/);
+      }
+
+      ['@test create() with properties asserts'](assert) {
+        let owner = buildOwner();
+
+        owner.register('controller:main', class extends Controller {});
+
+        expectAssertion(() => {
+          owner.factoryFor('controller:main').create({ something: 'here' });
+        }, /Controller.create\(\) ignores properties .* Set something after creating the controller/);
+
+        assert.ok(
+          owner.factoryFor('controller:main').create(),
+          'create() without properties works'
+        );
+
+        runDestroy(owner);
+      }
+
       ['@test a controller has no destroy method'](assert) {
         let owner = buildOwner();
 
