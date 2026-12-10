@@ -40,6 +40,16 @@ export function setupApplicationRegistry(registry: Registry): void {
 export function setupEngineRegistry(registry: Registry): void {
   registry.optionsForType('template', { instantiate: false });
 
+  registry.register('view:-outlet', {
+    create() {
+      throw new Error(
+        'The private OutletView API has been removed. Use `renderComponent` from `@ember/renderer` instead.\n' +
+          'See https://rfcs.emberjs.com/id/1099-rendercomponent/ for usage and examples.\n' +
+          'If you see this error in tests, ensure you are using `@ember/test-helpers` >= v5.5.1.'
+      );
+    },
+  });
+
   registry.optionsForType('helper', { instantiate: false });
 
   registry.register('component:input', Input);
