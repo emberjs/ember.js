@@ -3,30 +3,22 @@ import HashLocation from '@ember/routing/hash-location';
 import { settled } from '@ember/test-helpers';
 import { moduleFor, AbstractTestCase, buildOwner } from 'internal-test-helpers';
 
-let owner;
-let location;
+let owner, location;
 
-function createLocation(options, assert) {
-  class HashTestLocation extends HashLocation {
-    _location = {
-      href: 'http://test.com/',
-      pathname: '/',
-      hash: '',
-      search: '',
-      replace() {
-        assert.ok(false, 'location.replace should not be called during testing');
-      },
-    };
-
-    constructor(owner) {
-      super(owner);
-      Object.assign(this, options);
-    }
-  }
-
+function createLocation(browserLocation, assert) {
   owner = buildOwner();
-  owner.register('location:hash-test', HashTestLocation);
-  location = owner.lookup('location:hash-test');
+  owner.register('location:hash', HashLocation);
+  location = owner.lookup('location:hash');
+
+  location.location = browserLocation ?? {
+    href: 'http://test.com/',
+    pathname: '/',
+    hash: '',
+    search: '',
+    replace() {
+      assert.ok(false, 'location.replace should not be called during testing');
+    },
+  };
 }
 
 function mockBrowserLocation(path) {
@@ -62,28 +54,17 @@ moduleFor(
         destroy(owner);
         await settled();
       }
-      owner = undefined;
-      location = undefined;
+      owner = location = null;
     }
 
     ['@test HashLocation.getURL() returns the current url'](assert) {
-      createLocation(
-        {
-          _location: mockBrowserLocation('/#/foo/bar'),
-        },
-        assert
-      );
+      createLocation(mockBrowserLocation('/#/foo/bar'), assert);
 
       assert.equal(location.getURL(), '/foo/bar');
     }
 
     ['@test HashLocation.getURL() includes extra hashes'](assert) {
-      createLocation(
-        {
-          _location: mockBrowserLocation('/#/foo#bar#car'),
-        },
-        assert
-      );
+      createLocation(mockBrowserLocation('/#/foo#bar#car'), assert);
 
       assert.equal(location.getURL(), '/foo#bar#car');
     }
@@ -91,12 +72,7 @@ moduleFor(
     ['@test HashLocation.getURL() assumes location.hash without #/ prefix is not a route path'](
       assert
     ) {
-      createLocation(
-        {
-          _location: mockBrowserLocation('/#foo#bar'),
-        },
-        assert
-      );
+      createLocation(mockBrowserLocation('/#foo#bar'), assert);
 
       assert.equal(location.getURL(), '/#foo#bar');
     }
@@ -104,18 +80,13 @@ moduleFor(
     ['@test HashLocation.getURL() returns a normal forward slash when there is no location.hash'](
       assert
     ) {
-      createLocation(
-        {
-          _location: mockBrowserLocation('/'),
-        },
-        assert
-      );
+      createLocation(mockBrowserLocation('/'), assert);
 
       assert.equal(location.getURL(), '/');
     }
 
     ['@test HashLocation.setURL() correctly sets the url'](assert) {
-      createLocation({}, assert);
+      createLocation(undefined, assert);
 
       location.setURL('/bar');
 
@@ -128,10 +99,8 @@ moduleFor(
 
       createLocation(
         {
-          _location: {
-            replace(path) {
-              assert.equal(path, '#/foo');
-            },
+          replace(path) {
+            assert.equal(path, '#/foo');
           },
         },
         assert
@@ -145,12 +114,7 @@ moduleFor(
     ['@test HashLocation.onUpdateURL callback executes as expected'](assert) {
       assert.expect(1);
 
-      createLocation(
-        {
-          _location: mockBrowserLocation('/#/foo/bar'),
-        },
-        assert
-      );
+      createLocation(mockBrowserLocation('/#/foo/bar'), assert);
 
       let callback = function (param) {
         assert.equal(param, '/foo/bar', 'path is passed as param');
@@ -164,15 +128,8 @@ moduleFor(
     ["@test HashLocation.onUpdateURL doesn't execute callback if lastSetURL === path"](assert) {
       assert.expect(0);
 
-      createLocation(
-        {
-          _location: {
-            hash: '#/foo/bar',
-          },
-          lastSetURL: '/foo/bar',
-        },
-        assert
-      );
+      createLocation({ hash: '#/foo/bar' }, assert);
+      location.lastSetURL = '/foo/bar';
 
       let callback = function () {
         assert.ok(false, 'callback should not be called');
@@ -184,28 +141,25 @@ moduleFor(
     }
 
     ['@test HashLocation.formatURL() prepends a # to the provided string'](assert) {
-      createLocation({}, assert);
+      createLocation(undefined, assert);
 
       assert.equal(location.formatURL('/foo#bar'), '#/foo#bar');
     }
 
-    async ['@test HashLocation.willDestroy() cleans up hashchange event listener'](assert) {
-      assert.expect(1);
+    async ['@test destroying the owner cleans up the hashchange event listener'](assert) {
+      createLocation(undefined, assert);
 
-      createLocation({}, assert);
-
-      let callback = function () {
-        assert.ok(true, 'should invoke callback once');
-      };
-
-      location.onUpdateURL(callback);
+      location.onUpdateURL(() => assert.step('callback'));
 
       triggerHashchange();
 
-      destroy(location);
+      destroy(owner);
       await settled();
+      owner = location = null;
 
       triggerHashchange();
+
+      assert.verifySteps(['callback']);
     }
   }
 );

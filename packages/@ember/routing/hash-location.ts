@@ -1,7 +1,8 @@
-import EmberObject from '@ember/object';
+import type Owner from '@ember/-internals/owner';
+import { registerDestructor } from '@glimmer/destroyable';
 import { bind } from '@ember/runloop';
 import type { default as EmberLocation, UpdateCallback } from '@ember/routing/location';
-import { getHash } from './lib/location-utils';
+import { getHash, LocationBase } from './lib/location-utils';
 
 /**
 @module @ember/routing/hash-location
@@ -35,11 +36,20 @@ import { getHash } from './lib/location-utils';
   @extends EmberObject
   @protected
 */
-export default class HashLocation extends EmberObject implements EmberLocation {
+export default class HashLocation extends LocationBase implements EmberLocation {
   _hashchangeHandler?: EventListener;
 
   private _location?: Location;
   declare location: Location;
+
+  constructor(owner?: Owner) {
+    super(owner);
+
+    if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+      this.location = window.location;
+      registerDestructor(this, () => this._removeEventListener());
+    }
+  }
 
   init(): void {
     this.location = this._location ?? window.location;

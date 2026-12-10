@@ -1,7 +1,8 @@
-import EmberObject from '@ember/object';
+import type Owner from '@ember/-internals/owner';
 import { assert } from '@ember/debug';
+import { registerDestructor } from '@glimmer/destroyable';
 import type { default as EmberLocation, UpdateCallback } from '@ember/routing/location';
-import { escapeRegExp, getHash } from './lib/location-utils';
+import { escapeRegExp, getHash, LocationBase } from './lib/location-utils';
 
 /**
 @module @ember/routing/history-location
@@ -14,6 +15,14 @@ function _uuid() {
     v = c === 'x' ? r : (r & 3) | 8;
     return v.toString(16);
   });
+}
+
+function readBaseURL(): string {
+  let base = document.querySelector('base');
+  if (base !== null && base.hasAttribute('href')) {
+    return base.getAttribute('href') ?? '';
+  }
+  return '';
 }
 
 /**
@@ -56,8 +65,8 @@ function _uuid() {
   @extends EmberObject
   @protected
 */
-export default class HistoryLocation extends EmberObject implements EmberLocation {
-  // SAFETY: both of these properties initialized via `init`.
+export default class HistoryLocation extends LocationBase implements EmberLocation {
+  // SAFETY: both of these properties initialized via `init` or the constructor.
   declare location: Location;
   declare baseURL: string;
 
@@ -85,16 +94,20 @@ export default class HistoryLocation extends EmberObject implements EmberLocatio
     return getHash(this.location);
   }
 
+  constructor(owner?: Owner) {
+    super(owner);
+
+    if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+      this.baseURL = readBaseURL();
+      this.location = window.location;
+      registerDestructor(this, () => this._removeEventListener());
+    }
+  }
+
   init(): void {
     this._super(...arguments);
 
-    let base = document.querySelector('base');
-    let baseURL = '';
-    if (base !== null && base.hasAttribute('href')) {
-      baseURL = base.getAttribute('href') ?? '';
-    }
-
-    this.baseURL = baseURL;
+    this.baseURL = readBaseURL();
     this.location = this.location ?? window.location;
 
     this._popstateHandler = undefined;
