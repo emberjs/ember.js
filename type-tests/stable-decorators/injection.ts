@@ -26,3 +26,13 @@ class Invalid {
   @service method() {}
 }
 new Invalid();
+
+class Counter {
+  count = 0;
+}
+
+class WithKeys {
+  @service(Counter) counter!: Counter;
+  @service(() => Counter) accessor viaThunk!: Counter;
+}
+expectTypeOf(new WithKeys().counter.count).toEqualTypeOf<number>();

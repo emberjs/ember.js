@@ -1,6 +1,7 @@
 import Engine, { getEngineParent, setEngineParent } from '@ember/engine';
 import EngineInstance from '@ember/engine/instance';
 import { run } from '@ember/runloop';
+import { service } from '@ember/service';
 import { factory } from 'internal-test-helpers';
 import {
   moduleFor,
@@ -119,6 +120,30 @@ moduleFor(
         engineInstance,
         'child engine instance is assigned the correct parent'
       );
+    }
+
+    ['@test a child engine instance has its own class-key services'](assert) {
+      let ChatEngine = class extends Engine {
+        Resolver = ModuleBasedTestResolver;
+      };
+      let chatEngineInstance;
+
+      class Counter {}
+
+      engine.register('engine:chat', ChatEngine);
+
+      run(() => {
+        engineInstance = EngineInstance.create({ base: engine });
+        chatEngineInstance = engineInstance.buildChildEngineInstance('chat');
+      });
+
+      assert.notStrictEqual(
+        service(chatEngineInstance, Counter),
+        service(engineInstance, Counter),
+        'the child engine instance is the owner, not its parent'
+      );
+
+      run(chatEngineInstance, 'destroy');
     }
   }
 );
