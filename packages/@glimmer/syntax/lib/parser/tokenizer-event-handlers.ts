@@ -340,10 +340,24 @@ export class TokenizerEventHandlers extends HandlebarsNodeVisitors {
 
     assert(this.tokenizer.state === 'attributeName', 'must be in attributeName state');
 
-    const element = this.currentStartTag;
+    const tag = this.currentTag;
+    // An end tag's parameters are parsed only to locate the error at the closing pipe.
+    const params: ASTv1.VarHead[] = tag.type === 'StartTag' ? tag.params : [];
     const as = this.currentAttr;
 
     let state = { state: 'PossibleAs' } as State;
+
+    const consumeEndPipe = () => {
+      if (tag.type === 'EndTag') {
+        throw generateSyntaxError(
+          `Invalid end tag: closing tag must not have block parameters`,
+          tag.start.until(this.offset().move(1))
+        );
+      }
+
+      state = { state: 'AfterEndPipe' };
+      this.tokenizer.consume();
+    };
 
     const handlers = {
       PossibleAs: (next: string) => {
@@ -408,15 +422,14 @@ export class TokenizerEventHandlers extends HandlebarsNodeVisitors {
             },
           };
         } else if (next === '|') {
-          if (element.params.length === 0) {
+          if (params.length === 0) {
             // Following Handlebars and treat empty block params a syntax error
             throw generateSyntaxError(
               `Invalid block parameters syntax: empty parameters list, expecting at least one identifier`,
               as.start.until(this.offset().move(1))
             );
           } else {
-            state = { state: 'AfterEndPipe' };
-            this.tokenizer.consume();
+            consumeEndPipe();
           }
         } else if (next === '>' || next === '/') {
           throw generateSyntaxError(
@@ -466,10 +479,14 @@ export class TokenizerEventHandlers extends HandlebarsNodeVisitors {
             );
           }
 
-          element.params.push(b.var({ name: state.name, loc }));
+          params.push(b.var({ name: state.name, loc }));
 
-          state = next === '|' ? { state: 'AfterEndPipe' } : { state: 'BeforeBlockParamName' };
-          this.tokenizer.consume();
+          if (next === '|') {
+            consumeEndPipe();
+          } else {
+            state = { state: 'BeforeBlockParamName' };
+            this.tokenizer.consume();
+          }
         } else if (next === '>' || next === '/') {
           throw generateSyntaxError(
             `Invalid block parameters syntax: expecting "|" but the tag was closed prematurely`,
