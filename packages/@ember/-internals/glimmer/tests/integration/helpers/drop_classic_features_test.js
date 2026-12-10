@@ -12,9 +12,12 @@ if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
     'EMBER_DROP_CLASSIC_FEATURES build flag: Helper',
     class extends RenderingTestCase {
-      ['@test Helper extends no other class'](assert) {
-        assert.strictEqual(Object.getPrototypeOf(Helper), Function.prototype);
-        assert.strictEqual(Object.getPrototypeOf(Helper.prototype), Object.prototype);
+      ['@test Helper extends only one private base class'](assert) {
+        let base = Object.getPrototypeOf(Helper);
+
+        assert.strictEqual(Object.getPrototypeOf(base), Function.prototype);
+        assert.strictEqual(Object.getPrototypeOf(base.prototype), Object.prototype);
+        assert.notOk(new Helper() instanceof EmberObject);
       }
 
       ['@test the owner passes itself to the constructor'](assert) {
