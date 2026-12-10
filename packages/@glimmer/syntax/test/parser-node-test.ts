@@ -1024,6 +1024,24 @@ test('path expression with "dangling dot" throws error', (assert) => {
   );
 });
 
+test('path expression with an empty head throws error, with or without a tail', (assert) => {
+  for (const path of ['[]', '[].foo', '[].foo.bar']) {
+    assert.throws(
+      () => {
+        parse(`{{${path}}}`, { meta: { moduleName: 'test-module' } });
+      },
+      syntaxErrorFor(
+        'Attempted to parse a path expression, but it was not valid. Paths must start with a-z or A-Z.',
+        path,
+        'test-module',
+        1,
+        2
+      ),
+      `{{${path}}}`
+    );
+  }
+});
+
 test('string literal as path throws error', (assert) => {
   assert.throws(
     () => {
