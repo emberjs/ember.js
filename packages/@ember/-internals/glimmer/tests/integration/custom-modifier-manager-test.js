@@ -10,7 +10,7 @@ import {
 import Component from '@glimmer/component';
 import { setModifierManager, modifierCapabilities, setComponentTemplate } from '@glimmer/manager';
 import { precompileTemplate } from '@ember/template-compilation';
-import EmberObject, { set } from '@ember/object';
+import EmberObject from '@ember/object';
 import { tracked } from '@ember/-internals/metal';
 import { backtrackingMessageFor } from '../utils/debug-stack';
 import templateOnly from '@ember/component/template-only';
@@ -100,16 +100,16 @@ class ModifierManagerTest extends RenderingTestCase {
     this.assertHTML(`<h1>hello world</h1>`);
     assert.verifySteps(['didInsertElement']);
 
-    runTask(() => set(this.context, 'truthy', 'true'));
+    runTask(() => (this.context.truthy = 'true'));
     assert.verifySteps(['didUpdate']);
 
-    runTask(() => set(this.context, 'truthy', false));
+    runTask(() => (this.context.truthy = false));
     assert.verifySteps(['willDestroyElement']);
 
-    runTask(() => set(this.context, 'truthy', true));
+    runTask(() => (this.context.truthy = true));
     assert.verifySteps(['didInsertElement']);
 
-    runTask(() => set(this.context, 'truthy', false));
+    runTask(() => (this.context.truthy = false));
     assert.verifySteps(['willDestroyElement']);
   }
 
@@ -135,10 +135,10 @@ class ModifierManagerTest extends RenderingTestCase {
     });
     assert.verifySteps([]);
 
-    runTask(() => set(this.context, 'dyn', ModifierClass));
+    runTask(() => (this.context.dyn = ModifierClass));
     assert.verifySteps(['didInsertElement']);
 
-    runTask(() => set(this.context, 'show', false));
+    runTask(() => (this.context.show = false));
     assert.verifySteps(['willDestroyElement']);
   }
 
@@ -202,7 +202,7 @@ class ModifierManagerTest extends RenderingTestCase {
           positional[0];
 
           assert.equal(this.element.tagName, 'H1');
-          this.set('savedElement', this.element);
+          this.savedElement = this.element;
         }
         didUpdate() {
           assert.equal(this.element, this.savedElement);
@@ -218,7 +218,7 @@ class ModifierManagerTest extends RenderingTestCase {
     });
     this.assertHTML(`<h1>hello world</h1>`);
 
-    runTask(() => set(this.context, 'truthy', 'true'));
+    runTask(() => (this.context.truthy = 'true'));
   }
 
   '@test lifecycle hooks are autotracked by default'(assert) {
@@ -529,10 +529,10 @@ moduleFor(
       assert.equal(insertCount, 1);
       assert.equal(updateCount, 0);
 
-      runTask(() => set(this.context, 'positionOne', 'no first?'));
+      runTask(() => (this.context.positionOne = 'no first?'));
       assert.equal(updateCount, 0);
 
-      runTask(() => set(this.context, 'positionTwo', 'YASSSSSSS!!!'));
+      runTask(() => (this.context.positionTwo = 'YASSSSSSS!!!'));
       assert.equal(updateCount, 1);
     }
 
@@ -580,10 +580,10 @@ moduleFor(
       assert.equal(insertCount, 1);
       assert.equal(updateCount, 0);
 
-      runTask(() => set(this.context, 'bar', 'other bar'));
+      runTask(() => (this.context.bar = 'other bar'));
       assert.equal(updateCount, 0);
 
-      runTask(() => set(this.context, 'qux', 'quuuuxxxxxx'));
+      runTask(() => (this.context.qux = 'quuuuxxxxxx'));
       assert.equal(updateCount, 1);
     }
 
@@ -729,8 +729,8 @@ moduleFor(
 
       this.registerModifier('foo-bar', ModifierClass);
 
-      this.render('<h1 {{foo-bar this.baz}}>hello world</h1>');
-      runTask(() => this.context.set('baz', 'Hello'));
+      this.render('<h1 {{foo-bar this.baz}}>hello world</h1>', { baz: undefined });
+      runTask(() => (this.context.baz = 'Hello'));
 
       this.assertHTML('<h1>hello world</h1>');
     }
@@ -769,7 +769,7 @@ class ModifierDestructionOrderTest extends RenderingTestCase {
       { show: true }
     );
 
-    runTask(() => set(this.context, 'show', false));
+    runTask(() => (this.context.show = false));
 
     assert.deepEqual(destroyed, ['inner', 'child', 'outer']);
   }

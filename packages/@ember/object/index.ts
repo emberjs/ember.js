@@ -19,16 +19,47 @@ import {
 } from '@ember/-internals/metal/lib/decorator-util';
 import internalComputed from '@ember/-internals/metal/lib/computed';
 
-export { notifyPropertyChange } from '@ember/-internals/metal/lib/property_events';
-export { defineProperty } from '@ember/-internals/metal/lib/properties';
-export { get } from '@ember/-internals/metal/lib/property_get';
-export { set, trySet } from '@ember/-internals/metal/lib/property_set';
-export { default as getProperties } from '@ember/-internals/metal/lib/get_properties';
-export { default as setProperties } from '@ember/-internals/metal/lib/set_properties';
+import { notifyPropertyChange as internalNotifyPropertyChange } from '@ember/-internals/metal/lib/property_events';
+import { defineProperty as internalDefineProperty } from '@ember/-internals/metal/lib/properties';
+import { get as internalGet } from '@ember/-internals/metal/lib/property_get';
+import {
+  set as internalSet,
+  trySet as internalTrySet,
+} from '@ember/-internals/metal/lib/property_set';
+import internalGetProperties from '@ember/-internals/metal/lib/get_properties';
+import internalSetProperties from '@ember/-internals/metal/lib/set_properties';
 
 export const computed = (
   import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? undefined : internalComputed
 ) as typeof internalComputed;
+
+export const notifyPropertyChange = (
+  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? undefined : internalNotifyPropertyChange
+) as typeof internalNotifyPropertyChange;
+
+export const defineProperty = (
+  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? undefined : internalDefineProperty
+) as typeof internalDefineProperty;
+
+export const get = (
+  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? undefined : internalGet
+) as typeof internalGet;
+
+export const set = (
+  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? undefined : internalSet
+) as typeof internalSet;
+
+export const trySet = (
+  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? undefined : internalTrySet
+) as typeof internalTrySet;
+
+export const getProperties = (
+  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? undefined : internalGetProperties
+) as typeof internalGetProperties;
+
+export const setProperties = (
+  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? undefined : internalSetProperties
+) as typeof internalSetProperties;
 
 /**
 @module @ember/object

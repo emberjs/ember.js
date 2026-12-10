@@ -12,7 +12,7 @@ import { RenderingTestCase, moduleFor, runDestroy, runTask } from 'internal-test
 */
 if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'Helpers test: custom helpers (classic)',
+    'without EMBER_DROP_CLASSIC_FEATURES: Helpers test: custom helpers (classic)',
     class extends RenderingTestCase {
       ['@test throws if `this._super` is not called from `init`']() {
         this.registerCustomHelper(

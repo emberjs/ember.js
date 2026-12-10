@@ -4,16 +4,11 @@ import {
   applyMixins,
   strip,
   runTask,
-  ignoreDeprecation,
   defineSimpleModifier,
-  testUnless,
 } from 'internal-test-helpers';
-import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
 import { notifyPropertyChange } from '@ember/-internals/metal';
-import { get, set } from '@ember/object';
-import { A } from '@ember/array';
-import ArrayProxy from '@ember/array/proxy';
+import { trackedObject } from '@ember/reactive/collections';
 import { RSVP } from '@ember/-internals/runtime';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
@@ -154,27 +149,10 @@ class TogglingEachTest extends TogglingSyntaxConditionalsTest {
 
 class BasicEachTest extends TogglingEachTest {}
 
-// `ArrayProxy` is deprecated; the deprecation itself is asserted by the
-// dedicated `ArrayProxy` tests, so it is silenced in these rendering fixtures.
-const ARRAY_PROXY_REMOVED = DEPRECATIONS.DEPRECATE_ARRAY_PROXY.isRemoved;
-const EMBER_A_REMOVED = DEPRECATIONS.DEPRECATE_EMBER_ARRAY_A.isRemoved;
-
-// The tests of `A` cover its deprecation.
-function emberA(items) {
-  return ignoreDeprecation(() => A(items));
-}
-
-function arrayProxy(props) {
-  return ignoreDeprecation(() => ArrayProxy.create(props));
-}
-
 const TRUTHY_CASES = [
   ['hello'],
-  ...(EMBER_A_REMOVED ? [] : [emberA(['hello'])]),
   new Set(['hello']),
   new ForEachable(['hello']),
-  ...(ARRAY_PROXY_REMOVED ? [] : [arrayProxy({ content: ['hello'] })]),
-  ...(ARRAY_PROXY_REMOVED || EMBER_A_REMOVED ? [] : [arrayProxy({ content: emberA(['hello']) })]),
   new ArrayIterable(['hello']),
 ];
 
@@ -185,11 +163,8 @@ const FALSY_CASES = [
   '',
   0,
   [],
-  ...(EMBER_A_REMOVED ? [] : [emberA([])]),
   new Set([]),
   new ForEachable([]),
-  ...(ARRAY_PROXY_REMOVED ? [] : [arrayProxy({ content: [] })]),
-  ...(ARRAY_PROXY_REMOVED || EMBER_A_REMOVED ? [] : [arrayProxy({ content: emberA([]) })]),
   new ArrayIterable([]),
 ];
 
@@ -269,7 +244,7 @@ class AbstractEachTest extends RenderingTestCase {
   }
 
   replaceList(list) {
-    runTask(() => set(this.context, 'list', this.createList(list).list));
+    runTask(() => (this.context.list = this.createList(list).list));
   }
 
   forEach(callback) {
@@ -333,7 +308,7 @@ class EachTest extends AbstractEachTest {
   /* single each */
 
   ['@test it repeats the given block for each item in the array']() {
-    this.makeList([{ text: 'hello' }]);
+    this.makeList([trackedObject({ text: 'hello' })]);
 
     this.render(`{{#each this.list as |item|}}{{item.text}}{{else}}Empty{{/each}}`);
 
@@ -343,7 +318,7 @@ class EachTest extends AbstractEachTest {
 
     this.assertText('hello');
 
-    runTask(() => set(this.objectAt(0), 'text', 'Hello'));
+    runTask(() => (this.objectAt(0).text = 'Hello'));
 
     this.assertText('Hello');
 
@@ -530,7 +505,7 @@ class EachTest extends AbstractEachTest {
   }
 
   [`@test updating and setting within #each`]() {
-    this.makeList([{ value: 1 }, { value: 2 }, { value: 3 }]);
+    this.makeList([trackedObject({ value: 1 }), { value: 2 }, { value: 3 }]);
 
     let FooBarComponent = class extends Component {
       @tracked isEven = true;
@@ -569,7 +544,7 @@ class EachTest extends AbstractEachTest {
 
     this.assertStableRerender();
 
-    runTask(() => set(this.objectAt(0), 'value', 3));
+    runTask(() => (this.objectAt(0).value = 3));
 
     this.assertText('PrevNextPrev2NextPrev3Next');
 
@@ -659,7 +634,11 @@ class EachTest extends AbstractEachTest {
   }
 
   [`@test it renders all items with duplicate key values`]() {
-    this.makeList([{ text: 'Hello' }, { text: 'Hello' }, { text: 'Hello' }]);
+    this.makeList([
+      trackedObject({ text: 'Hello' }),
+      trackedObject({ text: 'Hello' }),
+      trackedObject({ text: 'Hello' }),
+    ]);
 
     this.render(`{{#each this.list key="text" as |item|}}{{item.text}}{{/each}}`);
 
@@ -668,7 +647,7 @@ class EachTest extends AbstractEachTest {
     this.assertStableRerender();
 
     runTask(() => {
-      this.forEach((hash) => set(hash, 'text', 'Goodbye'));
+      this.forEach((hash) => (hash.text = 'Goodbye'));
     });
 
     this.assertText('GoodbyeGoodbyeGoodbye');
@@ -696,18 +675,22 @@ class EachTest extends AbstractEachTest {
 
     this.assertText('Joel-JoelJoel-Joel');
 
-    runTask(() => set(this.context, 'name', 'Godfrey'));
+    runTask(() => (this.context.name = 'Godfrey'));
 
     this.assertText('Godfrey-GodfreyGodfrey-Godfrey');
 
-    runTask(() => set(this.context, 'name', 'Joel'));
+    runTask(() => (this.context.name = 'Joel'));
     this.replaceList([{ name: 'Chad' }, { name: 'Zack' }, { name: 'Asa' }]);
 
     this.assertText('Joel-JoelJoelJoel-Joel');
   }
 
   ['@test can access the item and the original scope']() {
-    this.makeList([{ name: 'Tom Dale' }, { name: 'Yehuda Katz' }, { name: 'Godfrey Chan' }]);
+    this.makeList([
+      { name: 'Tom Dale' },
+      trackedObject({ name: 'Yehuda Katz' }),
+      { name: 'Godfrey Chan' },
+    ]);
 
     this.render(
       `{{#each this.list key="name" as |person|}}[{{this.title}}: {{person.name}}]{{/each}}`,
@@ -727,18 +710,18 @@ class EachTest extends AbstractEachTest {
     );
 
     runTask(() => {
-      set(this.objectAt(1), 'name', 'Stefan Penner');
+      this.objectAt(1).name = 'Stefan Penner';
       this.removeAt(0);
       this.pushObject({ name: 'Tom Dale' });
       this.insertAt(1, { name: 'Chad Hietala' });
-      set(this.context, 'title', 'Principal Engineer');
+      this.context.title = 'Principal Engineer';
     });
 
     this.assertText(
       '[Principal Engineer: Stefan Penner][Principal Engineer: Chad Hietala][Principal Engineer: Godfrey Chan][Principal Engineer: Tom Dale]'
     );
 
-    runTask(() => set(this.context, 'title', 'Señor Engineer'));
+    runTask(() => (this.context.title = 'Señor Engineer'));
     this.replaceList([{ name: 'Tom Dale' }, { name: 'Yehuda Katz' }, { name: 'Godfrey Chan' }]);
 
     this.assertText(
@@ -761,11 +744,11 @@ class EachTest extends AbstractEachTest {
 
     this.assertText('-Yehuda Katz-');
 
-    runTask(() => set(this.context, 'name', 'Tom'));
+    runTask(() => (this.context.name = 'Tom'));
 
     this.assertText('-Yehuda Katz-');
 
-    runTask(() => set(this.context, 'name', 'Stef'));
+    runTask(() => (this.context.name = 'Stef'));
     this.replaceList(['Yehuda']);
 
     this.assertText('-Yehuda-');
@@ -785,7 +768,7 @@ class EachTest extends AbstractEachTest {
 
     this.assertStableRerender();
 
-    runTask(() => set(this.context, 'otherThing', 'biz'));
+    runTask(() => (this.context.otherThing = 'biz'));
 
     this.assertText('No Thing biz');
 
@@ -793,11 +776,11 @@ class EachTest extends AbstractEachTest {
 
     this.assertText('Has Thing');
 
-    runTask(() => set(this.context, 'otherThing', 'baz'));
+    runTask(() => (this.context.otherThing = 'baz'));
 
     this.assertText('Has Thing');
 
-    runTask(() => set(this.context, 'otherThing', 'bar'));
+    runTask(() => (this.context.otherThing = 'bar'));
     this.replaceList([]);
 
     this.assertText('No Thing bar');
@@ -824,23 +807,23 @@ class EachTest extends AbstractEachTest {
 
     this.assertText('');
 
-    runTask(() => this.pushObject({ text: 'foo' }));
+    runTask(() => this.pushObject(trackedObject({ text: 'foo' })));
 
     this.assertText('[foo]');
 
-    runTask(() => set(this.objectAt(0), 'text', 'FOO'));
+    runTask(() => (this.objectAt(0).text = 'FOO'));
 
     this.assertText('[FOO]');
 
-    runTask(() => this.pushObject({ text: 'bar' }));
+    runTask(() => this.pushObject(trackedObject({ text: 'bar' })));
 
     this.assertText('[FOO][bar]');
 
-    runTask(() => set(this.objectAt(1), 'text', 'BAR'));
+    runTask(() => (this.objectAt(1).text = 'BAR'));
 
     this.assertText('[FOO][BAR]');
 
-    runTask(() => set(this.objectAt(1), 'text', 'baz'));
+    runTask(() => (this.objectAt(1).text = 'baz'));
 
     this.assertText('[FOO][baz]');
 
@@ -883,7 +866,7 @@ class EachTest extends AbstractEachTest {
 
   ['@test re-using the same variable with different {{#each}} blocks does not override each other']() {
     let admins = this.createList([{ name: 'Tom Dale' }]);
-    let users = this.createList([{ name: 'Yehuda Katz' }]);
+    let users = this.createList([trackedObject({ name: 'Yehuda Katz' })]);
 
     this.render(
       `Admin: {{#each this.admins key="name" as |person|}}[{{person.name}}]{{/each}} User: {{#each this.users key="name" as |person|}}[{{person.name}}]{{/each}}`,
@@ -901,14 +884,14 @@ class EachTest extends AbstractEachTest {
 
     runTask(() => {
       admins.delegate.pushObject({ name: 'Godfrey Chan' });
-      set(users.delegate.objectAt(0), 'name', 'Stefan Penner');
+      users.delegate.objectAt(0).name = 'Stefan Penner';
     });
 
     this.assertText('Admin: [Tom Dale][Godfrey Chan] User: [Stefan Penner]');
 
     runTask(() => {
-      set(this.context, 'admins', this.createList([{ name: 'Tom Dale' }]).list);
-      set(this.context, 'users', this.createList([{ name: 'Yehuda Katz' }]).list);
+      this.context.admins = this.createList([{ name: 'Tom Dale' }]).list;
+      this.context.users = this.createList([{ name: 'Yehuda Katz' }]).list;
     });
 
     this.assertText('Admin: [Tom Dale] User: [Yehuda Katz]');
@@ -917,7 +900,7 @@ class EachTest extends AbstractEachTest {
   [`@test an outer {{#each}}'s scoped variable does not clobber an inner {{#each}}'s property if they share the same name - Issue #1315`]() {
     let content = this.createList(['X', 'Y']);
     let options = this.createList([
-      { label: 'One', value: 1 },
+      trackedObject({ label: 'One', value: 1 }),
       { label: 'Two', value: 2 },
     ]);
 
@@ -942,21 +925,17 @@ class EachTest extends AbstractEachTest {
 
     runTask(() => {
       content.delegate.pushObject('Z');
-      set(options.delegate.objectAt(0), 'value', 0);
+      options.delegate.objectAt(0).value = 0;
     });
 
     this.assertText('X-0:One2:TwoY-0:One2:TwoZ-0:One2:Two');
 
     runTask(() => {
-      set(this.context, 'content', this.createList(['X', 'Y']).list);
-      set(
-        this.context,
-        'options',
-        this.createList([
-          { label: 'One', value: 1 },
-          { label: 'Two', value: 2 },
-        ]).list
-      );
+      this.context.content = this.createList(['X', 'Y']).list;
+      this.context.options = this.createList([
+        { label: 'One', value: 1 },
+        { label: 'Two', value: 2 },
+      ]).list;
     });
 
     this.assertText('X-1:One2:TwoY-1:One2:Two');
@@ -996,9 +975,9 @@ class EachTest extends AbstractEachTest {
     this.assertText('-Limbo-D-K-D-Wrath-K-Wrath-Limbo-I-D-K-D-Wrath-K-Wrath-I-');
 
     runTask(() => {
-      set(this.context, 'first', this.createList(['Limbo']).list);
-      set(this.context, 'fifth', this.createList(['Wrath']).list);
-      set(this.context, 'ninth', this.createList(['Treachery']).list);
+      this.context.first = this.createList(['Limbo']).list;
+      this.context.fifth = this.createList(['Wrath']).list;
+      this.context.ninth = this.createList(['Treachery']).list;
     });
 
     this.assertText('-Limbo-Wrath-Treachery-Wrath-Limbo-');
@@ -1028,8 +1007,8 @@ class EachTest extends AbstractEachTest {
 
     this.assertText('ladybird');
 
-    runTask(() =>
-      set(this.context, 'name', this.createList([this.createList(['caterpillar']).list]).list)
+    runTask(
+      () => (this.context.name = this.createList([this.createList(['caterpillar']).list]).list)
     );
 
     this.assertText('caterpillar');
@@ -1044,18 +1023,6 @@ moduleFor(
     }
   }
 );
-
-if (!EMBER_A_REMOVED) {
-  moduleFor(
-    'Syntax test: {{#each}} with emberA-wrapped arrays',
-    class extends EachTest {
-      createList(items) {
-        let wrapped = emberA(items);
-        return { list: wrapped, delegate: wrapped };
-      }
-    }
-  );
-}
 
 moduleFor(
   'Syntax test: {{#each}} with native Set',
@@ -1095,51 +1062,6 @@ moduleFor(
   }
 );
 
-if (!ARRAY_PROXY_REMOVED && !EMBER_A_REMOVED) {
-  moduleFor(
-    'Syntax test: {{#each}} with array proxies, modifying itself',
-    class extends EachTest {
-      createList(items) {
-        let proxty = arrayProxy({ content: emberA(items) });
-        return { list: proxty, delegate: proxty };
-      }
-    }
-  );
-
-  moduleFor(
-    'Syntax test: {{#each}} with array proxies, replacing its content',
-    class extends EachTest {
-      createList(items) {
-        let wrapped = emberA(items);
-        return {
-          list: wrapped,
-          delegate: arrayProxy({ content: wrapped }),
-        };
-      }
-    }
-  );
-
-  moduleFor(
-    'Syntax test: {{#each}} with array proxies, content is updated after init',
-    class extends EachTest {
-      createList(items) {
-        let wrapped = emberA(items);
-        let proxy = ignoreDeprecation(() =>
-          ArrayProxy.extend({
-            init: function () {
-              this._super(...arguments);
-
-              this.set('content', wrapped);
-            },
-          }).create()
-        );
-
-        return { list: proxy, delegate: wrapped };
-      }
-    }
-  );
-}
-
 moduleFor(
   'Syntax test: {{#each}} keys and DOM identity',
   class extends RenderingTestCase {
@@ -1157,7 +1079,7 @@ moduleFor(
 
       let [nullItem] = this.items();
 
-      runTask(() => set(this.context, 'list', [undefined, null]));
+      runTask(() => (this.context.list = [undefined, null]));
 
       let items = this.items();
       this.assert.strictEqual(items.length, 2);
@@ -1175,7 +1097,7 @@ moduleFor(
 
       let [first] = this.items();
 
-      runTask(() => set(this.context, 'list', [null, null]));
+      runTask(() => (this.context.list = [null, null]));
 
       let items = this.items();
       this.assert.strictEqual(items.length, 2);
@@ -1194,7 +1116,7 @@ moduleFor(
       let [y, g1, g2] = this.items();
 
       // drop the last `godfrey`, add one at the front
-      runTask(() => set(this.context, 'list', [godfrey, yehuda, godfrey]));
+      runTask(() => (this.context.list = [godfrey, yehuda, godfrey]));
 
       let items = this.items();
       this.assert.strictEqual(items.length, 3);
@@ -1216,7 +1138,7 @@ moduleFor(
       let [undef, num, , sym, bool] = this.items();
       this.assert.strictEqual(this.items().length, 5);
 
-      runTask(() => set(this.context, 'list', [undefined, 123, symbol, true]));
+      runTask(() => (this.context.list = [undefined, 123, symbol, true]));
 
       let items = this.items();
       this.assert.strictEqual(items.length, 4);
@@ -1240,7 +1162,7 @@ moduleFor(
 
       let before = this.items();
 
-      runTask(() => set(this.context, 'list', [b, a]));
+      runTask(() => (this.context.list = [b, a]));
 
       let after = this.items();
       this.assert.deepEqual(after, before, 'the nodes stay where they are');
@@ -1261,7 +1183,7 @@ moduleFor(
 
       let [first, second] = this.items();
 
-      runTask(() => set(this.context, 'list', [b, a]));
+      runTask(() => (this.context.list = [b, a]));
 
       this.assert.deepEqual(this.items(), [second, first], 'the nodes follow their items');
     }
@@ -1278,7 +1200,7 @@ moduleFor(
 
       let [first, second] = this.items();
 
-      runTask(() => set(this.context, 'list', [b, a]));
+      runTask(() => (this.context.list = [b, a]));
 
       this.assertText('ba');
       this.assert.deepEqual(this.items(), [second, first], 'the nodes follow their items');
@@ -1304,43 +1226,13 @@ moduleFor(
 
       this.assertText('');
 
-      runTask(() => set(this.context, 'foo', { bar: { baz: ['Here!'] } }));
+      runTask(() => (this.context.foo = { bar: { baz: ['Here!'] } }));
 
       this.assertText('Here!');
 
-      runTask(() => set(this.context, 'foo', {}));
+      runTask(() => (this.context.foo = {}));
 
       this.assertText('');
-    }
-  }
-);
-
-moduleFor(
-  'Syntax test: {{#each}} with sparse arrays',
-  class extends RenderingTestCase {
-    [`${testUnless(EMBER_A_REMOVED)} @test it should itterate over holes`]() {
-      let sparseArray = [];
-      sparseArray[3] = 'foo';
-      sparseArray[4] = 'bar';
-
-      this.render(
-        strip`
-      {{#each this.list as |value key|}}
-        [{{key}}:{{value}}]
-      {{/each}}`,
-        { list: emberA(sparseArray) }
-      );
-
-      this.assertText('[0:][1:][2:][3:foo][4:bar]');
-
-      this.assertStableRerender();
-
-      runTask(() => {
-        let list = get(this.context, 'list');
-        list.pushObject('baz');
-      });
-
-      this.assertText('[0:][1:][2:][3:foo][4:bar][5:baz]');
     }
   }
 );
@@ -1376,7 +1268,7 @@ moduleFor(
     }
 
     ['@test {{#each}} should not mutate a subtree when the array has not changed [GH #14332]']() {
-      let page = { title: 'Blog Posts' };
+      let page = trackedObject({ title: 'Blog Posts' });
 
       let model = [{ title: 'Rails is omakase' }, { title: 'Ember is omakase' }];
 
@@ -1412,7 +1304,7 @@ moduleFor(
         .then(() => {
           this.assertNoMutation();
 
-          runTask(() => set(this.context, 'page', { title: 'Essays' }));
+          runTask(() => (this.context.page = trackedObject({ title: 'Essays' })));
 
           this.assertHTML(strip`
           <h1>Essays</h1>
@@ -1426,7 +1318,7 @@ moduleFor(
         .then(() => {
           this.assertNoMutation();
 
-          runTask(() => set(this.context.page, 'title', 'Think Pieces™'));
+          runTask(() => (this.context.page.title = 'Think Pieces™'));
 
           this.assertHTML(strip`
           <h1>Think Pieces™</h1>

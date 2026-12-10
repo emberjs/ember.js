@@ -9,7 +9,7 @@ import { RenderingTestCase, moduleFor, runTask, runLoopSettled } from 'internal-
 */
 if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'Helpers test: {{unbound}} (classic)',
+    'without EMBER_DROP_CLASSIC_FEATURES: Helpers test: {{unbound}} (classic)',
     class extends RenderingTestCase {
       async ['@test should be able to render an unbound helper invocation for helpers with dependent keys']() {
         this.registerCustomHelper(

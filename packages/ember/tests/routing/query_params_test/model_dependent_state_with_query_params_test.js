@@ -1,6 +1,6 @@
 import Controller from '@ember/controller';
 import Route from '@ember/routing/route';
-import { set } from '@ember/object';
+import { tracked } from '@glimmer/tracking';
 import { precompileTemplate } from '@ember/template-compilation';
 import { QueryParamTestCase, moduleFor, runLoopSettled } from 'internal-test-helpers';
 
@@ -63,9 +63,9 @@ moduleFor(
         class extends Controller {
           queryParams = ['q', 'z'];
 
-          q = 'wat';
+          @tracked q = 'wat';
 
-          z = 0;
+          @tracked z = 0;
         }
       );
 
@@ -74,7 +74,7 @@ moduleFor(
         class extends Controller {
           queryParams = ['page'];
 
-          page = 1;
+          @tracked page = 1;
         }
       );
 
@@ -327,9 +327,9 @@ moduleFor(
         (ArticleRoute) =>
           class extends ArticleRoute {
             resetController(controller, isExiting) {
-              set(this.controllerFor('comments'), 'page', 1);
+              this.controllerFor('comments').page = 1;
               if (isExiting) {
-                set(controller, 'q', 'imdone');
+                controller.q = 'imdone';
               }
             }
           }
@@ -416,9 +416,9 @@ moduleFor(
         class extends Controller {
           queryParams = ['q', 'z'];
 
-          q = 'wat';
+          @tracked q = 'wat';
 
-          z = 0;
+          @tracked z = 0;
         }
       );
 
@@ -427,7 +427,7 @@ moduleFor(
         class extends Controller {
           queryParams = ['page'];
 
-          page = 1;
+          @tracked page = 1;
         }
       );
 
@@ -680,9 +680,9 @@ moduleFor(
         (ArticleRoute) =>
           class extends ArticleRoute {
             resetController(controller, isExiting) {
-              set(this.controllerFor('site.article.comments'), 'page', 1);
+              this.controllerFor('site.article.comments').page = 1;
               if (isExiting) {
-                set(controller, 'q', 'imdone');
+                controller.q = 'imdone';
               }
             }
           }
@@ -808,7 +808,7 @@ moduleFor(
         class extends Controller {
           queryParams = ['country'];
 
-          country = 'au';
+          @tracked country = 'au';
         }
       );
 
@@ -817,9 +817,9 @@ moduleFor(
         class extends Controller {
           queryParams = ['q', 'z'];
 
-          q = 'wat';
+          @tracked q = 'wat';
 
-          z = 0;
+          @tracked z = 0;
         }
       );
 
@@ -828,7 +828,7 @@ moduleFor(
         class extends Controller {
           queryParams = ['page'];
 
-          page = 1;
+          @tracked page = 1;
         }
       );
 

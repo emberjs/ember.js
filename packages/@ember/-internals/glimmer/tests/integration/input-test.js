@@ -1,6 +1,6 @@
 import { RenderingTestCase, moduleFor, runTask } from 'internal-test-helpers';
 
-import { set } from '@ember/object';
+import { trackedObject } from '@ember/reactive/collections';
 
 moduleFor(
   'Input element tests',
@@ -77,7 +77,7 @@ moduleFor(
     }
 
     ['@test input disabled attribute']() {
-      let model = { model: { value: false } };
+      let model = { model: trackedObject({ value: false }) };
 
       this.render(`<input disabled={{this.model.value}}>`, model);
 
@@ -87,17 +87,17 @@ moduleFor(
 
       this.assert.equal(this.$inputElement().prop('disabled'), false);
 
-      runTask(() => this.context.set('model.value', true));
+      runTask(() => (this.context.model.value = true));
 
       this.assert.equal(this.$inputElement().prop('disabled'), true);
       this.assertHTML('<input disabled="">'); // Note the DOM output is <input disabled>
 
-      runTask(() => this.context.set('model.value', 'wat'));
+      runTask(() => (this.context.model.value = 'wat'));
 
       this.assert.equal(this.$inputElement().prop('disabled'), true);
       this.assertHTML('<input disabled="">'); // Note the DOM output is <input disabled>
 
-      runTask(() => this.context.set('model', { value: false }));
+      runTask(() => (this.context.model = { value: false }));
 
       this.assert.equal(this.$inputElement().prop('disabled'), false);
       this.assertHTML('<input>');
@@ -241,7 +241,7 @@ moduleFor(
     }
 
     setComponentValue(value) {
-      runTask(() => set(this.context, 'value', value));
+      runTask(() => (this.context.value = value));
     }
 
     setSelectionRange(start, end) {
