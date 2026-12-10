@@ -63,11 +63,6 @@ export function isVoidTag(tag: string): boolean {
  * Glimmer joins a slash path such as `namespace/foo` into one head name.
  */
 function printVarHead(name: string): string {
-  /** `{{else}}` is the inverse of a block. */
-  if (name === 'else') {
-    return '[else]';
-  }
-
   for (let piece of name.split('/')) {
     if (printPathSegment(piece) !== piece) {
       return printPathSegment(name);
@@ -77,17 +72,23 @@ function printVarHead(name: string): string {
   return name;
 }
 
+function opensCurlies(node: ASTv1.Node): boolean {
+  return (
+    node.type === 'MustacheStatement' ||
+    node.type === 'BlockStatement' ||
+    node.type === 'MustacheCommentStatement'
+  );
+}
+
+/**
+ * A comment ends at its first `}}`, so a `}` after it is text.
+ */
+function closesCurlies(node: ASTv1.Node): boolean {
+  return node.type === 'MustacheStatement' || node.type === 'BlockStatement';
+}
+
 export default class Printer {
   private buffer = '';
-
-  /**
-   * Where the last text and the last `}}` ended, as buffer lengths.
-   * A read of the buffer tail copies the whole buffer in V8,
-   * so the printer compares lengths.
-   */
-  private textEnd = -1;
-  private textTail = '';
-  private curliesEnd = -1;
   private options: PrinterOptions;
 
   constructor(options: PrinterOptions) {
@@ -253,11 +254,52 @@ export default class Printer {
       return;
     }
 
-    this.TopLevelStatements(block.body);
+    this.siblings(block.body, true);
   }
 
   TopLevelStatements(statements: ASTv1.TopLevelStatement[]): void {
-    statements.forEach((statement) => this.TopLevelStatement(statement));
+    this.siblings(statements, false);
+  }
+
+  /**
+   * Text next to curlies needs escapes.
+   * The neighbors in the list say which ones.
+   *
+   * @param inCurlies the list is a block body: `}}` is before it and `{{` is after it
+   */
+  private siblings(nodes: ASTv1.Node[], inCurlies: boolean, isInAttr?: '"'): void {
+    let afterCurlies = inCurlies;
+
+    for (let i = 0; i < nodes.length; i++) {
+      let node = nodes[i] as ASTv1.Node;
+
+      if (node.type !== 'TextNode') {
+        this.Node(node);
+        afterCurlies = closesCurlies(node);
+        continue;
+      }
+
+      if (this.handledByOverride(node)) {
+        afterCurlies = false;
+        continue;
+      }
+
+      let chars = node.chars;
+
+      /**
+       * Adjacent text prints as one text.
+       * An override gets each node, so it stops the join.
+       */
+      while (this.options.override === undefined && nodes[i + 1]?.type === 'TextNode') {
+        chars += (nodes[++i] as ASTv1.TextNode).chars;
+      }
+
+      let next = nodes[i + 1];
+      let beforeCurlies = next === undefined ? inCurlies : opensCurlies(next);
+
+      this.writeText(this.escapeChars(chars, isInAttr), afterCurlies, beforeCurlies);
+      afterCurlies = afterCurlies && chars === '';
+    }
   }
 
   ElementNode(el: ASTv1.ElementNode): void {
@@ -341,82 +383,47 @@ export default class Printer {
       return;
     }
 
-    let chars: string;
+    this.writeText(this.escapeChars(text.chars, isInAttr), false, false);
+  }
 
+  private escapeChars(chars: string, isInAttr?: "'" | '"'): string {
     if (this.options.entityEncoding === 'raw') {
-      if (isInAttr && text.chars.includes(isInAttr)) {
-        chars = escapeAttrValue(text.chars);
-      } else {
-        chars = text.chars;
-      }
-    } else if (isInAttr) {
-      chars = escapeAttrValue(text.chars);
-    } else {
-      chars = escapeText(text.chars);
+      return isInAttr && chars.includes(isInAttr) ? escapeAttrValue(chars) : chars;
     }
 
-    this.writeText(chars);
+    return isInAttr ? escapeAttrValue(chars) : escapeText(chars);
   }
 
   /**
    * Handlebars reads `\{{` as text, and `\\{{` as `\` and a mustache.
    * A `\` anywhere else is text.
    * The entities cover text that has no Handlebars form.
-   */
-  private writeText(chars: string): void {
-    let pieces = chars.split('{{');
-    let first = pieces[0] as string;
-
-    if (
-      (first.startsWith('}') && this.buffer.length === this.curliesEnd) ||
-      (first.startsWith('{') && this.tail() === '{')
-    ) {
-      first = `&#${first.charCodeAt(0)};${first.slice(1)}`;
-    }
-
-    this.text(first);
-
-    for (let i = 1; i < pieces.length; i++) {
-      this.openCurlies(true);
-      this.text(pieces[i] as string);
-    }
-  }
-
-  private text(chars: string): void {
-    if (chars !== '') {
-      this.buffer += chars;
-      this.textEnd = this.buffer.length;
-      this.textTail = chars.slice(-1);
-    }
-  }
-
-  /**
-   * The last character, if text wrote it.
-   */
-  private tail(): string {
-    return this.buffer.length === this.textEnd ? this.textTail : '';
-  }
-
-  /**
-   * Writes `{{` so that the text before it keeps its meaning.
    *
-   * @param escaped write `\{{`, which is text
+   * @param afterCurlies `}}` is right before the text, so a `}` would join it
+   * @param beforeCurlies `{{` is right after the text, so a `\` or `{` would join it
    */
-  private openCurlies(escaped = false): void {
-    let tail = this.tail();
-
-    if (tail === '\\') {
-      this.buffer = escaped ? `${this.buffer.slice(0, -1)}&#92;` : `${this.buffer}\\`;
-    } else if (tail === '{' && !escaped) {
-      this.buffer = `${this.buffer.slice(0, -1)}&#123;`;
+  private writeText(chars: string, afterCurlies: boolean, beforeCurlies: boolean): void {
+    if (afterCurlies && chars.startsWith('}')) {
+      chars = `&#125;${chars.slice(1)}`;
     }
 
-    this.buffer += escaped ? '\\{{' : '{{';
-  }
+    let pieces = chars.split('{{');
+    let last = pieces.length - 1;
 
-  private closeCurlies(close: string): void {
-    this.buffer += close;
-    this.curliesEnd = this.buffer.length;
+    for (let i = 0; i <= last; i++) {
+      let piece = pieces[i] as string;
+
+      if (i < last) {
+        /** `\{{` is text, but `\\{{` is not. */
+        this.buffer += piece.endsWith('\\') ? `${piece.slice(0, -1)}&#92;\\{{` : `${piece}\\{{`;
+      } else if (beforeCurlies && piece.endsWith('\\')) {
+        this.buffer += `${piece}\\`;
+      } else if (beforeCurlies && piece.endsWith('{')) {
+        this.buffer += `${piece.slice(0, -1)}&#123;`;
+      } else {
+        this.buffer += piece;
+      }
+    }
   }
 
   MustacheStatement(mustache: ASTv1.MustacheStatement): void {
@@ -424,8 +431,7 @@ export default class Printer {
       return;
     }
 
-    this.openCurlies();
-    this.buffer += mustache.trusting ? '{' : '';
+    this.buffer += mustache.trusting ? '{{{' : '{{';
 
     if (mustache.strip.open) {
       this.buffer += '~';
@@ -439,7 +445,7 @@ export default class Printer {
       this.buffer += '~';
     }
 
-    this.closeCurlies(mustache.trusting ? '}}}' : '}}');
+    this.buffer += mustache.trusting ? '}}}' : '}}';
   }
 
   BlockStatement(block: ASTv1.BlockStatement): void {
@@ -448,11 +454,10 @@ export default class Printer {
     }
 
     if (block.chained) {
-      this.openCurlies();
-      this.buffer += block.inverseStrip.open ? '~else ' : 'else ';
+      this.buffer += block.inverseStrip.open ? '{{~' : '{{';
+      this.buffer += 'else ';
     } else {
-      this.openCurlies();
-      this.buffer += block.openStrip.open ? '~#' : '#';
+      this.buffer += block.openStrip.open ? '{{~#' : '{{#';
     }
 
     this.Expression(block.path);
@@ -463,28 +468,27 @@ export default class Printer {
     }
 
     if (block.chained) {
-      this.closeCurlies(block.inverseStrip.close ? '~}}' : '}}');
+      this.buffer += block.inverseStrip.close ? '~}}' : '}}';
     } else {
-      this.closeCurlies(block.openStrip.close ? '~}}' : '}}');
+      this.buffer += block.openStrip.close ? '~}}' : '}}';
     }
 
     this.Block(block.program);
 
     if (block.inverse) {
       if (!block.inverse.chained) {
-        this.openCurlies();
-        this.buffer += block.inverseStrip.open ? '~else' : 'else';
-        this.closeCurlies(block.inverseStrip.close ? '~}}' : '}}');
+        this.buffer += block.inverseStrip.open ? '{{~' : '{{';
+        this.buffer += 'else';
+        this.buffer += block.inverseStrip.close ? '~}}' : '}}';
       }
 
       this.Block(block.inverse);
     }
 
     if (!block.chained) {
-      this.openCurlies();
-      this.buffer += block.closeStrip.open ? '~/' : '/';
+      this.buffer += block.closeStrip.open ? '{{~/' : '{{/';
       this.Expression(block.path);
-      this.closeCurlies(block.closeStrip.close ? '~}}' : '}}');
+      this.buffer += block.closeStrip.close ? '~}}' : '}}';
     }
   }
 
@@ -498,13 +502,7 @@ export default class Printer {
     }
 
     this.buffer += '"';
-    concat.parts.forEach((part) => {
-      if (part.type === 'TextNode') {
-        this.TextNode(part, '"');
-      } else {
-        this.Node(part);
-      }
-    });
+    this.siblings(concat.parts, false, '"');
     this.buffer += '"';
   }
 
@@ -513,8 +511,7 @@ export default class Printer {
       return;
     }
 
-    this.openCurlies();
-    this.buffer += `!--${comment.value}--}}`;
+    this.buffer += `{{!--${comment.value}--}}`;
   }
 
   ElementModifierStatement(mod: ASTv1.ElementModifierStatement): void {
@@ -564,8 +561,7 @@ export default class Printer {
     }
 
     for (let segment of tail) {
-      /** A bare `this` is not valid after the head. */
-      this.buffer += segment === 'this' ? '.[this]' : `.${printPathSegment(segment)}`;
+      this.buffer += `.${printPathSegment(segment)}`;
     }
   }
 

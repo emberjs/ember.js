@@ -131,6 +131,11 @@ let templates = [
   '{{foo.[this]}}',
   '{{this.[this]}}',
   '{{[else]}}',
+  '{{foo.[else]}}',
+  '{{[true] x}}',
+  '{{[null].foo}}',
+  '{{[1]}}',
+  '{{{x}}}&#125;',
 ];
 
 QUnit.module('[glimmer-syntax] Code generation', () => {
@@ -242,9 +247,9 @@ QUnit.module('[glimmer-syntax] Code generation', () => {
       /** source: `\{{&#123;{{x}}` */
       [[b.text('{{{'), x()], '\\{{&#123;{{x}}'],
       /** source: none, codemods and AST plugins only */
-      [[b.text('a{'), b.text('{b}}')], 'a{&#123;b}}'],
+      [[b.text('a{'), b.text('{b}}')], 'a\\{{b}}'],
       /** source: none, codemods and AST plugins only */
-      [[b.text('a{'), b.text('{{b')], 'a{\\{{b'],
+      [[b.text('a{'), b.text('{{b')], 'a\\{{{b'],
       /** source: none, codemods and AST plugins only */
       [[x(), b.text(''), b.text('}')], '{{x}}&#125;'],
     ];

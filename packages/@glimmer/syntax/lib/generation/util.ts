@@ -60,17 +60,18 @@ export function escapeText(text: string): string {
 /**
  * A Handlebars ID token: any run of characters that are not syntax.
  *
- * Literal keywords and numbers lex as literals, not IDs.
+ * Some IDs are not names. Handlebars reads literals and numbers as values,
+ * `this` as the context, and `{{else}}` as the inverse of a block.
  */
 const ID_SEGMENT = /^[^\s!"#%-,./;->@[-^`{-~]+$/u;
-const LITERAL_SEGMENT = /^(?:true|false|null|undefined|-?\d+)$/u;
+const KEYWORD_SEGMENT = /^(?:true|false|null|undefined|this|else|-?\d+)$/u;
 
 /**
  * Wraps a path segment in `[...]` when it is not a plain ID,
  * for example `[bar baz]`, `[bar.baz]`, or `[0]`.
  */
 export function printPathSegment(segment: string): string {
-  if (ID_SEGMENT.test(segment) && !LITERAL_SEGMENT.test(segment)) {
+  if (ID_SEGMENT.test(segment) && !KEYWORD_SEGMENT.test(segment)) {
     return segment;
   }
 
