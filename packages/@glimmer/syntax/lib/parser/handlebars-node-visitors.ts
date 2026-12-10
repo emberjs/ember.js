@@ -493,6 +493,16 @@ export abstract class HandlebarsNodeVisitors extends Parser {
       parts = path.parts;
     }
 
+    // An empty head, as in `{{[].foo}}`, `{{this.[].foo}}` or `{{@[].foo}}`
+    if (path.head === '') {
+      throw generateSyntaxError(
+        path.data
+          ? `Attempted to parse a path expression, but it was not valid. Paths beginning with @ must start with a-z.`
+          : `Attempted to parse a path expression, but it was not valid. Paths must start with a-z or A-Z.`,
+        this.source.spanFor(path.loc)
+      );
+    }
+
     let thisHead = false;
 
     // This is to fix a bug in the Handlebars AST where the path expressions in

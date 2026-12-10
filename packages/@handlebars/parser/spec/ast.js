@@ -85,6 +85,17 @@ describe('ast', function () {
         equals(path.parts[0], 'foo');
         equals(path.parts[1], '#bar');
       });
+
+      it('{{[].bar}}', function () {
+        let path = parse('{{[].bar}}').body[0].path;
+        equals(path.original, '.bar');
+        equals(path.head, '');
+        equals(path.tail.length, 1);
+        equals(path.tail[0], 'bar');
+        equals(path.parts.length, 2);
+        equals(path.parts[0], '');
+        equals(path.parts[1], 'bar');
+      });
     });
   });
 
