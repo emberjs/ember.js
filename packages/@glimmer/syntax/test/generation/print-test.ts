@@ -85,6 +85,9 @@ let templates = [
   '<h1 class="foo" id="title" data-a="&quot;Foo&nbsp;&amp;&nbsp;Bar&quot;"></h1>',
   '<h1 class="< &nbsp; {{if x "&" "<"}} &amp; &quot;">Test</h1>',
   '{{foo-bar placeholder="Choose a \\"thing\\""}}',
+  '{{foo-bar placeholder="C:\\Users"}}',
+  '{{foo-bar placeholder="a\\\\"b"}}',
+  '{{foo-bar placeholder="line one\nline two"}}',
 
   // slash in path
   '{{namespace/foo "bar" baz="qux"}}',
