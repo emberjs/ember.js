@@ -72,6 +72,14 @@ function printVarHead(name: string): string {
   return name;
 }
 
+function opensCurlies(node: ASTv1.Node): boolean {
+  return (
+    node.type === 'MustacheStatement' ||
+    node.type === 'BlockStatement' ||
+    node.type === 'MustacheCommentStatement'
+  );
+}
+
 export default class Printer {
   private buffer = '';
   private options: PrinterOptions;
@@ -239,11 +247,47 @@ export default class Printer {
       return;
     }
 
-    this.TopLevelStatements(block.body);
+    this.siblings(block.body, true);
   }
 
   TopLevelStatements(statements: ASTv1.TopLevelStatement[]): void {
-    statements.forEach((statement) => this.TopLevelStatement(statement));
+    this.siblings(statements, false);
+  }
+
+  /**
+   * Text next to curlies needs escapes.
+   * The neighbors in the list say which ones.
+   *
+   * @param inCurlies the list is a block body: `}}` is before it and `{{` is after it
+   */
+  private siblings(nodes: ASTv1.Node[], inCurlies: boolean, isInAttr?: '"'): void {
+    for (let i = 0; i < nodes.length; i++) {
+      let node = nodes[i] as ASTv1.Node;
+
+      if (node.type !== 'TextNode') {
+        this.Node(node);
+        continue;
+      }
+
+      if (this.handledByOverride(node)) {
+        continue;
+      }
+
+      let chars = node.chars;
+
+      /**
+       * Adjacent text prints as one text.
+       * An override gets each node, so it stops the join.
+       */
+      while (this.options.override === undefined && nodes[i + 1]?.type === 'TextNode') {
+        chars += (nodes[++i] as ASTv1.TextNode).chars;
+      }
+
+      let next = nodes[i + 1];
+      let beforeCurlies = next === undefined ? inCurlies : opensCurlies(next);
+
+      this.writeText(this.escapeChars(chars, isInAttr), beforeCurlies);
+    }
   }
 
   ElementNode(el: ASTv1.ElementNode): void {
@@ -327,16 +371,39 @@ export default class Printer {
       return;
     }
 
+    this.writeText(this.escapeChars(text.chars, isInAttr), false);
+  }
+
+  private escapeChars(chars: string, isInAttr?: "'" | '"'): string {
     if (this.options.entityEncoding === 'raw') {
-      if (isInAttr && text.chars.includes(isInAttr)) {
-        this.buffer += escapeAttrValue(text.chars);
+      return isInAttr && chars.includes(isInAttr) ? escapeAttrValue(chars) : chars;
+    }
+
+    return isInAttr ? escapeAttrValue(chars) : escapeText(chars);
+  }
+
+  /**
+   * Handlebars reads `\{{` as text, and `\\{{` as `\` and a mustache.
+   * A `\` anywhere else is text.
+   * The entity covers text that has no Handlebars form.
+   *
+   * @param beforeCurlies `{{` is right after the text, so a `\` would join it
+   */
+  private writeText(chars: string, beforeCurlies: boolean): void {
+    let pieces = chars.split('{{');
+    let last = pieces.length - 1;
+
+    for (let i = 0; i <= last; i++) {
+      let piece = pieces[i] as string;
+
+      if (i < last) {
+        /** `\{{` is text, but `\\{{` is not. */
+        this.buffer += piece.endsWith('\\') ? `${piece.slice(0, -1)}&#92;\\{{` : `${piece}\\{{`;
+      } else if (beforeCurlies && piece.endsWith('\\')) {
+        this.buffer += `${piece}\\`;
       } else {
-        this.buffer += text.chars;
+        this.buffer += piece;
       }
-    } else if (isInAttr) {
-      this.buffer += escapeAttrValue(text.chars);
-    } else {
-      this.buffer += escapeText(text.chars);
     }
   }
 
@@ -416,13 +483,7 @@ export default class Printer {
     }
 
     this.buffer += '"';
-    concat.parts.forEach((part) => {
-      if (part.type === 'TextNode') {
-        this.TextNode(part, '"');
-      } else {
-        this.Node(part);
-      }
-    });
+    this.siblings(concat.parts, false, '"');
     this.buffer += '"';
   }
 
