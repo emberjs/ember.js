@@ -1,6 +1,6 @@
 import { EventDispatcher } from '@ember/-internals/views';
 import { getOwner } from '@ember/owner';
-import EmberObject from '@ember/object';
+import EmberObject from '@ember/object/lib/ember-object';
 import { isDestroyed, registerDestructor } from '@ember/destroyable';
 import { RenderingTestCase, moduleFor, runDestroy } from 'internal-test-helpers';
 
