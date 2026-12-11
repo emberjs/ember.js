@@ -517,7 +517,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
 
         await assert.rejectsAssertion(
           this.visit('/'),
-          'You attempted to use the <LinkTo> component within a routeless engine, this is not supported. ' +
+          'You attempted to use the <LinkTo> component within a routeless engine without a router service of its own, this is not supported. ' +
             'If you are using the ember-engines addon, use the <LinkToExternal> component instead. ' +
             'See https://github.com/ember-engines/ember-engines for more info.'
         );

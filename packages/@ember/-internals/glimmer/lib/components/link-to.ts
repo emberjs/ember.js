@@ -4,6 +4,7 @@ import { isSimpleClick } from '@ember/-internals/views/lib/system/utils';
 import inspect from '@ember/debug/lib/inspect';
 import { assert, debugFreeze, warn } from '@ember/debug';
 import { getEngineParent } from '@ember/engine/parent';
+import { ownRouterService, routeNameQualifier } from '@ember/routing/lib/qualify-route-name';
 import type EngineInstance from '@ember/engine/instance';
 import { flaggedInstrument } from '@ember/instrumentation';
 import { action } from '@ember/object';
@@ -275,10 +276,12 @@ class _LinkTo extends InternalComponent {
 
   validateArguments(): void {
     assert(
-      'You attempted to use the <LinkTo> component within a routeless engine, this is not supported. ' +
+      'You attempted to use the <LinkTo> component within a routeless engine without a router service of its own, this is not supported. ' +
         'If you are using the ember-engines addon, use the <LinkToExternal> component instead. ' +
         'See https://github.com/ember-engines/ember-engines for more info.',
-      !this.isEngine || this.engineMountPoint !== undefined
+      !this.isEngine ||
+        this.engineMountPoint !== undefined ||
+        ownRouterService(this.owner) !== undefined
     );
 
     assert(
@@ -522,16 +525,12 @@ class _LinkTo extends InternalComponent {
     }
   }
 
-  private namespaceRoute(route: string): string {
-    let { engineMountPoint } = this;
+  // Worked out on first use, so later reads don't go back to the container.
+  private qualifyRouteName?: (routeName: string) => string;
 
-    if (engineMountPoint === undefined) {
-      return route;
-    } else if (route === 'application') {
-      return engineMountPoint;
-    } else {
-      return `${engineMountPoint}.${route}`;
-    }
+  private namespaceRoute(route: string): string {
+    this.qualifyRouteName ??= routeNameQualifier(this.owner);
+    return this.qualifyRouteName(route);
   }
 
   private isActiveForState(state: Maybe<RouterState>): boolean {
