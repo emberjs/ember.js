@@ -24,7 +24,7 @@ jobs:
       contents: read
 
     steps:
-      - uses: release-plan/actions/should-prepare-release@6c545b2c64371f15e0114a01ba496614ed423e75 # main
+      - uses: release-plan/actions/should-prepare-release@6c545b2c64371f15e0114a01ba496614ed423e75 # v1.3.0
         with:
           ref: "main"
         id: should-prepare
@@ -40,7 +40,7 @@ jobs:
       pull-requests: write
     if: needs.should-run-release-plan-prepare.outputs.should-prepare == 'true'
     steps:
-      - uses: release-plan/actions/prepare@6c545b2c64371f15e0114a01ba496614ed423e75 # main
+      - uses: release-plan/actions/prepare@6c545b2c64371f15e0114a01ba496614ed423e75 # v1.3.0
         name: Run release-plan prepare
         id: explanation
         with:
