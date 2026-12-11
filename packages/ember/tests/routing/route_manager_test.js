@@ -799,6 +799,55 @@ moduleFor(
       let didEnter = this.log.find(([h, n]) => h === 'didEnter' && n === 'error');
       assert.ok(didEnter, 'the error substate entered through the manager');
     }
+
+    async ['@test the routes a substate replaces exit through the manager'](assert) {
+      let TestRoute = this.TestRoute;
+      let deferred = defer();
+
+      this.router.map(function () {
+        this.route('fast');
+        this.route('slow');
+      });
+
+      this.add('route:fast', class extends TestRoute {});
+      this.add(
+        'route:slow',
+        class extends TestRoute {
+          model() {
+            return deferred.promise;
+          }
+        }
+      );
+      this.add('route:loading', class extends TestRoute {});
+      this.add('template:slow', precompileTemplate('SLOW'));
+      this.add('template:loading', precompileTemplate('LOADING'));
+
+      await this.visit('/fast');
+      this.log.length = 0;
+
+      let promise = this.visit('/slow');
+      let exitHooks = () =>
+        this.log.filter(
+          ([h, n]) =>
+            (n === 'fast' && ['willExit', 'exit', 'didExit'].includes(h)) ||
+            (n === 'loading' && h === 'didEnter')
+        );
+      let expected = [
+        ['willExit', 'fast', true],
+        ['exit', 'fast'],
+        ['didEnter', 'loading', true],
+        ['didExit', 'fast'],
+      ];
+
+      assert.equal(this.$('#app').text(), 'LOADING', 'the loading substate rendered');
+      assert.deepEqual(exitHooks(), expected, 'fast exited when the substate was entered');
+
+      deferred.resolve();
+      await promise;
+
+      assert.equal(this.$('#app').text(), 'SLOW', 'the transition finished');
+      assert.deepEqual(exitHooks(), expected, 'fast exited only once');
+    }
   }
 );
 
