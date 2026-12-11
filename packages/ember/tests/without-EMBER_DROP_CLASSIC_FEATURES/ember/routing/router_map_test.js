@@ -3,9 +3,9 @@ import { run } from '@ember/runloop';
 import Router from '@ember/routing/router';
 import { precompileTemplate } from '@ember/template-compilation';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Router.map',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Router.map',
     class extends ApplicationTestCase {
       ['@test Router.map returns an Ember Router class'](assert) {
         assert.expect(1);

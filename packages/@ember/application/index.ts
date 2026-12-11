@@ -387,7 +387,7 @@ class Application extends Engine {
       // This is to ensure that someone reopening `App.Router` does not
       // tamper with the default `Router`.
       let BaseRouter = this.Router || Router;
-      this.Router = import.meta.env?.EMBER_DROP_CLASSIC_FEATURES
+      this.Router = import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES
         ? class extends BaseRouter {}
         : (BaseRouter.extend() as typeof Router);
 
