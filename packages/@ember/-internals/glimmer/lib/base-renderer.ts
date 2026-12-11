@@ -709,8 +709,6 @@ function rendererFor(owner: object, env: RenderComponentEnv | undefined): BaseRe
 
 const isCursor = (into: IntoTarget): into is Cursor => 'element' in into;
 
-const isDOMElement = (into: IntoTarget): into is Element => 'innerHTML' in into;
-
 function toCursor(into: IntoTarget): Cursor {
   return isCursor(into) ? into : { element: into as SimpleElement, nextSibling: null };
 }
@@ -744,7 +742,7 @@ function replaceLastRender(into: IntoTarget, element: Element | SimpleElement): 
     return { element: element as SimpleElement, nextSibling: last.glimmerResult.firstNode() };
   }
 
-  if (!last && isDOMElement(into)) {
+  if (!last && 'replaceChildren' in into) {
     /**
      * We have to clear the element before we can render in to it again.
      * But CSP + the Trusted Types API has some constraints on how we can do this.
