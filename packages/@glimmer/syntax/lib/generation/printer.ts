@@ -1,6 +1,6 @@
 import type * as ASTv1 from '../v1/api';
 
-import { escapeAttrValue, escapeText, sortByLoc } from './util';
+import { escapeAttrValue, escapeText, printPathSegment, sortByLoc } from './util';
 
 export const voidMap = new Set([
   'area',
@@ -57,6 +57,19 @@ export interface PrinterOptions {
  */
 export function isVoidTag(tag: string): boolean {
   return voidMap.has(tag.toLowerCase()) && tag[0]?.toLowerCase() === tag[0];
+}
+
+/**
+ * Glimmer joins a slash path such as `namespace/foo` into one head name.
+ */
+function printVarHead(name: string): string {
+  for (let piece of name.split('/')) {
+    if (printPathSegment(piece) !== piece) {
+      return printPathSegment(name);
+    }
+  }
+
+  return name;
 }
 
 export default class Printer {
@@ -446,7 +459,30 @@ export default class Printer {
       return;
     }
 
-    this.buffer += path.original;
+    let { tail } = path;
+    let head = path.head as ASTv1.PathHead | undefined;
+
+    /** A node that was not made by the builders has no `head`. */
+    if (head === undefined) {
+      this.buffer += path.original;
+      return;
+    }
+
+    switch (head.type) {
+      case 'ThisHead':
+        this.buffer += 'this';
+        break;
+      case 'AtHead':
+        this.buffer += `@${printPathSegment(head.name.slice(1))}`;
+        break;
+      case 'VarHead':
+        this.buffer += printVarHead(head.name);
+        break;
+    }
+
+    for (let segment of tail) {
+      this.buffer += `.${printPathSegment(segment)}`;
+    }
   }
 
   SubExpression(sexp: ASTv1.SubExpression): void {

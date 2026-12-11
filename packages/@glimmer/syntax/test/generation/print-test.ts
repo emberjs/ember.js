@@ -1,4 +1,6 @@
-import { preprocess as parse, print } from '@glimmer/syntax';
+import type { ASTv1 } from '@glimmer/syntax';
+
+import { builders as b, preprocess as parse, print } from '@glimmer/syntax';
 
 const { test } = QUnit;
 
@@ -100,6 +102,23 @@ let templates = [
 
   // Empty string literal: arguments use ="" while attributes are valueless
   `<Hello @world="" data-foo />`,
+
+  // segment literals
+  '{{foo.[bar baz]}}',
+  '{{foo.[bar.baz]}}',
+  '{{array.[0]}}',
+  '{{foo.[true]}}',
+  '{{foo.[a\\]b]}}',
+  '{{[foo bar]}}',
+  '{{@[foo bar].baz}}',
+  '<Foo @value={{this.list.[1]}} />',
+  '{{foo.[this]}}',
+  '{{this.[this]}}',
+  '{{[else]}}',
+  '{{foo.[else]}}',
+  '{{[true] x}}',
+  '{{[null].foo}}',
+  '{{[1]}}',
 ];
 
 QUnit.module('[glimmer-syntax] Code generation', () => {
@@ -122,6 +141,43 @@ QUnit.module('[glimmer-syntax] Code generation', () => {
 
   test('Handlebars comment', (assert) => {
     assert.strictEqual(printTransform('{{! foo }}'), '{{!-- foo --}}');
+  });
+
+  test('segment literals that are plain IDs print without brackets', (assert) => {
+    assert.strictEqual(printTransform('{{this.[foo]}}'), '{{this.foo}}');
+  });
+
+  /**
+   * AST plugins that do not use the builders make nodes like this one.
+   */
+  test('a path with no head prints its original', (assert) => {
+    let ast = parse('{{x}}');
+    let mustache = ast.body[0] as ASTv1.MustacheStatement;
+
+    mustache.path = {
+      type: 'PathExpression',
+      original: 'foo.bar',
+      loc: mustache.path.loc,
+    } as ASTv1.PathExpression;
+
+    assert.strictEqual(print(ast), '{{foo.bar}}');
+  });
+
+  test('b.path() with segment literals prints back', (assert) => {
+    let paths = [
+      'this.list.[1]',
+      'array.[0]',
+      'foo.[true]',
+      'foo.[bar baz]',
+      'foo.[bar.baz]',
+      'foo.[a\\]b]',
+      '[foo bar]',
+      '@[foo bar].baz',
+    ];
+
+    for (let path of paths) {
+      assert.strictEqual(print(b.mustache(b.path(path))), `{{${path}}}`);
+    }
   });
 });
 
