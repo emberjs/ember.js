@@ -4,7 +4,7 @@ import {
   newFixture,
 } from '../../../../../../../@ember/-internals/runtime/tests/helpers/array';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   class ReplaceTests extends AbstractTestCase {
     async "@test [].replace(0,0,'X') => ['X'] + notify"() {
       let exp = newFixture(1);
@@ -263,7 +263,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   runArrayTests(
-    'without EMBER_DROP_CLASSIC_FEATURES: replace',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: replace',
     ReplaceTests,
     'MutableArray',
     'NativeArray',
