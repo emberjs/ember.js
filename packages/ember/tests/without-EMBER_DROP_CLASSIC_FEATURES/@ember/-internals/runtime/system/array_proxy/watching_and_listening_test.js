@@ -3,7 +3,7 @@ import ArrayProxy from '@ember/array/proxy';
 import { moduleFor, AbstractTestCase, expectDeprecation, testUnless } from 'internal-test-helpers';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   function sortedListenersFor(obj, eventName) {
     let listeners = peekMeta(obj).matchingListeners(eventName) || [];
 
@@ -15,7 +15,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: ArrayProxy - watching and listening',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: ArrayProxy - watching and listening',
     class extends AbstractTestCase {
       beforeEach() {
         expectDeprecation(

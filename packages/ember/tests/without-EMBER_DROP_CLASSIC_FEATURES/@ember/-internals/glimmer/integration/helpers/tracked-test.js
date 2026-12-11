@@ -16,11 +16,11 @@ import { setComponentTemplate } from '@glimmer/manager';
 import Component from '@glimmer/component';
 import { Helper } from '@ember/-internals/glimmer';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let EMBER_A = DEPRECATIONS.DEPRECATE_EMBER_ARRAY_A;
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Helper Tracked Properties',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Helper Tracked Properties',
     class extends RenderingTestCase {
       '@test tracked properties rerender when updated'(assert) {
         let computeCount = 0;

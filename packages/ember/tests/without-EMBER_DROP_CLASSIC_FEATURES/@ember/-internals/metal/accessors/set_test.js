@@ -2,9 +2,9 @@ import EmberObject from '@ember/object';
 import { get, set, trySet, computed } from '../../../../../../../@ember/-internals/metal';
 import { moduleFor, AbstractTestCase } from 'internal-test-helpers';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: set',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: set',
     class extends AbstractTestCase {
       ['@test should set arbitrary properties on an object'](assert) {
         let obj = {

@@ -7,11 +7,11 @@ import EmberObject, { setProperties } from '@ember/object';
 import Component from '@glimmer/component';
 import { backtrackingMessageFor } from '../../../../../../../../@ember/-internals/glimmer/tests/utils/debug-stack';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   class TemplateOnlyComponentsTest extends RenderingTestCase {}
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Components test: template-only components (glimmer components)',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Components test: template-only components (glimmer components)',
     class extends TemplateOnlyComponentsTest {
       ['@test it can render a template-only component']() {
         this.owner.register(
@@ -180,7 +180,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Components test: template-only components (using `templateOnlyComponent()`)',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Components test: template-only components (using `templateOnlyComponent()`)',
     class extends RenderingTestCase {
       ['@test it can render a component']() {
         this.owner.register(

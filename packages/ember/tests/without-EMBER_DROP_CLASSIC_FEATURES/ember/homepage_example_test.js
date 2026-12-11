@@ -3,9 +3,9 @@ import EmberObject, { computed } from '@ember/object';
 import { moduleFor, ApplicationTestCase } from 'internal-test-helpers';
 import { precompileTemplate } from '@ember/template-compilation';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: The example renders correctly',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: The example renders correctly',
     class extends ApplicationTestCase {
       async ['@test Render index template into application outlet'](assert) {
         this.add('template:application', precompileTemplate('{{outlet}}'));

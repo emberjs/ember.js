@@ -14,9 +14,9 @@ import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
 import templateOnlyComponent from '@ember/component/template-only';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Application test: engine rendering',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Application test: engine rendering',
     class extends ApplicationTestCase {
       get routerOptions() {
         return {

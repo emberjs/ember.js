@@ -38,7 +38,7 @@ type EventName = 'routeWillChange' | 'routeDidChange';
   `dependentKeyCompat`. With the flag, the getters stay plain.
 */
 const classicDependentKey = (
-  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES
+  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES
     ? (_target: unknown, _key: unknown, desc?: PropertyDescriptor) => desc
     : dependentKeyCompat
 ) as typeof dependentKeyCompat;

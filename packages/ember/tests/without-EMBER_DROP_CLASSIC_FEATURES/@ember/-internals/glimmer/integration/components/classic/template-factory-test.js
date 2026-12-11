@@ -9,10 +9,10 @@ import Component from '@glimmer/component';
 import { setComponentTemplate } from '@glimmer/manager';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   if (!DEPRECATIONS.DEPRECATE_EMBER_COMPONENT.isRemoved) {
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: Template factory test (classic component)',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Template factory test (classic component)',
       class extends ClassicRenderingTestCase {
         ['@test the template factory returned from precompile is the same as compile'](assert) {
           expectClassicComponentDeprecation();

@@ -2,10 +2,10 @@ import { moduleFor, strip, expectClassicComponentDeprecation } from 'internal-te
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 import { ClassicRenderingTestCase } from '../../../../../../../../@ember/-internals/glimmer/tests/utils/classic-rendering-test-case';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   if (!DEPRECATIONS.DEPRECATE_EMBER_COMPONENT.isRemoved) {
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: {{-with-dynamic-var}} (classic root)',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: {{-with-dynamic-var}} (classic root)',
       class extends ClassicRenderingTestCase {
         ['@test does not allow setting values other than outletState']() {
           expectClassicComponentDeprecation();

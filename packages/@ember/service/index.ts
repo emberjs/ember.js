@@ -117,7 +117,7 @@ export function service(
 class Service extends FrameworkObject {}
 
 /**
-  The `Service` base class when the `EMBER_DROP_CLASSIC_FEATURES` build flag
+  The `Service` base class when the `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES` build flag
   is set. It extends no other class.
 
   The owner passes itself to the constructor, as it does for Glimmer
@@ -140,7 +140,7 @@ class PlainService {
 }
 
 const ExportedService = (
-  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? PlainService : Service
+  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES ? PlainService : Service
 ) as typeof Service;
 type ExportedService = Service;
 

@@ -2,11 +2,11 @@ import EmberArray, { A } from '@ember/array';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 import { moduleFor, AbstractTestCase, expectDeprecation, testUnless } from 'internal-test-helpers';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let { isEnabled, isRemoved } = DEPRECATIONS.DEPRECATE_EMBER_ARRAY_A;
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Ember.A',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Ember.A',
     class extends AbstractTestCase {
       [`${testUnless(isRemoved)} @test Ember.A`](assert) {
         expectDeprecation(/`A` from `@ember\/array` is deprecated/, isEnabled);

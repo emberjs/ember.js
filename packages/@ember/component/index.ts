@@ -9,12 +9,12 @@ import ClassicComponent from '@ember/-internals/glimmer/lib/component';
 
 function classicComponentUnavailable(): never {
   throw new Error(
-    'The classic Component from `@ember/component` is not available with the EMBER_DROP_CLASSIC_FEATURES build flag. Use `@glimmer/component` or a template-only component.'
+    'The classic Component from `@ember/component` is not available with the UNSTABLE_EMBER_DROP_CLASSIC_FEATURES build flag. Use `@glimmer/component` or a template-only component.'
   );
 }
 
 /**
-  The base of the exported `Component` with `EMBER_DROP_CLASSIC_FEATURES`.
+  The base of the exported `Component` with `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES`.
   The classic class stays internal, so any use of the export throws.
 */
 class UnavailableComponent {
@@ -32,7 +32,7 @@ class UnavailableComponent {
 }
 
 const ComponentBase = (
-  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? UnavailableComponent : ClassicComponent
+  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES ? UnavailableComponent : ClassicComponent
 ) as typeof ClassicComponent;
 
 /**

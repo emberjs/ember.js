@@ -20,11 +20,11 @@ import Component from '@glimmer/component';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let EMBER_A = DEPRECATIONS.DEPRECATE_EMBER_ARRAY_A;
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Component Tracked Properties',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Component Tracked Properties',
     class extends RenderingTestCase {
       '@test simple test using glimmerish component'() {
         let personId = 0;
@@ -712,7 +712,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Component Tracked Properties w/ Args Proxy',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Component Tracked Properties w/ Args Proxy',
     class extends RenderingTestCase {
       '@test downstream property changes do not invalidate upstream component getters/arguments'(
         assert

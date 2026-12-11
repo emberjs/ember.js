@@ -1,9 +1,9 @@
 import EmberObject from '@ember/object';
 import { moduleFor, AbstractTestCase } from 'internal-test-helpers';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: system/object/detect',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: system/object/detect',
     class extends AbstractTestCase {
       ['@test detect detects classes correctly'](assert) {
         let A = class extends EmberObject {};

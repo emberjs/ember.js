@@ -4,9 +4,9 @@ import { set } from '@ember/object';
 import { precompileTemplate } from '@ember/template-compilation';
 import { DEBUG } from '@glimmer/env';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: {{link-to}} component (rendering tests)',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: {{link-to}} component (rendering tests)',
     class extends ApplicationTestCase {
       async [`@test it throws a useful error if you invoke it wrong`](assert) {
         this.add('template:application', precompileTemplate(`{{#link-to}}Index{{/link-to}}`));
@@ -113,7 +113,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: {{link-to}} component (rendering tests, without router)',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: {{link-to}} component (rendering tests, without router)',
     class extends RenderingTestCase {
       ['@test it should be able to be inserted in DOM when the router is not present - block']() {
         this.render(`{{#link-to route='index'}}Go to Index{{/link-to}}`);

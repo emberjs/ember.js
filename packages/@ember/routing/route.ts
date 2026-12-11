@@ -282,7 +282,7 @@ interface Route<Model = unknown> extends InternalActionHandler {
 }
 
 /**
-  The base class of `Route` when the `EMBER_DROP_CLASSIC_FEATURES` build flag
+  The base class of `Route` when the `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES` build flag
   is set. It extends no other class.
 
   The owner passes itself to the constructor. A route without an owner is
@@ -306,14 +306,14 @@ class PlainRouteBase {
 
 const ClassicRouteBase = EmberObject.extend(InternalActionHandler);
 const RouteBase = (
-  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? PlainRouteBase : ClassicRouteBase
+  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES ? PlainRouteBase : ClassicRouteBase
 ) as typeof ClassicRouteBase;
 
 class Route<Model = unknown> extends RouteBase {
   static {
     // The deprecated Evented mixin is no longer applied, but instances still
     // provide its methods, so `Evented.detect` must keep returning true.
-    if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+    if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
       metaFor(this.prototype).addMixin(Evented);
     }
   }
@@ -339,7 +339,7 @@ class Route<Model = unknown> extends RouteBase {
       this._bucketCache = bucketCache as BucketCache;
     }
 
-    if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+    if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
       registerDestructor(this, () => this.teardownViews());
     }
   }
@@ -1989,7 +1989,7 @@ function mergeEachQueryParams(
 
 function watchQueryParams(controller: any, propNames: string[]) {
   for (let prop of propNames) {
-    if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+    if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
       wrapNativeAccessor(controller, prop);
     }
 
@@ -2119,7 +2119,7 @@ const ROUTE_DEFAULTS = {
   },
 };
 
-/** The plain `Route` of the `EMBER_DROP_CLASSIC_FEATURES` build has none of these. */
+/** The plain `Route` of the `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES` build has none of these. */
 const CLASSIC_ROUTE_DEFAULTS = {
   templateName: null,
   controllerName: null,
@@ -2144,7 +2144,7 @@ const CLASSIC_ROUTE_DEFAULTS = {
   },
 };
 
-if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   Object.assign(Route.prototype, ROUTE_DEFAULTS);
 } else {
   Route.reopen({ mergedProperties: ['queryParams'] }, ROUTE_DEFAULTS, CLASSIC_ROUTE_DEFAULTS);

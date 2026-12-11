@@ -14,14 +14,14 @@ import { set, get } from '@ember/object';
 import { createCache, getValue } from '@glimmer/validator';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let { DEPRECATE_ARRAY_PROXY, DEPRECATE_EMBER_ARRAY_A } = DEPRECATIONS;
   let REMOVED = DEPRECATE_ARRAY_PROXY.isRemoved || DEPRECATE_EMBER_ARRAY_A.isRemoved;
   let ENABLED = DEPRECATE_ARRAY_PROXY.isEnabled || DEPRECATE_EMBER_ARRAY_A.isEnabled;
   let DEPRECATION = /`ArrayProxy` is deprecated|`A` from `@ember\/array` is deprecated/;
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Ember.ArrayProxy - content change (length)',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Ember.ArrayProxy - content change (length)',
     class extends AbstractTestCase {
       beforeEach() {
         expectDeprecation(DEPRECATION, ENABLED);

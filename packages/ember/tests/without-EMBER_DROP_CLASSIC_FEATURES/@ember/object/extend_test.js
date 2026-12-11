@@ -2,9 +2,9 @@ import { computed, get } from '@ember/object';
 import EmberObject, { observer } from '@ember/object';
 import { moduleFor, AbstractTestCase, runLoopSettled } from 'internal-test-helpers';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: EmberObject.extend',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: EmberObject.extend',
     class extends AbstractTestCase {
       ['@test Basic extend'](assert) {
         let SomeClass = EmberObject.extend({ foo: 'BAR' });

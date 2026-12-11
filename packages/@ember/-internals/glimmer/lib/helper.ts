@@ -189,7 +189,7 @@ class ClassicHelper<S = unknown> extends FrameworkObject {
 }
 
 /**
-  The `Helper` base class when the `EMBER_DROP_CLASSIC_FEATURES` build flag
+  The `Helper` base class when the `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES` build flag
   is set. It extends no other class.
 
   The owner passes itself to the constructor. `invokeHelper` can create a
@@ -222,7 +222,7 @@ class PlainHelper {
 }
 
 const HelperBase = (
-  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? PlainHelper : ClassicHelper
+  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES ? PlainHelper : ClassicHelper
 ) as typeof ClassicHelper;
 
 /**
@@ -273,7 +273,7 @@ class ClassicHelperManager implements HelperManager<ClassicHelperStateBucket> {
           let cast = instance as HelperInstance<unknown>;
           return (
             typeof cast.compute === 'function' &&
-            (Boolean(import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) ||
+            (Boolean(import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) ||
               typeof cast.destroy === 'function')
           );
         }

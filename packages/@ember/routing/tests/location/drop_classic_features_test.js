@@ -8,11 +8,11 @@ import { AbstractTestCase, buildOwner, moduleFor, runDestroy } from 'internal-te
 
 /*
   The flag is a build-time value. Build with
-  `EMBER_DROP_CLASSIC_FEATURES=true` to run these modules.
+  `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES=true` to run these modules.
 */
-if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'EMBER_DROP_CLASSIC_FEATURES build flag: Location',
+    'UNSTABLE_EMBER_DROP_CLASSIC_FEATURES build flag: Location',
     class extends AbstractTestCase {
       ['@test the base class of the locations extends no other class'](assert) {
         for (let Location of [HashLocation, HistoryLocation, NoneLocation]) {

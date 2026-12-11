@@ -3,9 +3,9 @@ import { set } from '@ember/object';
 import Route from '@ember/routing/route';
 import { QueryParamTestCase, moduleFor, runLoopSettled } from 'internal-test-helpers';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Query Params - overlapping query param property names',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Query Params - overlapping query param property names',
     class extends QueryParamTestCase {
       setupBase() {
         this.router.map(function () {

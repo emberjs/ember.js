@@ -10,12 +10,12 @@ import templateOnly from '@ember/component/template-only';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   // `{{outlet}}` used to be dynamically scoped: it rendered the current route's child
   // template wherever it appeared, including inside a component that a route template
   // renders. Apps use this for layout components that wrap the outlet.
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Application test: {{outlet}} inside a component',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Application test: {{outlet}} inside a component',
     class extends ApplicationTestCase {
       constructor() {
         super(...arguments);

@@ -5,12 +5,12 @@ import { precompileTemplate } from '@ember/template-compilation';
 import { getDebugFunction, setDebugFunction } from '@ember/debug';
 import { destroy } from '@ember/destroyable';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let originalDebug = getDebugFunction('debug');
   let noop = function () {};
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Application Lifecycle - route hooks',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Application Lifecycle - route hooks',
     class extends AutobootApplicationTestCase {
       createApplication() {
         let application = super.createApplication(...arguments);
@@ -87,7 +87,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Application Lifecycle',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Application Lifecycle',
     class extends AutobootApplicationTestCase {
       createApplication() {
         let application = super.createApplication(...arguments);

@@ -35,7 +35,7 @@ import {
 } from 'internal-test-helpers';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let { isEnabled, isRemoved } = DEPRECATIONS.DEPRECATE_ARRAY_COMPUTED_MACROS;
   let EMBER_A_REMOVED = DEPRECATIONS.DEPRECATE_EMBER_ARRAY_A.isRemoved;
 
@@ -54,7 +54,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   if (!isRemoved && !EMBER_A_REMOVED) {
     let obj;
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: map',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: map',
       class extends ArrayMacroTestCase {
         beforeEach() {
           obj = class extends EmberObject {
@@ -249,7 +249,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     );
 
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: mapBy',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: mapBy',
       class extends ArrayMacroTestCase {
         beforeEach() {
           obj = class extends EmberObject {
@@ -298,7 +298,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     );
 
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: filter',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: filter',
       class extends ArrayMacroTestCase {
         beforeEach() {
           obj = class extends EmberObject {
@@ -527,7 +527,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     );
 
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: filterBy',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: filterBy',
       class extends ArrayMacroTestCase {
         beforeEach() {
           obj = class extends EmberObject {
@@ -693,7 +693,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
       let [name, macro] = tuple;
 
       moduleFor(
-        `without EMBER_DROP_CLASSIC_FEATURES: CP macro \`${name}\``,
+        `without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: CP macro \`${name}\``,
         class extends ArrayMacroTestCase {
           beforeEach() {
             obj = class extends EmberObject {
@@ -789,7 +789,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     });
 
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: CP Macro `uniqBy`',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: CP Macro `uniqBy`',
       class extends ArrayMacroTestCase {
         beforeEach() {
           obj = class extends EmberObject {
@@ -879,7 +879,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     );
 
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: CP Macro `intersect`',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: CP Macro `intersect`',
       class extends ArrayMacroTestCase {
         beforeEach() {
           obj = class extends EmberObject {
@@ -956,7 +956,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     );
 
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: setDiff',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: setDiff',
       class extends ArrayMacroTestCase {
         beforeEach() {
           obj = class extends EmberObject {
@@ -1570,7 +1570,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     }
 
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: sort - sortProperties - Ember.Object',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: sort - sortProperties - Ember.Object',
       class extends SortWithSortPropertiesTestCase {
         buildObject(_items, _itemSorting) {
           let items =
@@ -1600,7 +1600,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     );
 
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: sort - sortProperties - Native Class',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: sort - sortProperties - Native Class',
       class extends SortWithSortPropertiesTestCase {
         buildObject(_items, _itemSorting) {
           let items =
@@ -1649,7 +1649,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     }
 
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: sort - sort function',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: sort - sort function',
       class extends ArrayMacroTestCase {
         beforeEach() {
           obj = class extends EmberObject {
@@ -1943,7 +1943,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     );
 
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: sort - stability',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: sort - stability',
       class extends ArrayMacroTestCase {
         beforeEach() {
           obj = class extends EmberObject {
@@ -1976,7 +1976,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
 
     let klass;
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: sort - concurrency',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: sort - concurrency',
       class extends ArrayMacroTestCase {
         beforeEach() {
           klass = class extends EmberObject {
@@ -2139,7 +2139,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     );
 
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: max',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: max',
       class extends ArrayMacroTestCase {
         beforeEach() {
           obj = class extends EmberObject {
@@ -2189,7 +2189,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     );
 
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: min',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: min',
       class extends ArrayMacroTestCase {
         beforeEach() {
           obj = class extends EmberObject {
@@ -2239,7 +2239,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     );
 
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: Ember.arrayComputed - mixed sugar',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Ember.arrayComputed - mixed sugar',
       class extends ArrayMacroTestCase {
         beforeEach() {
           obj = class extends EmberObject {
@@ -2327,7 +2327,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     }
 
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: Ember.arrayComputed - chains',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Ember.arrayComputed - chains',
       class extends ArrayMacroTestCase {
         beforeEach() {
           obj = class extends EmberObject {
@@ -2384,7 +2384,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
 
     let userFnCalls;
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: Chaining array and reduced CPs',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Chaining array and reduced CPs',
       class extends ArrayMacroTestCase {
         beforeEach() {
           userFnCalls = 0;
@@ -2432,7 +2432,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     );
 
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: sum',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: sum',
       class extends ArrayMacroTestCase {
         beforeEach() {
           obj = class extends EmberObject {
@@ -2481,7 +2481,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     );
 
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: collect',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: collect',
       class extends ArrayMacroTestCase {
         ['@test works'](assert) {
           let obj = { one: 'foo', two: 'bar', three: null };
@@ -2503,7 +2503,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     );
 
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: array computed macros deprecation',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: array computed macros deprecation',
       class extends AbstractTestCase {
         ['@test each array macro is deprecated']() {
           let callback = () => {};

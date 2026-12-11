@@ -1,7 +1,7 @@
 import { RenderingTestCase, moduleFor, classes, applyMixins, runTask } from 'internal-test-helpers';
 import { set } from '@ember/object';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   class TextAreaRenderingTest extends RenderingTestCase {
     assertTextArea({ attrs, value } = {}) {
       let mergedAttrs = Object.assign({ class: classes('ember-view ember-text-area') }, attrs);
@@ -63,7 +63,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Components test: <Textarea>',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Components test: <Textarea>',
     class extends TextAreaRenderingTest {
       ['@test Should catch <TextArea />` typo']() {
         expectAssertion(() => {

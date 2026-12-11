@@ -14,11 +14,11 @@ import {
 } from 'internal-test-helpers';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let ObjectPromiseProxy, proxy;
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Ember.PromiseProxy - ObjectProxy',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Ember.PromiseProxy - ObjectProxy',
     class extends AbstractTestCase {
       beforeEach() {
         ObjectPromiseProxy = ObjectProxy.extend(PromiseProxyMixin);

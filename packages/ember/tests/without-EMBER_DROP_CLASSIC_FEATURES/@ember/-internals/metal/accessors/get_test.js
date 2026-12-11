@@ -6,13 +6,13 @@ import { moduleFor, AbstractTestCase } from 'internal-test-helpers';
 import { run } from '@ember/runloop';
 import { destroy } from '@glimmer/destroyable';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   function aget(x, y) {
     return x[y];
   }
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: get',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: get',
     class extends AbstractTestCase {
       ['@test should get arbitrary properties on an object'](assert) {
         let obj = {

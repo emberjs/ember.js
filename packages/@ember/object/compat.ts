@@ -196,7 +196,7 @@ function dependentKeyCompat(
 setClassicDecorator(dependentKeyCompat);
 
 const ExportedDependentKeyCompat = (
-  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? undefined : dependentKeyCompat
+  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES ? undefined : dependentKeyCompat
 ) as typeof dependentKeyCompat;
 
 export { ExportedDependentKeyCompat as dependentKeyCompat };

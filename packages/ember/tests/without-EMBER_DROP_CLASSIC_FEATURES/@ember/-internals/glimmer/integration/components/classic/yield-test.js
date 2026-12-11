@@ -5,10 +5,10 @@ import { Component as EmberComponent } from '../../../../../../../../../@ember/-
 import { ClassicRenderingTestCase } from '../../../../../../../../../@ember/-internals/glimmer/tests/utils/classic-rendering-test-case';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   if (!DEPRECATIONS.DEPRECATE_EMBER_COMPONENT.isRemoved) {
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: Helpers test: {{yield}} helper (classic component)',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Helpers test: {{yield}} helper (classic component)',
       class extends ClassicRenderingTestCase {
         // INUR not need with no data update
         ['@test yield should not introduce a view'](assert) {

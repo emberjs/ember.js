@@ -2,9 +2,9 @@ import { guidFor, setName } from '@ember/-internals/utils';
 import EmberObject from '@ember/object';
 import { moduleFor, AbstractTestCase } from 'internal-test-helpers';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: system/object/toString',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: system/object/toString',
     class extends AbstractTestCase {
       ['@test toString includes toStringExtension if defined'](assert) {
         let Foo = class extends EmberObject {

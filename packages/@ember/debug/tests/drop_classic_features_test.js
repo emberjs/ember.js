@@ -17,11 +17,11 @@ function buildDebugOwner() {
 
 /*
   The flag is a build-time value. Build with
-  `EMBER_DROP_CLASSIC_FEATURES=true` to run this module.
+  `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES=true` to run this module.
 */
-if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'EMBER_DROP_CLASSIC_FEATURES build flag: debug adapters',
+    'UNSTABLE_EMBER_DROP_CLASSIC_FEATURES build flag: debug adapters',
     class extends AbstractTestCase {
       ['@test the base classes of the debug adapters extend no other class'](assert) {
         for (let Adapter of [DataAdapter, ContainerDebugAdapter]) {

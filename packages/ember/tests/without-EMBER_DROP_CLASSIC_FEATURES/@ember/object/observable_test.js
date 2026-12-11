@@ -12,7 +12,7 @@ import {
 } from 'internal-test-helpers';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let EMBER_A = DEPRECATIONS.DEPRECATE_EMBER_ARRAY_A;
 
   /*
@@ -64,7 +64,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   //
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: object.get()',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: object.get()',
     class extends ObservableTestCase {
       beforeEach() {
         object = ObservableObject.extend({
@@ -113,7 +113,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   // Ember.GET()
   //
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Ember.get()',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Ember.get()',
     class extends ObservableTestCase {
       beforeEach() {
         objectA = ObservableObject.extend({
@@ -181,7 +181,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Ember.get() with paths',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Ember.get() with paths',
     class extends ObservableTestCase {
       ['@test should return a property at a given path relative to the passed object'](assert) {
         let foo = ObservableObject.create({
@@ -214,7 +214,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   //
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: object.set()',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: object.set()',
     class extends ObservableTestCase {
       beforeEach() {
         object = ObservableObject.extend({
@@ -305,7 +305,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   //
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Computed properties',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Computed properties',
     class extends ObservableTestCase {
       beforeEach() {
         lookup = context.lookup = {};
@@ -626,7 +626,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   //
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Observable objects & object properties ',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Observable objects & object properties ',
     class extends ObservableTestCase {
       beforeEach() {
         object = ObservableObject.extend({
@@ -752,7 +752,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: object.addObserver()',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: object.addObserver()',
     class extends ObservableTestCase {
       beforeEach() {
         objectE = ObservableObject.create({
@@ -805,7 +805,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: object.removeObserver()',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: object.removeObserver()',
     class extends ObservableTestCase {
       beforeEach() {
         objectF = ObservableObject.create({

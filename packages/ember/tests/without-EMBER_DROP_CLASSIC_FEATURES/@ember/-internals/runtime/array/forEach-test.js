@@ -3,7 +3,7 @@ import { get } from '@ember/-internals/metal';
 import { AbstractTestCase } from 'internal-test-helpers';
 import { runArrayTests } from '../../../../../../../@ember/-internals/runtime/tests/helpers/array';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   class ForEachTests extends AbstractTestCase {
     '@test forEach should iterate over list'() {
       let obj = this.newObject();
@@ -66,5 +66,5 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     }
   }
 
-  runArrayTests('without EMBER_DROP_CLASSIC_FEATURES: forEach', ForEachTests);
+  runArrayTests('without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: forEach', ForEachTests);
 }

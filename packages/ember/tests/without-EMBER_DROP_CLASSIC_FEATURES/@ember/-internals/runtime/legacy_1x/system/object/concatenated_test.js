@@ -1,7 +1,7 @@
 import EmberObject, { get } from '@ember/object';
 import { moduleFor, AbstractTestCase } from 'internal-test-helpers';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   /*
   NOTE: This test is adapted from the 1.x series of unit tests.  The tests
   are the same except for places where we intend to break the API we instead
@@ -21,7 +21,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   let klass;
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: EmberObject Concatenated Properties',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: EmberObject Concatenated Properties',
     class extends AbstractTestCase {
       beforeEach() {
         klass = EmberObject.extend({

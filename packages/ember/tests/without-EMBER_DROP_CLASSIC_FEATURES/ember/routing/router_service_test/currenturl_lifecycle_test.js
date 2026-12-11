@@ -8,7 +8,7 @@ import { RSVP } from '@ember/-internals/runtime';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let results = [];
   let ROUTE_NAMES = ['index', 'child', 'sister', 'brother', 'loading'];
 
@@ -113,7 +113,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   };
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Router Service - currentURL | currentRouteName | currentRoute.name',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Router Service - currentURL | currentRouteName | currentRoute.name',
     class extends RouterTestCase {
       constructor() {
         super(...arguments);

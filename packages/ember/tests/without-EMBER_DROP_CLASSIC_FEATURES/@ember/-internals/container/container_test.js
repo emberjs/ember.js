@@ -4,9 +4,9 @@ import { DEBUG } from '@glimmer/env';
 import { Registry } from '@ember/-internals/container';
 import { factory, moduleFor, AbstractTestCase, runTask } from 'internal-test-helpers';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Container.lookup',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Container.lookup',
     class extends AbstractTestCase {
       ['@test lookup returns a fresh instance if singleton: false is passed as an option'](assert) {
         let registry = new Registry();
@@ -205,7 +205,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Container',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Container',
     class extends AbstractTestCase {
       ['@test A registered factory returns the same instance each time'](assert) {
         let registry = new Registry();

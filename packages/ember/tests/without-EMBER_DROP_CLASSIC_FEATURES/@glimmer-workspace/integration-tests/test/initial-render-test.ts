@@ -15,7 +15,7 @@ import {
 import { expectClassicComponentDeprecation } from 'internal-test-helpers';
 
 class ClassicComponentRehydration extends RenderTest {
-  static suiteName = 'without EMBER_DROP_CLASSIC_FEATURES: rehydration: classic Component';
+  static suiteName = 'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: rehydration: classic Component';
   declare protected delegate: RehydrationDelegate;
   declare protected serverOutput: Nullable<string>;
 
@@ -73,6 +73,6 @@ class ClassicComponentRehydration extends RenderTest {
   }
 }
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   suite(ClassicComponentRehydration, RehydrationDelegate);
 }

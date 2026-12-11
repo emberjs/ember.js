@@ -4,10 +4,10 @@ import { RenderingTestCase, moduleFor, runTask, runLoopSettled } from 'internal-
 
 /*
   The classic `Helper` API: `Helper.extend`, `init`, `this._super`,
-  `destroy` and `willDestroy`. The `EMBER_DROP_CLASSIC_FEATURES` build flag
+  `destroy` and `willDestroy`. The `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES` build flag
   removes it, so these tests run only in builds without the flag.
 */
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
     'Helpers test: {{unbound}} (classic)',
     class extends RenderingTestCase {

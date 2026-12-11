@@ -16,9 +16,9 @@ import { DEPRECATIONS } from '@ember/-internals/deprecations';
 import { action } from '@ember/object';
 import { precompileTemplate } from '@ember/template-compilation';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Controller model',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Controller model',
     class extends ApplicationTestCase {
       async '@test model is tracked'() {
         this.add(
@@ -86,7 +86,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Controller event handling',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Controller event handling',
     class extends AbstractTestCase {
       [`${testUnless(
         DEPRECATIONS.DEPRECATE_TARGET_ACTION_SUPPORT.isRemoved
@@ -224,7 +224,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Controller deprecations -> Controller Content -> Model Alias',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Controller deprecations -> Controller Content -> Model Alias',
     class extends AbstractTestCase {
       ['@test `content` is not moved to `model` when `model` is unset'](assert) {
         assert.expect(2);
@@ -271,7 +271,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Controller deprecations -> Controller injected properties',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Controller deprecations -> Controller injected properties',
     class extends AbstractTestCase {
       ['@test defining a controller on a non-controller should fail assertion']() {
         let owner = buildOwner();
@@ -340,7 +340,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Controller Injections',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Controller Injections',
     class extends AbstractTestCase {
       ['@test works with native decorators'](assert) {
         let owner = buildOwner();

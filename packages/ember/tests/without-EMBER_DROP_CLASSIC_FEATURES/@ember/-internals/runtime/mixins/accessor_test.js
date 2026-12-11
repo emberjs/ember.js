@@ -1,9 +1,9 @@
 import EmberObject from '@ember/object';
 import { moduleFor, RenderingTestCase } from 'internal-test-helpers';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: runtime: Mixin Accessors',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: runtime: Mixin Accessors',
     class extends RenderingTestCase {
       ['@test works with getters'](assert) {
         let value = 'building';

@@ -20,9 +20,9 @@ import { run } from '@ember/runloop';
 import Application from '@ember/application';
 import { precompileTemplate } from '@ember/template-compilation';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Application, autobooting multiple apps',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Application, autobooting multiple apps',
     class extends ApplicationTestCase {
       get fixture() {
         return `
@@ -104,7 +104,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Application',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Application',
     class extends ApplicationTestCase {
       [`@test builds a registry`](assert) {
         let { application } = this;
@@ -155,7 +155,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Application, autobooting',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Application, autobooting',
     class extends AutobootApplicationTestCase {
       constructor() {
         super(...arguments);
@@ -311,7 +311,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Application#buildRegistry',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Application#buildRegistry',
     class extends AbstractTestCase {
       [`@test can build a registry via Application.buildRegistry() --- simulates ember-test-helpers`](
         assert
@@ -328,7 +328,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Application - instance tracking',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Application - instance tracking',
     class extends ApplicationTestCase {
       ['@test tracks built instance'](assert) {
         let instance = this.application.buildInstance();

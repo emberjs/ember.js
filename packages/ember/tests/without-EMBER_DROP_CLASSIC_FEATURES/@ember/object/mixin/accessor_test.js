@@ -2,9 +2,9 @@ import Mixin from '@ember/object/mixin';
 import { moduleFor, AbstractTestCase, expectDeprecation, testUnless } from 'internal-test-helpers';
 import { DEPRECATIONS } from '../../../../../../@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Mixin Accessors',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Mixin Accessors',
     class extends AbstractTestCase {
       [`${testUnless(DEPRECATIONS.DEPRECATE_MIXINS.isRemoved)} @test works with getters`](assert) {
         expectDeprecation(/Using mixins is deprecated/, DEPRECATIONS.DEPRECATE_MIXINS.isEnabled);

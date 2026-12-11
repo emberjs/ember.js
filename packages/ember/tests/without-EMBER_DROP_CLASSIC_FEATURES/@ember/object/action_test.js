@@ -4,9 +4,9 @@ import { moduleFor, RenderingTestCase } from 'internal-test-helpers';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: @action decorator',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: @action decorator',
     class extends RenderingTestCase {
       '@test action decorator works with ES6 class'(assert) {
         class FooComponent extends Component {

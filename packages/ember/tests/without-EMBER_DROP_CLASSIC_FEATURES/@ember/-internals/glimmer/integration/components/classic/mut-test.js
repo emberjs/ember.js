@@ -14,10 +14,10 @@ import {
 } from '../../../../../../../../../@ember/-internals/glimmer/tests/utils/helpers';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   if (!DEPRECATIONS.DEPRECATE_EMBER_COMPONENT.isRemoved) {
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: Helpers test: {{mut}} (classic component)',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Helpers test: {{mut}} (classic component)',
       class extends RenderingTestCase {
         ['@test a simple mutable binding using `mut` propagates properly']() {
           expectClassicComponentDeprecation();
@@ -524,7 +524,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     );
 
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: Mutable Bindings used in Computed Properties that are bound as attributeBindings (classic component)',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Mutable Bindings used in Computed Properties that are bound as attributeBindings (classic component)',
       class extends RenderingTestCase {
         ['@test an attribute binding of a computed property of a 2-way bound attr recomputes when the attr changes']() {
           expectClassicComponentDeprecation();

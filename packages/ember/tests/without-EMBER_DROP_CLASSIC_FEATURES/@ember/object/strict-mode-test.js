@@ -1,9 +1,9 @@
 import EmberObject from '@ember/object';
 import { moduleFor, AbstractTestCase } from 'internal-test-helpers';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: strict mode tests',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: strict mode tests',
     class extends AbstractTestCase {
       ['@test __superWrapper does not throw errors in strict mode'](assert) {
         let Foo = class extends EmberObject {

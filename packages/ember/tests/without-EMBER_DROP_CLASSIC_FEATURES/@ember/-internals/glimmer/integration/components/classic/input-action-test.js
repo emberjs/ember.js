@@ -3,10 +3,10 @@ import { action } from '@ember/object';
 import { ClassicRenderingTestCase } from '../../../../../../../../../@ember/-internals/glimmer/tests/utils/classic-rendering-test-case';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   if (!DEPRECATIONS.DEPRECATE_EMBER_COMPONENT.isRemoved) {
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: Components test: <Input /> with an action from a classic root (classic component)',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Components test: <Input /> with an action from a classic root (classic component)',
       class extends ClassicRenderingTestCase {
         pressKey(key) {
           let input = this.element.querySelector('input');

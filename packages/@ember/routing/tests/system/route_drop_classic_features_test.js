@@ -14,11 +14,11 @@ import {
 
 /*
   The flag is a build-time value. Build with
-  `EMBER_DROP_CLASSIC_FEATURES=true` to run these modules.
+  `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES=true` to run these modules.
 */
-if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'EMBER_DROP_CLASSIC_FEATURES build flag: Route',
+    'UNSTABLE_EMBER_DROP_CLASSIC_FEATURES build flag: Route',
     class extends AbstractTestCase {
       ['@test Route does not extend EmberObject'](assert) {
         let base = Object.getPrototypeOf(Route.prototype);
@@ -143,7 +143,7 @@ if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'EMBER_DROP_CLASSIC_FEATURES build flag: Route in an application',
+    'UNSTABLE_EMBER_DROP_CLASSIC_FEATURES build flag: Route in an application',
     class extends ApplicationTestCase {
       async ['@test model hooks, query params and actions work'](assert) {
         this.router.map(function () {

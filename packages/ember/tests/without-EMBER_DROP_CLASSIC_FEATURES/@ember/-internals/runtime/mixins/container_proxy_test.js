@@ -7,11 +7,11 @@ import { expectDeprecation, moduleFor, AbstractTestCase, testUnless } from 'inte
 import { DEPRECATIONS } from '../../../../../../../@ember/-internals/deprecations';
 import { destroy } from '@glimmer/destroyable';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let MIXIN = DEPRECATIONS.DEPRECATE_CONTAINER_PROXY_MIXIN;
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: @ember/-internals/runtime/mixins/container_proxy',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: @ember/-internals/runtime/mixins/container_proxy',
     class extends AbstractTestCase {
       beforeEach() {
         expectDeprecation(/The `ContainerProxyMixin` mixin is deprecated/, MIXIN.isEnabled);

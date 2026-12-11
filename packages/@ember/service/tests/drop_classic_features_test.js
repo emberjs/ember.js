@@ -12,11 +12,11 @@ import {
 
 /*
   The flag is a build-time value. Build with
-  `EMBER_DROP_CLASSIC_FEATURES=true` to run this module.
+  `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES=true` to run this module.
 */
-if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'EMBER_DROP_CLASSIC_FEATURES build flag: Service',
+    'UNSTABLE_EMBER_DROP_CLASSIC_FEATURES build flag: Service',
     class extends AbstractTestCase {
       ['@test Service extends no other class'](assert) {
         assert.strictEqual(Object.getPrototypeOf(Service), Function.prototype);

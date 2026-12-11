@@ -8,7 +8,7 @@ import Service, { service } from '@ember/service';
 import { registerDestructor } from '@glimmer/destroyable';
 import { backtrackingMessageFor } from '../../../../../../../../@ember/-internals/glimmer/tests/utils/debug-stack';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   class TestHelperManager {
     capabilities = helperCapabilities('3.23', {
       hasValue: true,
@@ -54,7 +54,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   setHelperManager((owner) => new TestHelperManager(owner), TestHelper);
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Helpers test: helper managers',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Helpers test: helper managers',
     class extends RenderingTestCase {
       ['@test it works']() {
         this.registerCustomHelper(

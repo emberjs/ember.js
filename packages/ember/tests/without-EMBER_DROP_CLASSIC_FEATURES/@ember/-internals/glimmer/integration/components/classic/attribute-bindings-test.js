@@ -11,10 +11,10 @@ import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   if (!DEPRECATIONS.DEPRECATE_EMBER_COMPONENT.isRemoved) {
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: Attribute bindings integration (classic component)',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Attribute bindings integration (classic component)',
       class extends RenderingTestCase {
         ['@test it can have attribute bindings']() {
           expectClassicComponentDeprecation();

@@ -14,7 +14,7 @@ import Engine from '@ember/engine';
 import { DEBUG } from '@glimmer/env';
 import { precompileTemplate } from '@ember/template-compilation';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   function shouldNotBeActive(assert, element) {
     checkActive(assert, element, false);
   }
@@ -29,7 +29,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: {{link-to}} component (routing tests)',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: {{link-to}} component (routing tests)',
     class extends ApplicationTestCase {
       constructor() {
         super();
@@ -790,7 +790,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: {{link-to}} component (routing tests - location hooks)',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: {{link-to}} component (routing tests - location hooks)',
     class extends ApplicationTestCase {
       constructor() {
         super();
@@ -948,7 +948,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: The {{link-to}} component - nested routes and link-to arguments',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: The {{link-to}} component - nested routes and link-to arguments',
     class extends ApplicationTestCase {
       async ['@test it supports leaving off .index for nested routes'](assert) {
         this.router.map(function () {
@@ -1872,7 +1872,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: The {{link-to}} component - loading states and warnings',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: The {{link-to}} component - loading states and warnings',
     class extends ApplicationTestCase {
       async [`@test {{link-to}} with null/undefined dynamic parameters are put in a loading state`](
         assert

@@ -18,9 +18,9 @@ import {
 } from 'internal-test-helpers';
 import { DEPRECATIONS } from '../../../../../@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: EmberObject ES Compatibility',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: EmberObject ES Compatibility',
     class extends AbstractTestCase {
       ['@test extending an Ember.Object'](assert) {
         let calls = [];

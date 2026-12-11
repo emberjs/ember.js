@@ -2,7 +2,7 @@ import { AbstractTestCase } from 'internal-test-helpers';
 import { runArrayTests } from '../../../../../../../@ember/-internals/runtime/tests/helpers/array';
 import EmberObject from '@ember/object';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   class RejectTest extends AbstractTestCase {
     '@test should reject any item that does not meet the condition'() {
       let obj = this.newObject([1, 2, 3, 4]);
@@ -131,6 +131,6 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     }
   }
 
-  runArrayTests('without EMBER_DROP_CLASSIC_FEATURES: reject', RejectTest);
-  runArrayTests('without EMBER_DROP_CLASSIC_FEATURES: rejectBy', RejectByTest);
+  runArrayTests('without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: reject', RejectTest);
+  runArrayTests('without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: rejectBy', RejectByTest);
 }

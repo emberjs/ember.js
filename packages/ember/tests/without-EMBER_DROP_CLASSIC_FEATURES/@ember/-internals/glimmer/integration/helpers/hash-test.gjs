@@ -6,7 +6,7 @@ import { render, settled } from '@ember/test-helpers';
 import { hash } from '@ember/helper';
 import { computed } from '@ember/object';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   class Model {
     @tracked firstName;
     @tracked lastName;
@@ -25,7 +25,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     }
   }
 
-  module('without EMBER_DROP_CLASSIC_FEATURES: Helpers test: {{hash}}', function (hooks) {
+  module('without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Helpers test: {{hash}}', function (hooks) {
     setupRenderingTest(hooks);
 
     test('returns a hash with the right key-value', async function (assert) {

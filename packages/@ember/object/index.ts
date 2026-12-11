@@ -27,7 +27,7 @@ export { default as getProperties } from '@ember/-internals/metal/lib/get_proper
 export { default as setProperties } from '@ember/-internals/metal/lib/set_properties';
 
 export const computed = (
-  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? undefined : internalComputed
+  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES ? undefined : internalComputed
 ) as typeof internalComputed;
 
 /**

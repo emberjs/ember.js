@@ -4,11 +4,11 @@ import EmberObject from '@ember/object';
 import { getAdapter, setAdapter } from '../../../../../ember-testing/lib/test/adapter';
 import { moduleFor, AbstractTestCase } from 'internal-test-helpers';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let adapter, originalAdapter;
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: ember-testing Adapter',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: ember-testing Adapter',
     class extends AbstractTestCase {
       constructor() {
         super();

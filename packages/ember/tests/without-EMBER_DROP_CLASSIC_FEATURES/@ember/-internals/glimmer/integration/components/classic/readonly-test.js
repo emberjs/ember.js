@@ -10,10 +10,10 @@ import { set, get } from '@ember/object';
 import { Component } from '../../../../../../../../../@ember/-internals/glimmer/tests/utils/helpers';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   if (!DEPRECATIONS.DEPRECATE_EMBER_COMPONENT.isRemoved) {
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: Helpers test: {{readonly}} (classic component)',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Helpers test: {{readonly}} (classic component)',
       class extends RenderingTestCase {
         ['@test {{readonly}} of a path should work']() {
           expectClassicComponentDeprecation();

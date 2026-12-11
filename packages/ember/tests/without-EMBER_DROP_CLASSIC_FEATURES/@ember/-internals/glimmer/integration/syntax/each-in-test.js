@@ -16,7 +16,7 @@ import {
   TruthyGenerator,
 } from '../../../../../../../../@ember/-internals/glimmer/tests/utils/shared-conditional-tests';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   function EmptyFunction() {}
   function NonEmptyFunction() {}
   NonEmptyFunction.foo = 'bar';
@@ -97,7 +97,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
 
     // Truthy/Falsy tests
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each-in}} with `ObjectProxy`',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each-in}} with `ObjectProxy`',
       class extends EachInProxyTest {
         get truthyValue() {
           return objectProxy({ content: { 'Not Empty': 1 } });
@@ -110,7 +110,10 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     );
   }
 
-  moduleFor('without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each-in}}', BasicSyntaxTest);
+  moduleFor(
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each-in}}',
+    BasicSyntaxTest
+  );
 
   // Rendering tests
   class AbstractEachInTest extends RenderingTestCase {
@@ -337,7 +340,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each-in}} with POJOs',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each-in}} with POJOs',
     class extends EachInTest {
       constructor() {
         super(...arguments);
@@ -510,7 +513,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each-in}} with EmberObjects',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each-in}} with EmberObjects',
     class extends EachInTest {
       constructor() {
         super(...arguments);
@@ -536,7 +539,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
 
   if (!OBJECT_PROXY_REMOVED) {
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each-in}} with object proxies',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each-in}} with object proxies',
       class extends EachInTest {
         constructor() {
           super(...arguments);
@@ -641,7 +644,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each-in}} with ES6 Maps',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each-in}} with ES6 Maps',
     class extends EachInTest {
       createHash(pojo) {
         let map = new Map();
@@ -699,7 +702,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each-in}} with custom iterables',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each-in}} with custom iterables',
     class extends EachInTest {
       createHash(pojo) {
         let ary = Object.keys(pojo).reduce((accum, key) => {
@@ -723,7 +726,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each-in}} with the key option',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each-in}} with the key option',
     class extends RenderingTestCase {
       items() {
         let items = Array.from(this.element.querySelectorAll('li'));

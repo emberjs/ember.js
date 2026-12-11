@@ -17,9 +17,9 @@ import {
 import { DEPRECATIONS } from '../../../../../@ember/-internals/deprecations';
 import { destroy } from '@glimmer/destroyable';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: EmberObject.create',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: EmberObject.create',
     class extends AbstractTestCase {
       ['@test simple properties are set'](assert) {
         expectNoDeprecation();

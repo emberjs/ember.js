@@ -3,7 +3,7 @@ import Route from '@ember/routing/route';
 import { precompileTemplate } from '@ember/template-compilation';
 import { moduleFor, ApplicationTestCase, runTask } from 'internal-test-helpers';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   function assertHasClass(assert, selector, label) {
     let testLabel = `${selector.attr('id')} should have class ${label}`;
 
@@ -17,7 +17,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: <LinkTo /> component: .transitioning-in .transitioning-out CSS classes',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: <LinkTo /> component: .transitioning-in .transitioning-out CSS classes',
     class extends ApplicationTestCase {
       constructor(...args) {
         super(...args);
