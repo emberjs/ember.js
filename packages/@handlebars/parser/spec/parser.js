@@ -289,6 +289,17 @@ describe('parser', function () {
     );
   });
 
+  it('parses block params with bracketed names as written', function () {
+    equalsAst(
+      '{{#foo as |[bar]|}}content{{/foo}}',
+      "BLOCK:\n  p%foo\n  PROGRAM:\n    BLOCK PARAMS: [ [bar] ]\n    CONTENT[ 'content' ]"
+    );
+    equalsAst(
+      '{{#foo as |[bar] baz|}}content{{/foo}}',
+      "BLOCK:\n  p%foo\n  PROGRAM:\n    BLOCK PARAMS: [ [bar] baz ]\n    CONTENT[ 'content' ]"
+    );
+  });
+
   it('parses mustaches with sub-expressions as the callable', function () {
     equalsAst('{{(my-helper foo)}}', '{{ (p%my-helper [p%foo]) }}');
   });

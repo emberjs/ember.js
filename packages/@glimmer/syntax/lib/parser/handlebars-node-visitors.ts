@@ -197,6 +197,15 @@ export abstract class HandlebarsNodeVisitors extends Parser {
           skipStart += name.length;
         }
 
+        // Handlebars keeps the brackets of a name like `[x]`, which the
+        // angle-bracket form rejects as an invalid identifier
+        if (name.startsWith('[')) {
+          throw generateSyntaxError(
+            `Invalid block parameters syntax: invalid identifier name \`${name}\``,
+            loc
+          );
+        }
+
         blockParams.push(b.var({ name, loc }));
       }
     } else {

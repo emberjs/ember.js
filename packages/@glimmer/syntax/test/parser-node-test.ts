@@ -393,6 +393,34 @@ test('block with block params edge case: block-params like content', () => {
   );
 });
 
+test('block with block params edge case: bracketed name', (assert) => {
+  assert.throws(
+    () => {
+      parse('{{#each list as |[x]|}}{{/each}}', { meta: { moduleName: 'test-module' } });
+    },
+    syntaxErrorFor(
+      'Invalid block parameters syntax: invalid identifier name `[x]`',
+      '[x]',
+      'test-module',
+      1,
+      17
+    )
+  );
+
+  assert.throws(
+    () => {
+      parse('{{#each list as |[x] y|}}{{/each}}', { meta: { moduleName: 'test-module' } });
+    },
+    syntaxErrorFor(
+      'Invalid block parameters syntax: invalid identifier name `[x]`',
+      '[x]',
+      'test-module',
+      1,
+      17
+    )
+  );
+});
+
 test('element with block params', () => {
   let t = `<Foo as |bar bat baz|>{{bar}} {{bat}} {{baz}}</Foo>`;
 

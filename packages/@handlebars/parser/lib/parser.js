@@ -532,7 +532,7 @@ var parser = (function () {
           this.$ = yy.syntax.square($$[$0 - 1], yy.locInfo(this._$), { yy, syntax: 'expr' });
           break;
         case 37:
-          this.$ = yy.id($$[$0 - 1]);
+          this.$ = $$[$0 - 1];
           break;
         case 40:
           this.$ = {
