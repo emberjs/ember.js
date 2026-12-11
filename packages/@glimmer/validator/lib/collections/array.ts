@@ -55,7 +55,7 @@ class TrackedArray<T = unknown> {
   #options: { equals: (a: T, b: T) => boolean; description: string | undefined };
 
   constructor(
-    arr: T[],
+    arr: readonly T[],
     options: { equals: (a: T, b: T) => boolean; description: string | undefined }
   ) {
     this.#options = options;
@@ -182,7 +182,7 @@ interface TrackedArray<T = unknown> extends Array<T> {}
 Object.setPrototypeOf(TrackedArray.prototype, Array.prototype);
 
 export function trackedArray<T = unknown>(
-  data?: T[],
+  data?: readonly T[],
   options?: { equals?: (a: T, b: T) => boolean; description?: string }
 ): T[] {
   return new TrackedArray(data ?? [], {
