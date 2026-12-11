@@ -1234,24 +1234,33 @@ moduleFor(
       return promise;
     }
 
-    async ['@test Routes left through a loading substate exit'](assert) {
-      let exits = [];
+    recordMomLifecycle() {
+      let events = [];
 
       for (let name of ['mom', 'mom.sally']) {
         this.add(
           `route:${name}`,
           class extends Route {
+            activate() {
+              events.push(`${name} activate`);
+            }
+
             resetController(_controller, isExiting) {
-              exits.push(`${name} resetController isExiting=${isExiting}`);
+              events.push(`${name} resetController isExiting=${isExiting}`);
             }
 
             deactivate() {
-              exits.push(`${name} deactivate`);
+              events.push(`${name} deactivate`);
             }
           }
         );
       }
 
+      return events;
+    }
+
+    async ['@test Routes left through a loading substate exit'](assert) {
+      let events = this.recordMomLifecycle();
       let deferred = RSVP.defer();
       this.add('template:grandma.loading', precompileTemplate('GMONEYLOADING'));
       this.add(
@@ -1264,7 +1273,7 @@ moduleFor(
       );
 
       await this.visit('/grandma/mom/sally');
-      assert.deepEqual(exits, [], 'nothing has exited yet');
+      events.length = 0;
 
       let promise = this.visit('/grandma/puppies');
       await settled();
@@ -1276,13 +1285,123 @@ moduleFor(
         'mom resetController isExiting=true',
         'mom deactivate',
       ];
-      assert.deepEqual(exits, expected, 'the replaced routes exit when the substate is entered');
+      assert.deepEqual(events, expected, 'the replaced routes exit when the substate is entered');
 
       deferred.resolve();
       await promise;
 
       assert.equal(this.appRouter.currentPath, 'grandma.puppies', 'finished the transition');
-      assert.deepEqual(exits, expected, 'the replaced routes exit only once');
+      assert.deepEqual(events, expected, 'the replaced routes exit only once');
+    }
+
+    async ['@test Returning to a route left through a loading substate enters it again'](assert) {
+      let events = this.recordMomLifecycle();
+      let deferred = RSVP.defer();
+      this.add('template:grandma.loading', precompileTemplate('GMONEYLOADING'));
+      this.add(
+        'route:grandma.puppies',
+        class extends Route {
+          model() {
+            return deferred.promise;
+          }
+        }
+      );
+
+      await this.visit('/grandma/mom/sally');
+      events.length = 0;
+
+      this.visit('/grandma/puppies').catch(() => {});
+      await settled();
+      assert.equal(this.appRouter.currentPath, 'grandma.loading', 'in the loading substate');
+
+      await this.visit('/grandma/mom/sally');
+      assert.equal(this.appRouter.currentPath, 'grandma.mom.sally', 'back on the first route');
+      assert.deepEqual(
+        events,
+        [
+          'mom.sally resetController isExiting=true',
+          'mom.sally deactivate',
+          'mom resetController isExiting=true',
+          'mom deactivate',
+          'mom activate',
+          'mom.sally activate',
+        ],
+        'the routes exit before they enter again'
+      );
+
+      deferred.resolve();
+      await settled();
+      assert.equal(
+        this.appRouter.currentPath,
+        'grandma.mom.sally',
+        'the abandoned transition stays abandoned'
+      );
+    }
+
+    async ['@test Routes left through an error substate exit'](assert) {
+      let events = this.recordMomLifecycle();
+      this.add('template:grandma.error', precompileTemplate('ERROR: {{@model.msg}}'));
+      this.add(
+        'route:grandma.puppies',
+        class extends Route {
+          model() {
+            return RSVP.reject({ msg: 'did it broke?' });
+          }
+        }
+      );
+
+      await this.visit('/grandma/mom/sally');
+      events.length = 0;
+      await this.visit('/grandma/puppies');
+
+      assert.equal(this.appRouter.currentPath, 'grandma.error', 'in the error substate');
+      assert.deepEqual(
+        events,
+        [
+          'mom.sally resetController isExiting=true',
+          'mom.sally deactivate',
+          'mom resetController isExiting=true',
+          'mom deactivate',
+        ],
+        'the replaced routes exit once, leaf-first'
+      );
+    }
+
+    async leaveForARouteThatThrowsIn(hook, assert) {
+      let events = this.recordMomLifecycle();
+      this.add('template:grandma.error', precompileTemplate('ERROR: {{@model.message}}'));
+      this.add(
+        'route:grandma.puppies',
+        class extends Route {
+          [hook]() {
+            throw new Error('did it broke?');
+          }
+        }
+      );
+
+      await this.visit('/grandma/mom/sally');
+      events.length = 0;
+      await this.visit('/grandma/puppies').catch(() => {});
+
+      assert.equal(this.appRouter.currentPath, 'grandma.error', 'in the error substate');
+      assert.deepEqual(
+        events,
+        [
+          'mom.sally resetController isExiting=true',
+          'mom.sally deactivate',
+          'mom resetController isExiting=true',
+          'mom deactivate',
+        ],
+        'the routes left behind exit once, leaf-first'
+      );
+    }
+
+    async ['@test Routes left for a route whose activate throws exit once'](assert) {
+      await this.leaveForARouteThatThrowsIn('activate', assert);
+    }
+
+    async ['@test Routes left for a route whose setupController throws exit once'](assert) {
+      await this.leaveForARouteThatThrowsIn('setupController', assert);
     }
 
     async [`@test Error events that aren't bubbled don't throw application assertions`](assert) {
