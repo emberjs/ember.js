@@ -110,7 +110,10 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
     );
   }
 
-  moduleFor('without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each-in}}', BasicSyntaxTest);
+  moduleFor(
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each-in}}',
+    BasicSyntaxTest
+  );
 
   // Rendering tests
   class AbstractEachInTest extends RenderingTestCase {

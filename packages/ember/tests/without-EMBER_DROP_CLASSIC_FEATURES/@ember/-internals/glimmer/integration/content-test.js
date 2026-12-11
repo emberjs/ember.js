@@ -167,7 +167,10 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
 
   applyMixins(StaticContentTest, new StaticContentTestGenerator(LITERALS));
 
-  moduleFor('without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Static content tests', StaticContentTest);
+  moduleFor(
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Static content tests',
+    StaticContentTest
+  );
 
   class DynamicContentTest extends RenderingTestCase {
     /* abstract */

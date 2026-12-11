@@ -260,7 +260,9 @@ class ClassicDataAdapterBase extends EmberObject {
 }
 
 const DataAdapterBase = (
-  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES ? PlainDataAdapterBase : ClassicDataAdapterBase
+  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES
+    ? PlainDataAdapterBase
+    : ClassicDataAdapterBase
 ) as typeof ClassicDataAdapterBase;
 
 function releaseAll(adapter: DataAdapter<unknown>) {
@@ -627,7 +629,9 @@ export default class DataAdapter<T> extends DataAdapterBase {
 
     return {
       name,
-      count: import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES ? records.length : get(records, 'length'),
+      count: import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES
+        ? records.length
+        : get(records, 'length'),
       columns: this.columnsForType(klass),
       object: klass,
     };

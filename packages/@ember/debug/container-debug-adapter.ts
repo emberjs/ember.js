@@ -36,7 +36,9 @@ class PlainContainerDebugAdapterBase {
 }
 
 const ContainerDebugAdapterBase = (
-  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES ? PlainContainerDebugAdapterBase : EmberObject
+  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES
+    ? PlainContainerDebugAdapterBase
+    : EmberObject
 ) as typeof EmberObject;
 
 /**

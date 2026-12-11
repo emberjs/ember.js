@@ -170,7 +170,9 @@ class EventDispatcher extends EventDispatcherBase {
     );
 
     let events: Record<string, string | null> = (this.finalEventNameMapping = {
-      ...(import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES ? this.events : get(this, 'events')),
+      ...(import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES
+        ? this.events
+        : get(this, 'events')),
       ...addedEvents,
     });
     this._reverseEventNameMapping = Object.keys(events).reduce((result, key) => {
