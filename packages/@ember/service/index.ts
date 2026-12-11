@@ -24,7 +24,6 @@ import {
 } from './lib/class-keys';
 
 export { overrideService } from './lib/class-keys';
-export type { Factory, Key, KeyOrThunk } from './lib/class-keys';
 
 /**
  @module @ember/service

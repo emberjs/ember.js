@@ -34,12 +34,35 @@ export type KeyOrThunk<K extends Key> = K | (() => KeyOrThunk<K>);
 /** An owner, or an object that has an owner. */
 export type Context = Owner | object;
 
-function hasOwnPrototype(value: unknown): boolean {
-  return typeof value === 'function' && Object.prototype.hasOwnProperty.call(value, 'prototype');
+const CONSTRUCTORS = new WeakMap<Function, boolean>();
+
+/**
+  A bound class has no `prototype` but is still a class, and an arrow
+  function has neither. The proxy `construct` trap exists only when the
+  target can be called with `new`, so the test never runs the function.
+*/
+function isConstructor(value: unknown): value is Function {
+  if (typeof value !== 'function') return false;
+  if (Object.prototype.hasOwnProperty.call(value, 'prototype')) return true;
+
+  let known = CONSTRUCTORS.get(value);
+
+  if (known === undefined) {
+    try {
+      new (new Proxy(value, { construct: () => ({}) }) as new () => object)();
+      known = true;
+    } catch {
+      known = false;
+    }
+
+    CONSTRUCTORS.set(value, known);
+  }
+
+  return known;
 }
 
 /**
-  Checked before `prototype`, so an arrow function with a `create` method
+  Checked before the constructor test, so an arrow function with a `create` method
   is a factory and not a thunk.
 */
 function isFactory(value: unknown): value is Factory {
@@ -49,11 +72,11 @@ function isFactory(value: unknown): value is Factory {
 }
 
 function isClassKey(value: unknown): value is abstract new (owner: Owner) => object {
-  return hasOwnPrototype(value);
+  return isConstructor(value);
 }
 
 function isThunk(value: unknown): value is () => unknown {
-  return typeof value === 'function' && !isFactory(value) && !hasOwnPrototype(value);
+  return typeof value === 'function' && !isFactory(value) && !isConstructor(value);
 }
 
 function isKey(value: unknown): value is Key {
@@ -83,6 +106,15 @@ export function resolveKey<K extends Key>(keyOrThunk: KeyOrThunk<K>): K {
 
     value = value();
   }
+
+  assert(
+    `A thunk passed to service() returned ${nameOf(value)}, which is not a key. ` +
+      `A thunk must return a class, or an object with a create() method.` +
+      (value === undefined
+        ? ` The class is probably imported from a module that has not finished evaluating.`
+        : ''),
+    keyOrThunk === value || isKey(value)
+  );
 
   return value as K;
 }

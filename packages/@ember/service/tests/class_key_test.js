@@ -119,6 +119,19 @@ moduleFor(
       runDestroy(owner);
     }
 
+    ['@test a bound class is a class key, not a thunk'](assert) {
+      let owner = buildOwner();
+
+      class Counter {}
+
+      let BoundCounter = Counter.bind(null);
+
+      assert.ok(service(owner, BoundCounter) instanceof Counter);
+      assert.strictEqual(service(owner, BoundCounter), service(owner, BoundCounter));
+
+      runDestroy(owner);
+    }
+
     ['@test a subclass of Service can inject in a field'](assert) {
       let owner = buildOwner();
 
@@ -304,6 +317,37 @@ moduleFor(
       expectAssertion(
         () => service(owner, null),
         /service\(\) was called with null, which is not a key/
+      );
+
+      runDestroy(owner);
+    }
+
+    ['@test service() asserts when a thunk does not return a key']() {
+      let owner = buildOwner();
+
+      expectAssertion(
+        () => service(owner, () => undefined),
+        /A thunk passed to service\(\) returned undefined, which is not a key\. .* has not finished evaluating/
+      );
+      expectAssertion(
+        () => service(owner, () => 'counter'),
+        /A thunk passed to service\(\) returned counter, which is not a key/
+      );
+      expectAssertion(
+        () => service(owner, async () => class {}),
+        /A thunk passed to service\(\) returned an object, which is not a key/
+      );
+
+      runDestroy(owner);
+    }
+
+    ['@test service() asserts when a thunk keeps returning thunks']() {
+      let owner = buildOwner();
+      let thunk = () => thunk;
+
+      expectAssertion(
+        () => service(owner, thunk),
+        /A thunk returned another thunk more than 10 times/
       );
 
       runDestroy(owner);
