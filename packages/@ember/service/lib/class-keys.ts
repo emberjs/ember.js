@@ -178,7 +178,7 @@ function ownerOf(context: Context, key: Key): Owner {
   return owner;
 }
 
-function isObject(value: unknown): value is object {
+function canHoldOwner(value: unknown): value is object {
   return (typeof value === 'object' && value !== null) || typeof value === 'function';
 }
 
@@ -207,7 +207,7 @@ function instantiate(key: Key, impl: Key, owner: Owner): object {
 
     assert(
       `${nameOf(impl)}.create() must return an object, and returned ${nameOf(instance)}.`,
-      isObject(instance)
+      canHoldOwner(instance)
     );
 
     /**
