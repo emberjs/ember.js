@@ -14,11 +14,11 @@ import {
 
 /*
   The flag is a build-time value. Build with
-  `EMBER_DROP_CLASSIC_FEATURES=true` to run these modules.
+  `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES=true` to run these modules.
 */
-if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'EMBER_DROP_CLASSIC_FEATURES build flag: Router',
+    'UNSTABLE_EMBER_DROP_CLASSIC_FEATURES build flag: Router',
     class extends AbstractTestCase {
       constructor() {
         super(...arguments);
@@ -140,7 +140,7 @@ if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'EMBER_DROP_CLASSIC_FEATURES build flag: Router in an application',
+    'UNSTABLE_EMBER_DROP_CLASSIC_FEATURES build flag: Router in an application',
     class extends ApplicationTestCase {
       async ['@test url is reactive'](assert) {
         this.router.map(function () {

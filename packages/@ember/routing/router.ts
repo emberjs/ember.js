@@ -85,7 +85,7 @@ import {
 function defaultDidTransition(this: EmberRouter, infos: InternalRouteInfo[]) {
   updatePaths(this);
 
-  if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+  if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
     notifyPropertyChange(this, 'url');
   }
   this.currentState = this.targetState;
@@ -166,7 +166,7 @@ const ROUTER_DEFAULTS = {
   location: 'hash',
 };
 
-/** The plain `EmberRouter` of the `EMBER_DROP_CLASSIC_FEATURES` build has none of these. */
+/** The plain `EmberRouter` of the `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES` build has none of these. */
 const CLASSIC_ROUTER_DEFAULTS = {
   willDestroy(this: EmberRouter) {
     teardownRouter(this);
@@ -174,7 +174,7 @@ const CLASSIC_ROUTER_DEFAULTS = {
 };
 
 /**
-  The base class of `EmberRouter` when the `EMBER_DROP_CLASSIC_FEATURES` build
+  The base class of `EmberRouter` when the `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES` build
   flag is set. It extends no other class.
 
   The container destroys the router with `@ember/destroyable`. Teardown in
@@ -194,7 +194,7 @@ class PlainRouterBase {
 }
 
 const RouterBase = (
-  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? PlainRouterBase : EmberObject
+  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES ? PlainRouterBase : EmberObject
 ) as typeof EmberObject;
 
 /**
@@ -208,7 +208,7 @@ const RouterBase = (
 */
 class EmberRouter extends RouterBase {
   static {
-    if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+    if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
       Object.assign(this.prototype, ROUTER_DEFAULTS);
     } else {
       // The deprecated Evented mixin is no longer applied, but instances still
@@ -377,7 +377,7 @@ class EmberRouter extends RouterBase {
   static map(callback: DSLCallback) {
     if (!this.dslCallbacks) {
       this.dslCallbacks = [];
-      if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+      if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         // FIXME: Can we remove this?
         this.reopenClass({ dslCallbacks: this.dslCallbacks });
       }
@@ -443,7 +443,7 @@ class EmberRouter extends RouterBase {
     assert('BUG: RouterService should always be present', routerService !== undefined);
     this._routerService = routerService;
 
-    if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+    if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
       registerDestructor(this, () => teardownRouter(this));
     }
   }
@@ -1630,7 +1630,7 @@ class EmberRouter extends RouterBase {
       when the location URL changes. The classic build also reports a change
       of `url` in `didTransition`.
     */
-    if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+    if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
       consumeTag(tagFor(this, 'currentURL'));
     } else {
       consumeTag(tagFor(this, 'url'));
