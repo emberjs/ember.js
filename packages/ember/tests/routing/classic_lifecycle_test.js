@@ -109,6 +109,60 @@ const V742 = {
     'current a.d /a/d/2',
     'rendered app:a:d2',
   ],
+  'parent with a new dynamic segment and a different child': [
+    'p.m willTransition',
+    'p willTransition',
+    'application willTransition',
+    'routeWillChange p.m -> p.n',
+    'p beforeModel',
+    'p model',
+    'p afterModel',
+    'p redirect',
+    'p.n beforeModel',
+    'p.n model',
+    'p.n afterModel',
+    'p.n redirect',
+    'p.m resetController isExiting=true',
+    'p.m deactivate',
+    'p resetController isExiting=false',
+    'p setupController',
+    'p.n activate',
+    'p.n setupController',
+    'p.n didTransition',
+    'p didTransition',
+    'application didTransition',
+    'setURL /p/2/n',
+    'routeDidChange p.m -> p.n',
+    'transition resolved',
+    'current p.n /p/2/n',
+    'rendered app:p2:n',
+  ],
+  'parent with a new dynamic segment and the same child': [
+    'p.m willTransition',
+    'p willTransition',
+    'application willTransition',
+    'routeWillChange p.m -> p.m',
+    'p beforeModel',
+    'p model',
+    'p afterModel',
+    'p redirect',
+    'p.m beforeModel',
+    'p.m model',
+    'p.m afterModel',
+    'p.m redirect',
+    'p.m resetController isExiting=false',
+    'p resetController isExiting=false',
+    'p setupController',
+    'p.m setupController',
+    'p.m didTransition',
+    'p didTransition',
+    'application didTransition',
+    'setURL /p/2/m',
+    'routeDidChange p.m -> p.m',
+    'transition resolved',
+    'current p.m /p/2/m',
+    'rendered app:p2:m',
+  ],
   'query param with refreshModel': [
     'q willTransition',
     'application willTransition',
@@ -390,6 +444,9 @@ const ROUTES = [
   'a.d',
   'x',
   'x.y',
+  'p',
+  'p.m',
+  'p.n',
   'q',
   'redirector',
   'slow',
@@ -516,6 +573,9 @@ moduleFor(
       this.add('template:a.d', precompileTemplate('d{{@model.d_id}}'));
       this.add('template:x', precompileTemplate('x:{{outlet}}'));
       this.add('template:x.y', precompileTemplate('y'));
+      this.add('template:p', precompileTemplate('p{{@model.p_id}}:{{outlet}}'));
+      this.add('template:p.m', precompileTemplate('m'));
+      this.add('template:p.n', precompileTemplate('n'));
       this.add('template:q', precompileTemplate('q{{this.page}}'));
       this.add('template:redirector', precompileTemplate('redirector'));
       this.add('template:slow', precompileTemplate('slow'));
@@ -531,6 +591,10 @@ moduleFor(
         });
         this.route('x', function () {
           this.route('y');
+        });
+        this.route('p', { path: '/p/:p_id' }, function () {
+          this.route('m');
+          this.route('n');
         });
         this.route('q');
         this.route('redirector');
@@ -650,6 +714,20 @@ moduleFor(
       await this.navigate('a.d', '2');
 
       this.check(assert, 'same route with a new dynamic segment');
+    }
+
+    async ['@test parent with a new dynamic segment and a different child'](assert) {
+      await this.startAt('/p/1/m');
+      await this.navigate('p.n', '2');
+
+      this.check(assert, 'parent with a new dynamic segment and a different child');
+    }
+
+    async ['@test parent with a new dynamic segment and the same child'](assert) {
+      await this.startAt('/p/1/m');
+      await this.navigate('p.m', '2');
+
+      this.check(assert, 'parent with a new dynamic segment and the same child');
     }
 
     async ['@test query param with refreshModel'](assert) {
