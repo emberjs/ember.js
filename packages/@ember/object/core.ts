@@ -5,7 +5,7 @@ import CoreObject from '@ember/object/lib/core-object';
   that it keeps working when the build flag removes this export.
 */
 const ExportedCoreObject = (
-  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? undefined : CoreObject
+  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES ? undefined : CoreObject
 ) as typeof CoreObject;
 type ExportedCoreObject = CoreObject;
 

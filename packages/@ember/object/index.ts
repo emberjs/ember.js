@@ -37,7 +37,7 @@ export const computed = (
   that it keeps working when the build flag removes this export.
 */
 const ExportedEmberObject = (
-  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? undefined : EmberObject
+  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES ? undefined : EmberObject
 ) as typeof EmberObject;
 type ExportedEmberObject = EmberObject;
 
