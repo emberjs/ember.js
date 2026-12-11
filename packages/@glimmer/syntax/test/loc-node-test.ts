@@ -728,6 +728,40 @@ test('concat statement with one-character text parts', () => {
   }
 });
 
+test('lone carriage return', (assert) => {
+  let ast = parse(`a\rb{{x}}<p\rclass="c">{{!-- d\re --}}</p>{{y}}`);
+
+  function sourceEqual(node: AST.Node, start: number, end: number, chars: string) {
+    let { loc } = node;
+    let name = JSON.stringify(chars);
+    assert.deepEqual([loc.getStart().offset, loc.getEnd().offset], [start, end], `${name} offsets`);
+    assert.strictEqual(loc.asString(), chars, `${name} source`);
+  }
+
+  let [text, x, p, y] = guardArray({ body: ast.body }, { min: 4 });
+
+  locEqual(text, 1, 0, 2, 1);
+  sourceEqual(text, 0, 3, 'a\rb');
+  locEqual(x, 2, 1, 2, 6);
+  sourceEqual(x, 3, 8, '{{x}}');
+  locEqual(p, 2, 6, 4, 10);
+  sourceEqual(p, 8, 39, '<p\rclass="c">{{!-- d\re --}}</p>');
+  locEqual(y, 4, 10, 4, 15);
+  sourceEqual(y, 39, 44, '{{y}}');
+
+  if (assertNodeType(p, 'ElementNode')) {
+    let [attr] = guardArray({ attributes: p.attributes }, { min: 1 });
+    let [comment] = guardArray({ children: p.children }, { min: 1 });
+
+    locEqual(p.path, 2, 7, 2, 8);
+    sourceEqual(p.path, 9, 10, 'p');
+    locEqual(attr, 3, 0, 3, 9);
+    sourceEqual(attr, 11, 20, 'class="c"');
+    locEqual(comment, 3, 10, 4, 6);
+    sourceEqual(comment, 21, 35, '{{!-- d\re --}}');
+  }
+});
+
 test('char references', () => {
   let ast = parse(`
     &gt;<div>&lt;<p>
