@@ -116,7 +116,7 @@ class MountManager
       let model = valueForRef(modelRef);
 
       /** The plain `Controller` asserts when `create` receives properties. */
-      if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+      if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         controller = controllerFactory.create();
         controller.model = model;
       } else {
@@ -210,7 +210,7 @@ class MountManager
     let { controller, modelRef } = bucket;
 
     if (modelRef !== undefined) {
-      if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+      if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         controller.model = valueForRef(modelRef);
       } else {
         set(controller, 'model', valueForRef(modelRef));

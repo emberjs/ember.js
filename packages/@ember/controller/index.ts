@@ -248,7 +248,7 @@ const ControllerMixin = DeprecatedMixin.create(InternalControllerMixin, {
 });
 
 /**
-  The base class of `Controller` when the `EMBER_DROP_CLASSIC_FEATURES` build
+  The base class of `Controller` when the `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES` build
   flag is set. It extends no other class.
 
   The owner passes itself to the constructor, as it does for Glimmer
@@ -265,7 +265,7 @@ class PlainControllerBase {
     let owner = props === undefined ? undefined : getOwner(props);
     assert('A controller must be created by its owner', owner && props);
     assert(
-      `Controller.create() ignores properties when EMBER_DROP_CLASSIC_FEATURES is set. Set ${Object.keys(props).join(', ')} after creating the controller.`,
+      `Controller.create() ignores properties when UNSTABLE_EMBER_DROP_CLASSIC_FEATURES is set. Set ${Object.keys(props).join(', ')} after creating the controller.`,
       Object.keys(props).length === 0
     );
 
@@ -307,7 +307,9 @@ PlainControllerBase.prototype.isController = true;
 
 const ClassicControllerBase = FrameworkObject.extend(InternalControllerMixin);
 const ControllerBase = (
-  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? PlainControllerBase : ClassicControllerBase
+  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES
+    ? PlainControllerBase
+    : ClassicControllerBase
 ) as typeof ClassicControllerBase;
 
 // NOTE: This doesn't actually extend EmberObject.
