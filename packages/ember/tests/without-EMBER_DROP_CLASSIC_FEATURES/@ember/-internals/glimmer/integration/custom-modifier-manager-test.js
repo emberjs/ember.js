@@ -15,7 +15,7 @@ import { backtrackingMessageFor } from '../../../../../../../@ember/-internals/g
 import templateOnly from '@ember/component/template-only';
 import { ENV } from '@ember/-internals/environment';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   class ModifierManagerTest extends RenderingTestCase {
     '@test throws a useful error when missing capabilities'(assert) {
       if (!DEBUG) {
@@ -451,7 +451,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Basic Custom Modifier Manager: 3.22',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Basic Custom Modifier Manager: 3.22',
     class extends ModifierManagerTest {
       CustomModifierManager = class CustomModifierManager {
         capabilities = modifierCapabilities('3.22');
@@ -675,7 +675,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Rendering test: non-interactive custom modifiers',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Rendering test: non-interactive custom modifiers',
     class extends RenderingTestCase {
       getBootOptions() {
         return { isInteractive: false };
@@ -779,13 +779,13 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Custom modifier manager: destruction order',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Custom modifier manager: destruction order',
     ModifierDestructionOrderTest
   );
 
   // The debug render tree is on by default in development builds, and must not change the order.
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Custom modifier manager: destruction order without the debug render tree',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Custom modifier manager: destruction order without the debug render tree',
     class extends ModifierDestructionOrderTest {
       constructor() {
         let original = ENV._DEBUG_RENDER_TREE;

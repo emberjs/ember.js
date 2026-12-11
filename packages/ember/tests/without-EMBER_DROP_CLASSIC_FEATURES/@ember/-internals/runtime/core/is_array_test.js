@@ -4,11 +4,11 @@ import EmberObject from '@ember/object';
 import { moduleFor, AbstractTestCase, expectDeprecation, testUnless } from 'internal-test-helpers';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let global = this;
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Ember Type Checking',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Ember Type Checking',
     class extends AbstractTestCase {
       ['@test Ember.isArray'](assert) {
         let numarray = [1, 2, 3];

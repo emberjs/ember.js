@@ -18,9 +18,9 @@ import { setComponentTemplate } from '@glimmer/manager';
 import Service, { service } from '@ember/service';
 import { template } from '@ember/template-compiler';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: {{mount}} single param assertion',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: {{mount}} single param assertion',
     class extends RenderingTestCase {
       ['@test it asserts that only a single param is passed']() {
         expectAssertion(() => {
@@ -31,7 +31,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: {{mount}} assertions',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: {{mount}} assertions',
     class extends RenderingTestCase {
       ['@test it asserts when an invalid engine name is provided']() {
         expectAssertion(() => {
@@ -48,7 +48,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: {{mount}} test',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: {{mount}} test',
     class extends ApplicationTestCase {
       constructor() {
         super(...arguments);
@@ -312,7 +312,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: {{mount}} params tests',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: {{mount}} params tests',
     class extends ApplicationTestCase {
       constructor() {
         super(...arguments);
@@ -443,7 +443,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: {{mount}} owner tests',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: {{mount}} owner tests',
     class extends ApplicationTestCase {
       constructor() {
         super(...arguments);
@@ -569,7 +569,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: {{mount}} with a component as the application template',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: {{mount}} with a component as the application template',
     class extends ApplicationTestCase {
       constructor() {
         super(...arguments);

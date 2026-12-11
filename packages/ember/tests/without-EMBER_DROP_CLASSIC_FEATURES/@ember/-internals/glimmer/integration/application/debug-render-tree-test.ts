@@ -28,7 +28,7 @@ import { runTask } from 'internal-test-helpers/lib/run';
 import templateOnly from '@ember/component/template-only';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   interface CapturedBounds {
     parentElement: SimpleElement;
     firstNode: SimpleNode;
@@ -54,7 +54,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
 
   if (ENV._DEBUG_RENDER_TREE) {
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: Application test: debug render tree',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Application test: debug render tree',
       class extends ApplicationTestCase {
         async '@test routes'() {
           this.add(

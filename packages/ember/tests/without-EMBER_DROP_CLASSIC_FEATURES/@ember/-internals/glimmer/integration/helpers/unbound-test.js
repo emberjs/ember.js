@@ -11,7 +11,7 @@ import { setComponentTemplate } from '@glimmer/manager';
 import Component from '@glimmer/component';
 import { Helper } from '@ember/-internals/glimmer';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   class CapitalizeName extends Helper {
     compute([value]) {
       return value ? get(value, 'firstName').toUpperCase() : '';
@@ -25,7 +25,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Helpers test: {{unbound}}',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Helpers test: {{unbound}}',
     class extends RenderingTestCase {
       ['@test should be able to output a property without binding']() {
         this.render(`<div id="first">{{unbound this.content.anUnboundString}}</div>`, {

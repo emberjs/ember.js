@@ -309,7 +309,7 @@ export function inject(
 }
 
 const ExportedControllerMixin = (
-  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? undefined : ControllerMixin
+  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES ? undefined : ControllerMixin
 ) as typeof ControllerMixin;
 type ExportedControllerMixin<T> = ControllerMixin<T>;
 

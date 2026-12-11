@@ -3,9 +3,9 @@ import { RouterTestCase, moduleFor } from 'internal-test-helpers';
 import { InternalTransition as Transition } from 'router_js';
 import Controller from '@ember/controller';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Router Service - replaceWith',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Router Service - replaceWith',
     class extends RouterTestCase {
       constructor() {
         super(...arguments);

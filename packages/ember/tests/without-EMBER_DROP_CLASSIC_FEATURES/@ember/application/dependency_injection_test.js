@@ -8,12 +8,12 @@ import {
   AbstractTestCase as TestCase,
 } from 'internal-test-helpers';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let originalLookup = context.lookup;
   let registry, locator, application;
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Application Dependency Injection',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Application Dependency Injection',
     class extends TestCase {
       constructor() {
         super();

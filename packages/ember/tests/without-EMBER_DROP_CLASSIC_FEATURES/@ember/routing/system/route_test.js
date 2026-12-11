@@ -14,7 +14,7 @@ import { getDebugFunction, setDebugFunction } from '@ember/debug';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 import { get } from '@ember/object';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let route, routeOne, routeTwo, lookupHash;
 
   function createRoute(properties) {
@@ -24,7 +24,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Route',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Route',
     class extends AbstractTestCase {
       constructor() {
         super();
@@ -125,7 +125,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Route serialize',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Route serialize',
     class extends AbstractTestCase {
       constructor() {
         super();
@@ -186,7 +186,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Route interaction',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Route interaction',
     class extends AbstractTestCase {
       constructor() {
         super();
@@ -242,7 +242,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Route injected properties',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Route injected properties',
     class extends AbstractTestCase {
       ['@test services can be injected into routes'](assert) {
         let owner = buildOwner();
@@ -268,7 +268,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Route with engines',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Route with engines',
     class extends AbstractTestCase {
       ["@test paramsFor considers an engine's mountPoint"](assert) {
         let router = {

@@ -2,7 +2,7 @@ import { get, set } from '@ember/object';
 import { AbstractTestCase } from 'internal-test-helpers';
 import { runArrayTests } from '../../../../../../../@ember/-internals/runtime/tests/helpers/array';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   class FirstObjectTests extends AbstractTestCase {
     '@test returns first item in enumerable'() {
       let obj = this.newObject();
@@ -25,5 +25,5 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     }
   }
 
-  runArrayTests('without EMBER_DROP_CLASSIC_FEATURES: firstObject', FirstObjectTests);
+  runArrayTests('without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: firstObject', FirstObjectTests);
 }

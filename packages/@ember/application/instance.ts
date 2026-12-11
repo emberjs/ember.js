@@ -69,13 +69,13 @@ class ApplicationInstance extends EngineInstance {
   declare customEvents: Record<string, string | null> | null;
 
   /**
-    With the `EMBER_DROP_CLASSIC_FEATURES` build flag, the constructor gets
+    With the `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES` build flag, the constructor gets
     the properties of `create`. Without it, `init` sets the instance up.
   */
   constructor(ownerOrProps?: object) {
     super(ownerOrProps as Owner | undefined);
 
-    if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+    if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
       this._setupInstance();
       registerDestructor(this, () => this.application._unwatchInstance(this));
     }
@@ -219,10 +219,10 @@ class ApplicationInstance extends EngineInstance {
     let dispatcher = this.lookup('event_dispatcher:main');
     assert('expected EventDispatcher', dispatcher instanceof EventDispatcher);
 
-    let applicationCustomEvents = import.meta.env?.EMBER_DROP_CLASSIC_FEATURES
+    let applicationCustomEvents = import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES
       ? this.application.customEvents
       : get(this.application, 'customEvents');
-    let instanceCustomEvents = import.meta.env?.EMBER_DROP_CLASSIC_FEATURES
+    let instanceCustomEvents = import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES
       ? this.customEvents
       : get(this, 'customEvents');
 

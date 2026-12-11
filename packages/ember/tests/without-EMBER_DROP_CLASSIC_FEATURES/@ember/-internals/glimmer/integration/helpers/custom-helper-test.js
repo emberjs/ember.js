@@ -13,7 +13,7 @@ import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
 import { registerDestructor } from '@ember/destroyable';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   class JoinWords extends Helper {
     compute(params) {
       return params.join(' ');
@@ -21,7 +21,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Helpers test: custom helpers',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Helpers test: custom helpers',
     class extends RenderingTestCase {
       ['@test it cannot override built-in syntax']() {
         this.registerHelper('array', () => 'Nope');
@@ -888,7 +888,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     }
 
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: Helpers test: mutation triggers errors - class based helper',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Helpers test: mutation triggers errors - class based helper',
       class extends HelperMutatingArgsTests {
         constructor() {
           super(...arguments);
@@ -906,7 +906,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     );
 
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: Helpers test: mutation triggers errors - simple helper',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Helpers test: mutation triggers errors - simple helper',
       class extends HelperMutatingArgsTests {
         constructor() {
           super(...arguments);
@@ -919,7 +919,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     );
 
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: Helpers test: argument-less helper invocation in named arguments position',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Helpers test: argument-less helper invocation in named arguments position',
       class extends RenderingTestCase {
         constructor() {
           super(...arguments);

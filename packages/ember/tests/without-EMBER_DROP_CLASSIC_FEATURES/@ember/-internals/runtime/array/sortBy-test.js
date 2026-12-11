@@ -2,7 +2,7 @@ import { get } from '@ember/object';
 import { AbstractTestCase } from 'internal-test-helpers';
 import { runArrayTests } from '../../../../../../../@ember/-internals/runtime/tests/helpers/array';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   class SortByTests extends AbstractTestCase {
     '@test sort by value of property'() {
       let obj = this.newObject([{ a: 2 }, { a: 1 }]);
@@ -44,5 +44,5 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     }
   }
 
-  runArrayTests('without EMBER_DROP_CLASSIC_FEATURES: sortBy', SortByTests);
+  runArrayTests('without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: sortBy', SortByTests);
 }

@@ -8,10 +8,10 @@ import { setComponentTemplate } from '@glimmer/manager';
 import Component from '@glimmer/component';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   if (!DEPRECATIONS.DEPRECATE_EMBER_COMPONENT.isRemoved) {
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: ember-glimmer runtime resolver cache (classic component)',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: ember-glimmer runtime resolver cache (classic component)',
       class extends ClassicRenderingTestCase {
         '@test a helper definition is only generated once'() {
           expectClassicComponentDeprecation();

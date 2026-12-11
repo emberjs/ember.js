@@ -9,10 +9,10 @@ import {
 } from 'internal-test-helpers';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   if (!DEPRECATIONS.DEPRECATE_EMBER_COMPONENT.isRemoved) {
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: Application Lifecycle - Component Registration (classic component)',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Application Lifecycle - Component Registration (classic component)',
       class extends ApplicationTestCase {
         // This is necessary for this.application.instanceInitializer to not leak between tests
         createApplication(options) {

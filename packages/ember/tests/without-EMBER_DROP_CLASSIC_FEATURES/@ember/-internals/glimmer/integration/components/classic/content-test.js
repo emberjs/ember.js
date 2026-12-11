@@ -13,7 +13,7 @@ import { setComponentTemplate } from '@glimmer/manager';
 import { Component } from '../../../../../../../../../@ember/-internals/glimmer/tests/utils/helpers';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   if (!DEPRECATIONS.DEPRECATE_EMBER_COMPONENT.isRemoved) {
     let warnings, originalWarn;
     class StyleTest extends RenderingTestCase {
@@ -40,7 +40,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
 
     if (DEBUG) {
       moduleFor(
-        'without EMBER_DROP_CLASSIC_FEATURES: Inline style tests - warnings (classic component)',
+        'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Inline style tests - warnings (classic component)',
         class extends StyleTest {
           ['@test specifying `attributeBindings: ["style"]` generates a warning']() {
             expectClassicComponentDeprecation();

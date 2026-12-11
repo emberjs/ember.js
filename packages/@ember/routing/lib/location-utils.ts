@@ -57,7 +57,7 @@ export function getFullPath(location: Location): string {
 
 /**
   The base class of `HashLocation`, `HistoryLocation` and `NoneLocation` when
-  the `EMBER_DROP_CLASSIC_FEATURES` build flag is set. It extends no other
+  the `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES` build flag is set. It extends no other
   class.
 
   A location without an owner is allowed, as on the classic class. The
@@ -77,7 +77,7 @@ class PlainLocation {
 }
 
 const LocationBase = (
-  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? PlainLocation : EmberObject
+  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES ? PlainLocation : EmberObject
 ) as typeof EmberObject;
 
 export { LocationBase };

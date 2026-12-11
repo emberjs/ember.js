@@ -24,9 +24,9 @@ import templateOnly from '@ember/component/template-only';
 import { backtrackingMessageFor } from '../../../../../../../../@ember/-internals/glimmer/tests/utils/debug-stack';
 import { precompileTemplate } from '@ember/template-compilation';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Components test: curly components',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Components test: curly components',
     class extends RenderingTestCase {
       ['@test it can render a basic component']() {
         this.owner.register(

@@ -97,7 +97,7 @@ export default class HistoryLocation extends LocationBase implements EmberLocati
   constructor(owner?: Owner) {
     super(owner);
 
-    if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+    if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
       this.baseURL = readBaseURL();
       this.location = window.location;
       registerDestructor(this, () => this._removeEventListener());

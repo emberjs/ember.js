@@ -17,7 +17,7 @@ const ROOT_ELEMENT_CLASS = 'ember-application';
 const ROOT_ELEMENT_SELECTOR = `.${ROOT_ELEMENT_CLASS}`;
 
 /**
-  The base class of `EventDispatcher` when the `EMBER_DROP_CLASSIC_FEATURES`
+  The base class of `EventDispatcher` when the `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES`
   build flag is set. It extends no other class.
 */
 class PlainEventDispatcherBase {
@@ -37,7 +37,7 @@ class PlainEventDispatcherBase {
 }
 
 const EventDispatcherBase = (
-  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? PlainEventDispatcherBase : EmberObject
+  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES ? PlainEventDispatcherBase : EmberObject
 ) as typeof EmberObject;
 
 /**
@@ -138,7 +138,7 @@ class EventDispatcher extends EventDispatcherBase {
   constructor(owner?: Owner) {
     super(owner);
 
-    if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+    if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
       registerDestructor(this, () => this._teardown());
     }
   }
@@ -170,7 +170,7 @@ class EventDispatcher extends EventDispatcherBase {
     );
 
     let events: Record<string, string | null> = (this.finalEventNameMapping = {
-      ...(import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? this.events : get(this, 'events')),
+      ...(import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES ? this.events : get(this, 'events')),
       ...addedEvents,
     });
     this._reverseEventNameMapping = Object.keys(events).reduce((result, key) => {
@@ -180,14 +180,14 @@ class EventDispatcher extends EventDispatcherBase {
     let lazyEvents = this.lazyEvents;
 
     if (_rootElement !== undefined && _rootElement !== null) {
-      if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+      if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         this.rootElement = _rootElement;
       } else {
         set(this, 'rootElement', _rootElement);
       }
     }
 
-    let specifiedRootElement = import.meta.env?.EMBER_DROP_CLASSIC_FEATURES
+    let specifiedRootElement = import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES
       ? this.rootElement
       : get(this, 'rootElement');
 
@@ -373,7 +373,7 @@ class ClassicEventDispatcher extends EventDispatcher {
 }
 
 const ExportedEventDispatcher = (
-  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? EventDispatcher : ClassicEventDispatcher
+  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES ? EventDispatcher : ClassicEventDispatcher
 ) as typeof EventDispatcher;
 type ExportedEventDispatcher = EventDispatcher;
 

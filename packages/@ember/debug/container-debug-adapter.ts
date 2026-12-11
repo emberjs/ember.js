@@ -13,7 +13,7 @@ import { assert } from '.';
 
 /**
   The base class of `ContainerDebugAdapter` when the
-  `EMBER_DROP_CLASSIC_FEATURES` build flag is set. It extends no other class.
+  `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES` build flag is set. It extends no other class.
 
   The owner passes itself to the constructor. The container destroys the
   adapter with `@ember/destroyable`.
@@ -36,7 +36,7 @@ class PlainContainerDebugAdapterBase {
 }
 
 const ContainerDebugAdapterBase = (
-  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? PlainContainerDebugAdapterBase : EmberObject
+  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES ? PlainContainerDebugAdapterBase : EmberObject
 ) as typeof EmberObject;
 
 /**
@@ -127,7 +127,7 @@ export default class ContainerDebugAdapter extends ContainerDebugAdapterBase {
         }
         if (typeSuffixRegex.test(key)) {
           let klass = (namespace as any)[key];
-          let isClass = import.meta.env?.EMBER_DROP_CLASSIC_FEATURES
+          let isClass = import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES
             ? typeof klass === 'function'
             : CoreObject.detect(klass);
 

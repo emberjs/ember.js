@@ -2,9 +2,9 @@ import { get } from '@ember/object';
 import EmberObject from '@ember/object';
 import { moduleFor, AbstractTestCase } from 'internal-test-helpers';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: system/object/reopenClass',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: system/object/reopenClass',
     class extends AbstractTestCase {
       ['@test adds new properties to subclass'](assert) {
         let Subclass = class extends EmberObject {};

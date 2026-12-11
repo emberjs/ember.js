@@ -3,9 +3,9 @@ import { tracked } from '@ember/-internals/metal';
 import { dependentKeyCompat } from '@ember/object/compat';
 import { moduleFor, AbstractTestCase, runLoopSettled } from 'internal-test-helpers';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: dependentKeyCompat',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: dependentKeyCompat',
     class extends AbstractTestCase {
       '@test it works with computed properties'(assert) {
         class Person {

@@ -10,9 +10,9 @@ import {
   runLoopSettled,
 } from 'internal-test-helpers';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: <LinkTo /> component with query-params (rendering)',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: <LinkTo /> component with query-params (rendering)',
     class extends ApplicationTestCase {
       constructor() {
         super(...arguments);
@@ -119,7 +119,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: <LinkTo /> component with query params (routing)',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: <LinkTo /> component with query params (routing)',
     class extends ApplicationTestCase {
       constructor(...args) {
         super(...args);

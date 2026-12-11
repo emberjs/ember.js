@@ -13,7 +13,7 @@ import { run } from '@ember/runloop';
 import { moduleFor, AbstractTestCase, runLoopSettled } from 'internal-test-helpers';
 import { destroy } from '@glimmer/destroyable';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let obj, objA, objB, count, func;
 
   class ComputedTestCase extends AbstractTestCase {
@@ -26,7 +26,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: computed',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: computed',
     class extends ComputedTestCase {
       ['@test isComputed is true for computed property on a factory'](assert) {
         let Obj = class extends EmberObject {
@@ -202,7 +202,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: computed should inherit through prototype',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: computed should inherit through prototype',
     class extends ComputedTestCase {
       beforeEach() {
         objA = { __foo: 'FOO' };
@@ -244,7 +244,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: redefining computed property to normal',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: redefining computed property to normal',
     class extends ComputedTestCase {
       beforeEach() {
         objA = { __foo: 'FOO' };
@@ -286,7 +286,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: redefining computed property to another property',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: redefining computed property to another property',
     class extends ComputedTestCase {
       beforeEach() {
         objA = { __foo: 'FOO' };
@@ -341,7 +341,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: computed - metadata',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: computed - metadata',
     class extends AbstractTestCase {
       ['@test can set metadata on a computed property'](assert) {
         let computedProperty = computed(function () {});
@@ -366,7 +366,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   //
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: computed - cacheable',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: computed - cacheable',
     class extends ComputedTestCase {
       beforeEach() {
         obj = {};
@@ -469,7 +469,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   //
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: computed - dependentkey',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: computed - dependentkey',
     class extends ComputedTestCase {
       beforeEach() {
         obj = { bar: 'baz' };
@@ -611,7 +611,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   //
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: computed - dependentkey with chained properties',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: computed - dependentkey with chained properties',
     class extends ComputedTestCase {
       beforeEach() {
         obj = {
@@ -691,7 +691,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   //
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: computed - improved cp syntax',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: computed - improved cp syntax',
     class extends AbstractTestCase {
       ['@test setter and getters are passed using an object'](assert) {
         let testObj = class extends EmberObject {
@@ -756,7 +756,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   //
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: computed edge cases',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: computed edge cases',
     class extends ComputedTestCase {
       ['@test adding a computed property should show up in key iteration'](assert) {
         obj = {};
@@ -806,7 +806,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: computed - setter',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: computed - setter',
     class extends ComputedTestCase {
       async ['@test setting a watched computed property'](assert) {
         obj = {
@@ -909,7 +909,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: computed - default setter',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: computed - default setter',
     class extends ComputedTestCase {
       async ["@test raises assertion when setting a value on a computed property that doesn't handle sets"](
         assert
@@ -939,7 +939,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: computed - readOnly',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: computed - readOnly',
     class extends ComputedTestCase {
       ['@test is chainable'](assert) {
         let cp = computed(function () {});
@@ -1009,7 +1009,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: computed - lazy dependencies',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: computed - lazy dependencies',
     class extends ComputedTestCase {
       '@test computed properties with lazy dependencies work as expected'(assert) {
         let calledCount = 0;
@@ -1123,7 +1123,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: computed - observer interop',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: computed - observer interop',
     class extends ComputedTestCase {
       async '@test observers that do not consume computed properties still work'(assert) {
         assert.expect(2);

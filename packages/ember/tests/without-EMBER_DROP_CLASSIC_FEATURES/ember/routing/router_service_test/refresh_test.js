@@ -1,9 +1,9 @@
 import Route from '@ember/routing/route';
 import { RouterTestCase, moduleFor } from 'internal-test-helpers';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Router Service - refresh',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Router Service - refresh',
     class extends RouterTestCase {
       async ['@test RouterService#refresh can be used to re-run the model hooks of active routes'](
         assert

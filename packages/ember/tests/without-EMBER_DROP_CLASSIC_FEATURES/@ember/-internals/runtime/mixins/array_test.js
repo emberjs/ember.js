@@ -17,7 +17,7 @@ import {
 } from 'internal-test-helpers';
 import { DEPRECATIONS } from '../../../../../../../@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let MIXIN = DEPRECATIONS.DEPRECATE_EMBER_ARRAY_MIXIN;
   let EMBER_A = DEPRECATIONS.DEPRECATE_EMBER_ARRAY_A;
 
@@ -63,7 +63,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   };
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Ember.Array',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Ember.Array',
     class extends AbstractTestCase {
       [`${testUnless(MIXIN.isRemoved)} @test the return value of slice has Ember.Array applied`](
         assert
@@ -116,7 +116,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   //
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: mixins/array/arrayContent[Will|Did]Change',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: mixins/array/arrayContent[Will|Did]Change',
     class extends AbstractTestCase {
       async [`${testUnless(MIXIN.isRemoved)} @test should notify observers of []`](assert) {
         expectMixinDeprecation();
@@ -150,7 +150,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   //
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: notify observers of length',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: notify observers of length',
     class extends AbstractTestCase {
       beforeEach(assert) {
         expectMixinDeprecation();
@@ -221,7 +221,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   //
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: notify array observers (internal)',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: notify array observers (internal)',
     class extends AbstractTestCase {
       beforeEach(assert) {
         expectMixinDeprecation();
@@ -305,7 +305,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   let ary;
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: EmberArray.@each support',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: EmberArray.@each support',
     class extends AbstractTestCase {
       beforeEach() {
         expectMixinDeprecation();
@@ -382,7 +382,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: @each support',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: @each support',
     class extends AbstractTestCase {
       ['@test `objectAt` returns correct object'](assert) {
         let arr = ['first', 'second', 'third', 'fourth'];

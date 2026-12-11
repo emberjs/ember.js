@@ -24,7 +24,7 @@ import {
   htmlSafe,
 } from '../../../../../../../@ember/-internals/glimmer/tests/utils/helpers';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let EMPTY = Object.freeze({});
 
   let LITERALS = [
@@ -167,7 +167,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
 
   applyMixins(StaticContentTest, new StaticContentTestGenerator(LITERALS));
 
-  moduleFor('without EMBER_DROP_CLASSIC_FEATURES: Static content tests', StaticContentTest);
+  moduleFor('without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Static content tests', StaticContentTest);
 
   class DynamicContentTest extends RenderingTestCase {
     /* abstract */
@@ -825,7 +825,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   applyMixins(DynamicContentTest, SharedContentTestCases, GlimmerContentTestCases);
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Dynamic content tests (content position)',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Dynamic content tests (content position)',
     class extends DynamicContentTest {
       renderPath(path, context = {}) {
         this.render(`{{${path}}}`, context);
@@ -856,7 +856,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Dynamic content tests (content concat)',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Dynamic content tests (content concat)',
     class extends DynamicContentTest {
       renderPath(path, context = {}) {
         this.render(`{{concat "" ${path} ""}}`, context);
@@ -870,7 +870,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Dynamic content tests (inside an element)',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Dynamic content tests (inside an element)',
     class extends DynamicContentTest {
       renderPath(path, context = {}) {
         this.render(`<p>{{${path}}}</p>`, context);
@@ -891,7 +891,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Dynamic content tests (attribute position)',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Dynamic content tests (attribute position)',
     class extends DynamicContentTest {
       renderPath(path, context = {}) {
         this.render(`<div data-foo="{{${path}}}"></div>`, context);
@@ -935,7 +935,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Dynamic content tests (trusted)',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Dynamic content tests (trusted)',
     class extends TrustedContentTest {
       renderPath(path, context = {}) {
         this.render(`{{{${path}}}}`, context);
@@ -1016,7 +1016,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Dynamic content tests (integration)',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Dynamic content tests (integration)',
     class extends RenderingTestCase {
       ['@test it can render a dynamic template']() {
         let template = `
@@ -1692,7 +1692,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Inline style tests',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Inline style tests',
     class extends StyleTest {
       ['@test can set dynamic style']() {
         this.render('<div style={{this.model.style}}></div>', {
@@ -1744,7 +1744,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
 
   if (DEBUG) {
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: Inline style tests - warnings',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Inline style tests - warnings',
       class extends StyleTest {
         ['@test specifying <div style={{this.userValue}}></div> generates a warning']() {
           let userValue = 'width: 42px';
@@ -1849,7 +1849,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Inline style tests - warnings (static styles, namespaced elements and element modifiers)',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Inline style tests - warnings (static styles, namespaced elements and element modifiers)',
     class extends RenderingTestCase {
       ['@test a static style and an element modifier do not warn']() {
         this.registerModifier(

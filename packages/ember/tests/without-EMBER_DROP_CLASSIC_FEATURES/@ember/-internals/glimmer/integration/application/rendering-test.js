@@ -11,9 +11,9 @@ import { template } from '@ember/template-compiler';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Application test: rendering',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Application test: rendering',
     class extends ApplicationTestCase {
       ['@test it can render the application template without a wrapper']() {
         this.add('template:application', precompileTemplate('Hello world!'));

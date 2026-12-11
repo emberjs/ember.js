@@ -8,9 +8,9 @@ import Component from '@glimmer/component';
 import { backtrackingMessageFor } from '../../../../../../../../@ember/-internals/glimmer/tests/utils/debug-stack';
 import { PositionalComponent } from '../../../../../../../../@ember/-internals/glimmer/tests/utils/positional-component';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Components test: dynamic components',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Components test: dynamic components',
     class extends RenderingTestCase {
       ['@test it can render a basic component with a static component name argument']() {
         this.owner.register(

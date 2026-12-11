@@ -229,7 +229,7 @@ function makeReleaseMethods(): Array<() => void> {
 }
 
 /**
-  The base class of `DataAdapter` when the `EMBER_DROP_CLASSIC_FEATURES` build
+  The base class of `DataAdapter` when the `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES` build
   flag is set. It extends no other class.
 
   The owner passes itself to the constructor. The container destroys the
@@ -260,7 +260,7 @@ class ClassicDataAdapterBase extends EmberObject {
 }
 
 const DataAdapterBase = (
-  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? PlainDataAdapterBase : ClassicDataAdapterBase
+  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES ? PlainDataAdapterBase : ClassicDataAdapterBase
 ) as typeof ClassicDataAdapterBase;
 
 function releaseAll(adapter: DataAdapter<unknown>) {
@@ -329,7 +329,7 @@ export default class DataAdapter<T> extends DataAdapterBase {
       'container-debug-adapter:main'
     ) as ContainerDebugAdapter;
 
-    if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+    if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
       registerDestructor(this, releaseAll);
     }
   }
@@ -627,7 +627,7 @@ export default class DataAdapter<T> extends DataAdapterBase {
 
     return {
       name,
-      count: import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? records.length : get(records, 'length'),
+      count: import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES ? records.length : get(records, 'length'),
       columns: this.columnsForType(klass),
       object: klass,
     };

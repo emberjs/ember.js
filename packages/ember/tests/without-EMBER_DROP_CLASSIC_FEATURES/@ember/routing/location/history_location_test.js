@@ -3,7 +3,7 @@ import { set } from '@ember/object';
 import HistoryLocation from '@ember/routing/history-location';
 import { moduleFor, AbstractTestCase } from 'internal-test-helpers';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let FakeHistory, HistoryTestLocation, location;
 
   function createLocation(options) {
@@ -35,7 +35,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: HistoryLocation',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: HistoryLocation',
     class extends AbstractTestCase {
       constructor() {
         super();

@@ -4,7 +4,7 @@ import NoneLocation from '@ember/routing/none-location';
 import Router from '@ember/routing/router';
 import { runDestroy, buildOwner, moduleFor, AbstractTestCase } from 'internal-test-helpers';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let owner;
 
   function createRouter({ settings = {}, options = {} } = {}) {
@@ -22,7 +22,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Ember Router',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Ember Router',
     class extends AbstractTestCase {
       constructor() {
         super();

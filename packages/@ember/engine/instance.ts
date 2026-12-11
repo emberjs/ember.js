@@ -70,7 +70,7 @@ interface PlainEngineInstanceProps extends EngineInstanceOptions {
 }
 
 /**
-  The base class of `EngineInstance` when the `EMBER_DROP_CLASSIC_FEATURES`
+  The base class of `EngineInstance` when the `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES`
   build flag is set. It extends no other class, and it has the methods of
   the registry and container proxies itself.
 
@@ -182,7 +182,7 @@ function classicEngineInstanceBase() {
 }
 
 const EngineInstanceBase = (
-  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES
+  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES
     ? PlainEngineInstanceBase
     : classicEngineInstanceBase()
 ) as ReturnType<typeof classicEngineInstanceBase>;

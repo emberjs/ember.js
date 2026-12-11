@@ -8,7 +8,7 @@ export default defineConfig({
     app without the classic features.
   */
   define: {
-    'import.meta.env.EMBER_DROP_CLASSIC_FEATURES': 'true',
+    'import.meta.env.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES': 'true',
   },
   plugins: [
     ember(),

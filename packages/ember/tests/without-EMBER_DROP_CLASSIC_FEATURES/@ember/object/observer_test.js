@@ -3,9 +3,9 @@ import { alias } from '@ember/-internals/metal';
 import EmberObject, { get, set, observer } from '@ember/object';
 import { moduleFor, AbstractTestCase, runLoopSettled } from 'internal-test-helpers';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: EmberObject observer',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: EmberObject observer',
     class extends AbstractTestCase {
       async ['@test observer on class'](assert) {
         let MyClass = EmberObject.extend({

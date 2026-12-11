@@ -22,12 +22,12 @@ import { A as emberA } from '@ember/array';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 import { moduleFor, AbstractTestCase, expectDeprecation, testUnless } from 'internal-test-helpers';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let { isEnabled, isRemoved } = DEPRECATIONS.DEPRECATE_EMBER_UTILS;
   let EMBER_A = DEPRECATIONS.DEPRECATE_EMBER_ARRAY_A;
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: CP macros',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: CP macros',
     class extends AbstractTestCase {
       [`${testUnless(isRemoved || EMBER_A.isRemoved)} @test empty part 1/2`](assert) {
         expectDeprecation(/`A` from `@ember\/array` is deprecated/, EMBER_A.isEnabled);

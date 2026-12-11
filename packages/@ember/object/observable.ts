@@ -423,7 +423,7 @@ const Observable = DeprecatedMixin.create(InternalObservable, {
 });
 
 const ExportedObservable = (
-  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? undefined : Observable
+  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES ? undefined : Observable
 ) as typeof Observable;
 type ExportedObservable = Observable;
 

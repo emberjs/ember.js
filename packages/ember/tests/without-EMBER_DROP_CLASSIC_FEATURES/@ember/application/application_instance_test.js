@@ -12,14 +12,14 @@ import {
 } from 'internal-test-helpers';
 import { getDebugFunction, setDebugFunction } from '@ember/debug';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let originalDebug = getDebugFunction('debug');
   let noop = function () {};
 
   let application, appInstance;
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: ApplicationInstance',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: ApplicationInstance',
     class extends TestCase {
       constructor() {
         setDebugFunction('debug', noop);

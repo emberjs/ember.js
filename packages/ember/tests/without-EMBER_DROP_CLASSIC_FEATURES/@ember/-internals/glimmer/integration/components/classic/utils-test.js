@@ -19,10 +19,10 @@ import { setComponentTemplate } from '@glimmer/manager';
 import { Component } from '../../../../../../../../../@ember/-internals/glimmer/tests/utils/helpers';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   if (!DEPRECATIONS.DEPRECATE_EMBER_COMPONENT.isRemoved) {
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: View tree tests',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: View tree tests',
       class extends ApplicationTestCase {
         constructor() {
           super(...arguments);
@@ -288,7 +288,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     );
 
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: Bounds tests',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Bounds tests',
       class extends RenderingTestCase {
         ['@test getViewBounds on a regular component'](assert) {
           expectClassicComponentDeprecation();

@@ -4,7 +4,7 @@ import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
 import Component from '@glimmer/component';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   class InputRenderingTest extends RenderingTestCase {
     $input() {
       return this.$('input');
@@ -80,7 +80,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Components test: <Input />',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Components test: <Input />',
     class extends InputRenderingTest {
       ['@test a single text field is inserted into the DOM']() {
         this.render(`<Input @type="text" @value={{this.value}} />`, { value: 'hello' });
@@ -344,7 +344,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Components test: <Input /> with dynamic type',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Components test: <Input /> with dynamic type',
     class extends InputRenderingTest {
       ['@test a bound property can be used to determine type']() {
         this.render(`<Input @type={{this.type}} />`, { type: 'password' });
@@ -412,7 +412,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    `without EMBER_DROP_CLASSIC_FEATURES: Components test: <Input @type='checkbox' />`,
+    `without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Components test: <Input @type='checkbox' />`,
     class extends InputRenderingTest {
       ['@test dynamic attributes (HTML attribute)']() {
         this.render(
@@ -550,7 +550,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    `without EMBER_DROP_CLASSIC_FEATURES: Components test: <Input @type='text' />`,
+    `without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Components test: <Input @type='text' />`,
     class extends InputRenderingTest {
       ['@test null values (HTML attribute)']() {
         let attributes = [
@@ -682,7 +682,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     '@value="%x" @type="range" min="-5" max="50"',
   ].forEach((attrs) => {
     moduleFor(
-      `without EMBER_DROP_CLASSIC_FEATURES: [GH#15675] Components test: <Input ${attrs} />`,
+      `without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: [GH#15675] Components test: <Input ${attrs} />`,
       InputAttributesTest(attrs)
     );
   });

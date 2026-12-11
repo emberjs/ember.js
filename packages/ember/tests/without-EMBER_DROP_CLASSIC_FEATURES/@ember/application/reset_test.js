@@ -4,9 +4,9 @@ import Router from '@ember/routing/router';
 import { EventDispatcher } from '@ember/-internals/views';
 import { moduleFor, AutobootApplicationTestCase } from 'internal-test-helpers';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Application - resetting',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Application - resetting',
     class extends AutobootApplicationTestCase {
       ['@test Brings its own run-loop if not provided'](assert) {
         assert.expect(0);

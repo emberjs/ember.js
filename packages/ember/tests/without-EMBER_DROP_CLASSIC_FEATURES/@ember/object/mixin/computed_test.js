@@ -3,13 +3,13 @@ import Mixin from '@ember/object/mixin';
 import { moduleFor, AbstractTestCase, expectDeprecation, testUnless } from 'internal-test-helpers';
 import { DEPRECATIONS } from '../../../../../../@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   function K() {
     return this;
   }
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Mixin Computed Properties',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Mixin Computed Properties',
     class extends AbstractTestCase {
       [`${testUnless(DEPRECATIONS.DEPRECATE_MIXINS.isRemoved)} @test overriding computed properties`](
         assert

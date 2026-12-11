@@ -12,7 +12,7 @@ import { _getCurrentRunLoop } from '@ember/runloop';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   if (!DEPRECATIONS.DEPRECATE_EMBER_COMPONENT.isRemoved) {
     function fireNativeWithDataTransfer(node, type, dataTransfer) {
       let event = new Event(type, { bubbles: true, cancelable: true });
@@ -59,7 +59,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     };
 
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: EventDispatcher (classic component)',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: EventDispatcher (classic component)',
       class extends RenderingTestCase {
         ['@test event handler methods are called when event is triggered'](assert) {
           expectClassicComponentDeprecation();
@@ -354,7 +354,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     );
 
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: EventDispatcher#setup (classic component)',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: EventDispatcher#setup (classic component)',
       class extends RenderingTestCase {
         constructor() {
           super(...arguments);
@@ -424,7 +424,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     );
 
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: EventDispatcher - Event Properties (classic component)',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: EventDispatcher - Event Properties (classic component)',
       class extends RenderingTestCase {
         ['@test dataTransfer property is added to drop event'](assert) {
           expectClassicComponentDeprecation();

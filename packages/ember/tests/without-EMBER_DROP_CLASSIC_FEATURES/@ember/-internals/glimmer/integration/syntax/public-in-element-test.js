@@ -4,9 +4,9 @@ import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
 import Component from '@glimmer/component';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: {{in-element}}',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: {{in-element}}',
     class extends RenderingTestCase {
       ['@test allows rendering into an external element']() {
         let someElement = document.createElement('div');

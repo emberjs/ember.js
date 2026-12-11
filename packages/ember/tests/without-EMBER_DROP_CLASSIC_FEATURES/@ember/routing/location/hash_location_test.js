@@ -3,7 +3,7 @@ import { get } from '@ember/object';
 import HashLocation from '@ember/routing/hash-location';
 import { moduleFor, AbstractTestCase } from 'internal-test-helpers';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let location;
 
   function createLocation(options, assert) {
@@ -51,7 +51,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: HashLocation',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: HashLocation',
     class extends AbstractTestCase {
       teardown() {
         run(function () {

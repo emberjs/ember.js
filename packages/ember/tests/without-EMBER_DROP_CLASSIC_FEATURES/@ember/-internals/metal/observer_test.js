@@ -16,7 +16,7 @@ import { moduleFor, AbstractTestCase, runLoopSettled } from 'internal-test-helpe
 import { destroy } from '@glimmer/destroyable';
 import { meta as metaFor } from '@ember/-internals/meta';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   function K() {}
 
   let obj;
@@ -26,7 +26,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   //
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: addObserver',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: addObserver',
     class extends AbstractTestCase {
       afterEach() {
         if (obj !== undefined) {
@@ -403,7 +403,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   //
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: removeObserver',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: removeObserver',
     class extends AbstractTestCase {
       afterEach() {
         if (obj !== undefined) {
@@ -512,7 +512,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   let count;
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: addObserver - dependentkey with chained properties',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: addObserver - dependentkey with chained properties',
     class extends AbstractTestCase {
       afterEach() {
         if (obj !== undefined) {
@@ -683,7 +683,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   //
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: props/observer_test - setting identical values',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: props/observer_test - setting identical values',
     class extends AbstractTestCase {
       afterEach() {
         if (obj !== undefined) {
@@ -767,7 +767,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Keys behavior with observers',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Keys behavior with observers',
     class extends AbstractTestCase {
       afterEach() {
         if (obj !== undefined) {
@@ -918,7 +918,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: changeProperties - sync observers',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: changeProperties - sync observers',
     class extends AbstractTestCase {
       afterEach() {
         if (obj !== undefined) {

@@ -2,9 +2,9 @@ import Mixin, { mixin } from '@ember/object/mixin';
 import { moduleFor, AbstractTestCase, expectDeprecation, testUnless } from 'internal-test-helpers';
 import { DEPRECATIONS } from '../../../../../../@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Mixin Methods',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Mixin Methods',
     class extends AbstractTestCase {
       [`${testUnless(DEPRECATIONS.DEPRECATE_MIXINS.isRemoved)} @test defining simple methods`](
         assert
@@ -212,7 +212,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   // CONFLICTS
   //
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Method Conflicts',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Method Conflicts',
     class extends AbstractTestCase {
       [`${testUnless(DEPRECATIONS.DEPRECATE_MIXINS.isRemoved)} @test overriding toString`](assert) {
         expectDeprecation(/Using mixins is deprecated/, DEPRECATIONS.DEPRECATE_MIXINS.isEnabled);
@@ -242,7 +242,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   // BUGS
   //
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: system/mixin/method_test BUGS',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: system/mixin/method_test BUGS',
     class extends AbstractTestCase {
       [`${testUnless(DEPRECATIONS.DEPRECATE_MIXINS.isRemoved)} @test applying several mixins at once with sup already defined causes infinite loop`](
         assert

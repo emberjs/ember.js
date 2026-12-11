@@ -5,9 +5,9 @@ import { setComponentTemplate } from '@glimmer/manager';
 import Component from '@glimmer/component';
 import { IfUnlessWithSyntaxTest } from '../../../../../../../../@ember/-internals/glimmer/tests/utils/shared-conditional-tests';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#if}} with inverse',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#if}} with inverse',
     class extends IfUnlessWithSyntaxTest {
       templateFor({ cond, truthy, falsy }) {
         return `{{#if ${cond}}}${truthy}{{else}}${falsy}{{/if}}`;
@@ -16,7 +16,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#unless}} with inverse',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#unless}} with inverse',
     class extends IfUnlessWithSyntaxTest {
       templateFor({ cond, truthy, falsy }) {
         return `{{#unless ${cond}}}${falsy}{{else}}${truthy}{{/unless}}`;
@@ -25,7 +25,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#if}} and {{#unless}} without inverse',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#if}} and {{#unless}} without inverse',
     class extends IfUnlessWithSyntaxTest {
       templateFor({ cond, truthy, falsy }) {
         return `{{#if ${cond}}}${truthy}{{/if}}{{#unless ${cond}}}${falsy}{{/unless}}`;
@@ -34,7 +34,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#if}}',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#if}}',
     class extends RenderingTestCase {
       ['@test using `if` with an `{{each}}` destroys components when transitioning to and from inverse (GH #12267)'](
         assert

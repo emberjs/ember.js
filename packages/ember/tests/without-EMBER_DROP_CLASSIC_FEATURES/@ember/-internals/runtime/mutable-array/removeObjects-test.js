@@ -8,7 +8,7 @@ import {
 } from '../../../../../../../@ember/-internals/runtime/tests/helpers/array';
 import { destroy } from '@glimmer/destroyable';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   class RemoveObjectsTests extends AbstractTestCase {
     '@test should return receiver'() {
       let before = emberA(newFixture(3));
@@ -257,7 +257,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   runArrayTests(
-    'without EMBER_DROP_CLASSIC_FEATURES: removeObjects',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: removeObjects',
     RemoveObjectsTests,
     'MutableArray',
     'NativeArray',

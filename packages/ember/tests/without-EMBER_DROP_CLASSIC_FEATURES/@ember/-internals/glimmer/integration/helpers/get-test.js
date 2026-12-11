@@ -5,9 +5,9 @@ import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
 import Component from '@glimmer/component';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Helpers test: {{get}}',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Helpers test: {{get}}',
     class extends RenderingTestCase {
       ['@test should be able to get an object value with a static key']() {
         this.render(`[{{get this.colors 'apple'}}] [{{if true (get this.colors 'apple')}}]`, {

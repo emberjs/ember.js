@@ -4,11 +4,11 @@ import ObjectProxy from '@ember/object/proxy';
 import { moduleFor, AbstractTestCase, expectDeprecation, testUnless } from 'internal-test-helpers';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let UTILS = DEPRECATIONS.DEPRECATE_EMBER_UTILS;
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Ember.isEmpty',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Ember.isEmpty',
     class extends AbstractTestCase {
       [`${testUnless(DEPRECATIONS.DEPRECATE_ARRAY_PROXY.isRemoved || UTILS.isRemoved)} @test Ember.isEmpty ArrayProxy`](
         assert

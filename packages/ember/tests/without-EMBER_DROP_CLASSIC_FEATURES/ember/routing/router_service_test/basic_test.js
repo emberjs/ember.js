@@ -4,9 +4,9 @@ import { set } from '@ember/object';
 import { RouterTestCase, moduleFor } from 'internal-test-helpers';
 import { service } from '@ember/service';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Router Service - main',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Router Service - main',
     class extends RouterTestCase {
       ['@test RouterService#currentRouteName is correctly set for top level route'](assert) {
         assert.expect(6);

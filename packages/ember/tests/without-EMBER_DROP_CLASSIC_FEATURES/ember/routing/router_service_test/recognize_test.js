@@ -2,9 +2,9 @@ import { RouterTestCase, moduleFor } from 'internal-test-helpers';
 import { precompileTemplate } from '@ember/template-compilation';
 import Route from '@ember/routing/route';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Router Service - recognize',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Router Service - recognize',
     class extends RouterTestCase {
       '@test returns a RouteInfo for recognized URL'(assert) {
         return this.visit('/').then(() => {
@@ -81,7 +81,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Router Service - recognizeAndLoad',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Router Service - recognizeAndLoad',
     class extends RouterTestCase {
       '@test returns a RouteInfoWithAttributes for recognized URL'(assert) {
         this.add(

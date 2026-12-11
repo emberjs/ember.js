@@ -12,9 +12,9 @@ import { DEPRECATIONS } from '@ember/-internals/deprecations';
 import { computed } from '@ember/object';
 import { precompileTemplate } from '@ember/template-compilation';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Service Injection',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Service Injection',
     class extends ApplicationTestCase {
       async ['@test Service can be injected and is resolved'](assert) {
         this.add(
@@ -35,7 +35,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
       }
 
       async [`${testUnless(
-        DEPRECATIONS.DEPRECATE_PROXY_MIXIN.isRemoved || import.meta.env?.EMBER_DROP_CLASSIC_FEATURES
+        DEPRECATIONS.DEPRECATE_PROXY_MIXIN.isRemoved || import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES
       )} @test Service can be an object proxy and access owner in init GH#16484`](assert) {
         expectDeprecation(
           /The `ProxyMixin` mixin is deprecated/,
@@ -71,7 +71,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Service Injection with ES5 Getters',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Service Injection with ES5 Getters',
     class extends ApplicationTestCase {
       async ['@test Service can be injected and is resolved without calling `get`'](assert) {
         this.add(

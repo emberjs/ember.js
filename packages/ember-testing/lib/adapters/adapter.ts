@@ -59,7 +59,7 @@ const ClassicAdapter = EmberObject.extend({
 });
 
 /**
-  The `TestAdapter` base class when the `EMBER_DROP_CLASSIC_FEATURES` build
+  The `TestAdapter` base class when the `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES` build
   flag is set. It extends no other class, so create adapters with `new`.
 */
 class PlainAdapter {
@@ -73,7 +73,7 @@ class PlainAdapter {
 }
 
 const Adapter = (
-  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? PlainAdapter : ClassicAdapter
+  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES ? PlainAdapter : ClassicAdapter
 ) as typeof ClassicAdapter;
 
 export default Adapter;

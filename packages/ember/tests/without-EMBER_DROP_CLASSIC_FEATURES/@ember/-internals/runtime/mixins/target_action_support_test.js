@@ -4,7 +4,7 @@ import TargetActionSupport from '../../../../../../../@ember/-internals/runtime/
 import { expectDeprecation, moduleFor, AbstractTestCase, testUnless } from 'internal-test-helpers';
 import { DEPRECATIONS } from '../../../../../../../@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   // A production build runs one assertion for all deprecation expectations.
   // One pattern keeps the assertion count equal in both builds.
   let DEPRECATION = /The `TargetActionSupport` mixin is deprecated|Calling `triggerAction` on/;
@@ -13,7 +13,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   let lookup;
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: TargetActionSupport',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: TargetActionSupport',
     class extends AbstractTestCase {
       beforeEach() {
         context.lookup = lookup = {};

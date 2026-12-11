@@ -6,7 +6,7 @@ import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
 import templateOnly from '@ember/component/template-only';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   function expect(value) {
     if (!value) {
       throw new Error(`value missing`);
@@ -19,7 +19,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   // to avoid regressions
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Appliation test: template hot reloading',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Appliation test: template hot reloading',
     class extends ApplicationTestCase {
       constructor() {
         super(...arguments);

@@ -5,9 +5,9 @@ import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
 import Component from '@glimmer/component';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: ember-glimmer runtime resolver cache',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: ember-glimmer runtime resolver cache',
     class extends RenderingTestCase {
       '@test a helper definition is only generated once'() {
         this.registerHelper('foo-bar', () => 'foo-bar helper!');
