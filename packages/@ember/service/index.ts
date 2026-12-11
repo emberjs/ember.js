@@ -158,9 +158,16 @@ export function service(
 
     if (isKeyOrThunk(args[0])) {
       let keyOrThunk = args[0];
+      /**
+        Resolved on first access, not here, because the thunk exists
+        for classes in an import cycle that are not defined yet.
+      */
+      let key: Key | undefined;
 
       return injectWith(function (this: object) {
-        return lookup(this, resolveKey(keyOrThunk));
+        key ??= resolveKey(keyOrThunk);
+
+        return lookup(this, key);
       });
     }
   }

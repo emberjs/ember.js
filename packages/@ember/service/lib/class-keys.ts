@@ -32,31 +32,28 @@ export type KeyOrThunk<K extends Key> = K | (() => KeyOrThunk<K>);
 
 export type Context = Owner | object;
 
-const CONSTRUCTORS = new WeakMap<Function, boolean>();
-
 /**
-  A bound class has no `prototype` but is still a class, and an arrow
-  function has neither. The proxy `construct` trap exists only when the
-  target can be called with `new`, so the test never runs the function.
+  A function can be called with `new` only if it has the internal
+  `[[Construct]]` method. Classes, `function` declarations and bound
+  classes have it. Arrow functions, async functions and methods do not.
+
+  JavaScript has no direct check for `[[Construct]]`, and a bound class
+  has no own `prototype`. A `Proxy` of a function has `[[Construct]]`
+  only when its target has it. So `new` on the proxy calls the
+  `construct` trap for a constructor, and throws a `TypeError` for
+  anything else. The target itself never runs.
 */
 function isConstructor(value: unknown): value is Function {
   if (typeof value !== 'function') return false;
   if (Object.prototype.hasOwnProperty.call(value, 'prototype')) return true;
 
-  let known = CONSTRUCTORS.get(value);
+  try {
+    new (new Proxy(value, { construct: () => ({}) }) as new () => object)();
 
-  if (known === undefined) {
-    try {
-      new (new Proxy(value, { construct: () => ({}) }) as new () => object)();
-      known = true;
-    } catch {
-      known = false;
-    }
-
-    CONSTRUCTORS.set(value, known);
+    return true;
+  } catch {
+    return false;
   }
-
-  return known;
 }
 
 /**
