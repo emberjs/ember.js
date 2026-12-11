@@ -29,6 +29,9 @@
  In [#21726](https://github.com/emberjs/ember.js/pull/21726) we have introduced an _unstable_ build flag, `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES` as progress towards [RFC #1234](https://rfcs.emberjs.com/id/1234-deprecate-ember-object) and [RFC #1247](https://rfcs.emberjs.com/id/1247-build-time-feature-flags). 
  We would appreciate feedback from those willing to experiment with enabling the `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES` flag.
  The work is incomplete and the results of toggling this flag will change as more work is completed and bugs are found.
+ 
+ To try out the flag, follow [these instructions](https://gist.github.com/NullVoxPopuli/fa86c3b55e58d0050235784731b8cb7c).
+
  Toggling the flag has these effects:
   - [#21737](https://github.com/emberjs/ember.js/pull/21737) Make Service a plain class with UNSTABLE_EMBER_DROP_CLASSIC_FEATURES
   - [#21738](https://github.com/emberjs/ember.js/pull/21738) Make Helper a plain class with UNSTABLE_EMBER_DROP_CLASSIC_FEATURES
