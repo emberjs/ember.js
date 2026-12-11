@@ -109,7 +109,7 @@ if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'EMBER_DROP_CLASSIC_FEATURES build flag: Engine',
+    'UNSTABLE_EMBER_DROP_CLASSIC_FEATURES build flag: Engine',
     class extends TestCase {
       ['@test Engine has a plain base and no classic API'](assert) {
         let base = Object.getPrototypeOf(Engine);

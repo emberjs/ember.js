@@ -55,7 +55,7 @@ class Namespace extends EmberObject {
       Classic namespaces can supply `name` through `unknownProperty`, which
       only `get` calls. The build flag removes `get`, so it reads directly.
     */
-    let existing_name = import.meta.env?.EMBER_DROP_CLASSIC_FEATURES
+    let existing_name = import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES
       ? (this as { name?: unknown }).name || (this as { modulePrefix?: unknown }).modulePrefix
       : get(this, 'name') || get(this, 'modulePrefix');
     if (existing_name) {

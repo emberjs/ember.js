@@ -381,7 +381,7 @@ class Application extends Engine {
     this._booted = false;
     this._applicationInstances = new Set();
 
-    if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+    if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
       registerDestructor(this, destroyInstances);
     }
 
@@ -392,7 +392,7 @@ class Application extends Engine {
       // This is to ensure that someone reopening `App.Router` does not
       // tamper with the default `Router`.
       this.Router = (
-        import.meta.env?.EMBER_DROP_CLASSIC_FEATURES
+        import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES
           ? class extends (this.Router || Router) {}
           : (this.Router || Router).extend()
       ) as typeof Router;

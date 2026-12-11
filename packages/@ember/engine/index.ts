@@ -50,7 +50,7 @@ export interface Initializer<T> {
 */
 
 /**
-  The base of `Engine` when the `EMBER_DROP_CLASSIC_FEATURES` build flag is
+  The base of `Engine` when the `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES` build flag is
   set. It extends no other class.
 
   `create(props)` assigns the props and then calls `init`, because the
@@ -182,7 +182,7 @@ function classicEngineBase() {
 }
 
 const EngineBase = (
-  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? PlainEngineBase : classicEngineBase()
+  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES ? PlainEngineBase : classicEngineBase()
 ) as ReturnType<typeof classicEngineBase>;
 
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
@@ -444,7 +444,7 @@ class Engine extends EngineBase {
       resolver: resolverFor(namespace),
     });
 
-    if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+    if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
       registry.set = set;
     }
 
@@ -626,10 +626,12 @@ export function buildInitializerMethod<
     // pollute the parent class as well as other subclasses.
     // SAFETY: The superclass may be an Engine, we don't call unless we confirmed it was ok.
     let superclass = (
-      import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? Object.getPrototypeOf(this) : this.superclass
+      import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES
+        ? Object.getPrototypeOf(this)
+        : this.superclass
     ) as typeof Engine;
     if (superclass[bucketName] !== undefined && superclass[bucketName] === this[bucketName]) {
-      if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+      if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         this[bucketName] = Object.create(this[bucketName]);
       } else {
         let attrs = {

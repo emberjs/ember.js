@@ -69,7 +69,7 @@ if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'EMBER_DROP_CLASSIC_FEATURES build flag: Application',
+    'UNSTABLE_EMBER_DROP_CLASSIC_FEATURES build flag: Application',
     class extends TestCase {
       ['@test Application extends only Engine'](assert) {
         assert.strictEqual(Object.getPrototypeOf(Application), Engine);
