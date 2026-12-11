@@ -1,6 +1,6 @@
 import type * as ASTv1 from '../v1/api';
 
-import { escapeAttrValue, escapeText, sortByLoc } from './util';
+import { escapeAttrValue, escapeMustaches, escapeText, sortByLoc } from './util';
 
 export const voidMap = new Set([
   'area',
@@ -57,6 +57,21 @@ export interface PrinterOptions {
  */
 export function isVoidTag(tag: string): boolean {
   return voidMap.has(tag.toLowerCase()) && tag[0]?.toLowerCase() === tag[0];
+}
+
+/**
+ * Whether `node` is printed starting with `{{`, which a backslash at the end of
+ * the text before it would escape.
+ */
+function startsWithMustache(node: ASTv1.Node | undefined): boolean {
+  switch (node?.type) {
+    case 'MustacheStatement':
+    case 'BlockStatement':
+    case 'MustacheCommentStatement':
+      return true;
+    default:
+      return false;
+  }
 }
 
 export default class Printer {
@@ -230,7 +245,13 @@ export default class Printer {
   }
 
   TopLevelStatements(statements: ASTv1.TopLevelStatement[]): void {
-    statements.forEach((statement) => this.TopLevelStatement(statement));
+    statements.forEach((statement, index) => {
+      if (statement.type === 'TextNode') {
+        this.TextNode(statement, undefined, startsWithMustache(statements[index + 1]));
+      } else {
+        this.TopLevelStatement(statement);
+      }
+    });
   }
 
   ElementNode(el: ASTv1.ElementNode): void {
@@ -309,21 +330,23 @@ export default class Printer {
     }
   }
 
-  TextNode(text: ASTv1.TextNode, isInAttr?: "'" | '"'): void {
+  TextNode(text: ASTv1.TextNode, isInAttr?: "'" | '"', mustacheFollows = false): void {
     if (this.handledByOverride(text)) {
       return;
     }
 
+    const chars = escapeMustaches(text.chars, mustacheFollows);
+
     if (this.options.entityEncoding === 'raw') {
-      if (isInAttr && text.chars.includes(isInAttr)) {
-        this.buffer += escapeAttrValue(text.chars);
+      if (isInAttr && chars.includes(isInAttr)) {
+        this.buffer += escapeAttrValue(chars);
       } else {
-        this.buffer += text.chars;
+        this.buffer += chars;
       }
     } else if (isInAttr) {
-      this.buffer += escapeAttrValue(text.chars);
+      this.buffer += escapeAttrValue(chars);
     } else {
-      this.buffer += escapeText(text.chars);
+      this.buffer += escapeText(chars);
     }
   }
 
@@ -403,9 +426,9 @@ export default class Printer {
     }
 
     this.buffer += '"';
-    concat.parts.forEach((part) => {
+    concat.parts.forEach((part, index) => {
       if (part.type === 'TextNode') {
-        this.TextNode(part, '"');
+        this.TextNode(part, '"', startsWithMustache(concat.parts[index + 1]));
       } else {
         this.Node(part);
       }

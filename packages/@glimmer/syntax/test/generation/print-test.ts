@@ -89,6 +89,15 @@ let templates = [
   '{{foo-bar placeholder="a\\\\"b"}}',
   '{{foo-bar placeholder="line one\nline two"}}',
 
+  // escaped mustaches
+  '\\{{escaped}}',
+  '<div>\\{{escaped}}</div>',
+  '<div title="\\{{escaped}}"></div>',
+  '\\{{escaped}} text \\{{more}} done {{live}}',
+  '\\\\{{live}}',
+  '\\\\\\{{live}}',
+  '<div title="a\\\\{{live}}"></div>',
+
   // slash in path
   '{{namespace/foo "bar" baz="qux"}}',
 
