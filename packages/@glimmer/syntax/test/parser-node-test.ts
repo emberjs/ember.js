@@ -830,6 +830,31 @@ test('a mustache after an ignored `/` in a start tag is a modifier', () => {
   astEqual('<div /{{x}}></div>', b.template([element('div', ['modifiers', 'x'])]));
 });
 
+test('an unfinished start tag at the end of a template is a syntax error', (assert) => {
+  assert.throws(
+    () => {
+      parse('<p>hi</p><div', { meta: { moduleName: 'test-module' } });
+    },
+    syntaxErrorFor('Unclosed start tag `div`', '<div', 'test-module', 1, 9)
+  );
+
+  assert.throws(
+    () => {
+      parse("<p>hi</p><div class='a'", { meta: { moduleName: 'test-module' } });
+    },
+    syntaxErrorFor('Unclosed start tag `div`', "<div class='a'", 'test-module', 1, 9)
+  );
+});
+
+test('an unfinished HTML comment at the end of a template is a syntax error', (assert) => {
+  assert.throws(
+    () => {
+      parse('<p>hi</p><!-- x', { meta: { moduleName: 'test-module' } });
+    },
+    syntaxErrorFor('Unclosed comment', '<!-- x', 'test-module', 1, 9)
+  );
+});
+
 test('a Handlebars comment', () => {
   let t = 'before {{! some comment }} after';
   astEqual(
