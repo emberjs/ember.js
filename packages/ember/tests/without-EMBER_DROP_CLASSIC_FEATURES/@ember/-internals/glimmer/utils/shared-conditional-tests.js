@@ -445,7 +445,7 @@ export const ArrayTestCases = {
   The proxy cases call `ObjectProxy.create` when this module loads, and the
   flag build does not export `ObjectProxy`.
 */
-const IfUnlessWithTestCases = import.meta.env?.EMBER_DROP_CLASSIC_FEATURES
+const IfUnlessWithTestCases = import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES
   ? []
   : [
       new StableTruthyGenerator([

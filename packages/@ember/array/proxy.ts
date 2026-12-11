@@ -424,7 +424,7 @@ ArrayProxy.reopen(InternalMutableArray, {
 });
 
 const ExportedArrayProxy = (
-  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? undefined : ArrayProxy
+  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES ? undefined : ArrayProxy
 ) as typeof ArrayProxy;
 type ExportedArrayProxy<T> = ArrayProxy<T>;
 
