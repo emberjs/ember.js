@@ -932,6 +932,94 @@ moduleFor(
       assert.equal(this.appRouter.currentPath, 'grandma.error', 'Initial route fully loaded');
     }
 
+    async ['@test Entering the error substate again with a new error updates it'](assert) {
+      await this.visit('/');
+
+      let attempt = 0;
+      let resets = [];
+
+      this.add('template:grandma.error', precompileTemplate('ERROR: {{@model.msg}}'));
+      this.add(
+        'route:grandma.error',
+        class extends Route {
+          resetController(_controller, isExiting) {
+            resets.push(isExiting);
+          }
+        }
+      );
+      this.add(
+        'route:mom.sally',
+        class extends Route {
+          model() {
+            attempt++;
+            return RSVP.reject({ msg: `attempt ${attempt}` });
+          }
+        }
+      );
+
+      await this.visit('/grandma/mom/sally');
+
+      assert.equal(this.$('#app').text(), 'GRANDMA ERROR: attempt 1');
+
+      await this.visit('/grandma/mom/sally');
+
+      assert.equal(
+        this.$('#app').text(),
+        'GRANDMA ERROR: attempt 2',
+        'the substate shows the new error'
+      );
+      assert.equal(this.appRouter.currentPath, 'grandma.error', 'the substate is still current');
+      assert.deepEqual(resets, [false], 'the substate is reset without exiting');
+    }
+
+    async ['@test A parent whose model changes while its child loads is set up with the new model'](
+      assert
+    ) {
+      let deferred;
+      let setups = [];
+
+      this.add('template:memere', precompileTemplate('MEMERE {{@model.seg}} {{outlet}}'));
+      this.add('template:memere.loading', precompileTemplate('LOADING'));
+      this.add('template:memere.index', precompileTemplate('INDEX'));
+      this.add(
+        'route:memere',
+        class extends Route {
+          model(params) {
+            return { seg: params.seg };
+          }
+          setupController(controller, model) {
+            super.setupController(controller, model);
+            setups.push(model.seg);
+          }
+        }
+      );
+      this.add(
+        'route:memere.index',
+        class extends Route {
+          model() {
+            return deferred?.promise;
+          }
+        }
+      );
+
+      await this.visit('/memere/1');
+
+      assert.equal(this.$('#app').text(), 'MEMERE 1 INDEX');
+
+      deferred = RSVP.defer();
+      let promise = this.visit('/memere/2');
+      await settled();
+
+      assert.equal(this.$('#app').text(), 'MEMERE 2 LOADING', 'the parent stays while loading');
+      assert.deepEqual(setups, ['1', '2'], 'the parent is set up with its new model');
+
+      deferred.resolve();
+      await promise;
+
+      assert.equal(this.$('#app').text(), 'MEMERE 2 INDEX');
+      assert.deepEqual(setups, ['1', '2'], 'the parent is set up once per model');
+    }
+
     async [`@test Non-bubbled errors that re-throw aren't swallowed`](assert) {
       await this.visit('/');
 

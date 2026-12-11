@@ -141,10 +141,33 @@ export default abstract class Router<R = unknown> {
     // `transition` is the substate's own; cancelling an exit stops the
     // navigation that is still in flight, if any.
     const inFlight = this.activeTransition;
-    this.exitRoutes(partition.exited, transition, navFrom, navTo, () => inFlight?.abort());
-    this.currentRouteInfos = [...partition.unchanged, ...partition.entered];
+    const cancel = () => inFlight?.abort();
+    this.exitRoutes(partition.exited, transition, navFrom, navTo, cancel);
+    this.currentRouteInfos = [
+      ...partition.unchanged,
+      ...partition.updatedContext,
+      ...partition.entered,
+    ];
 
-    const fireDidEnter = (routeInfo: InternalRouteInfo<R>) => {
+    // Routes that stay but get a new context, like a substate's parent whose
+    // model changed or an error substate entered for a second error, are
+    // updated as on the settled path: reset without exiting, then set up
+    // again.
+    for (const resetRouteInfo of partition.reset) {
+      const { manager, bucket } = resetRouteInfo;
+      if (manager !== undefined && bucket !== undefined && hasClassicInterop(manager)) {
+        manager.willExit(bucket, {
+          from: navFrom,
+          to: navTo,
+          cancel,
+          transition,
+          internalRouteInfo: resetRouteInfo,
+          isExiting: false,
+        });
+      }
+    }
+
+    const fireDidEnter = (routeInfo: InternalRouteInfo<R>, enter = true) => {
       const { manager, bucket } = routeInfo;
       if (manager === undefined || bucket === undefined || !hasClassicInterop(manager)) {
         return;
@@ -154,9 +177,13 @@ export default abstract class Router<R = unknown> {
         to: navTo,
         transition,
         internalRouteInfo: routeInfo,
-        enter: true,
+        enter,
       });
     };
+
+    for (const routeInfo of partition.updatedContext) {
+      fireDidEnter(routeInfo, false);
+    }
 
     for (const routeInfo of partition.entered) {
       if (routeInfo.hasResolvedManagement) {
