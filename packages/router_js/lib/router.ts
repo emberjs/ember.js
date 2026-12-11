@@ -126,15 +126,23 @@ export default abstract class Router<R = unknown> {
   // disturbing already-rendering ancestor routes and fires `didEnter` so
   // classic activate/setup runs. Substates are classic machinery, so the
   // didEnter only goes to classic-interop managers.
+  //
+  // The routes the substate replaces exit here: the settled transition
+  // partitions against the substate's state, so it never sees them.
   onIntermediateTransition(newState: TransitionState<R>, transition: InternalTransition<R>): void {
     const partition = this.partitionRoutes(this.state!, newState);
-    this.currentRouteInfos = [...partition.unchanged, ...partition.entered];
 
     this.oldState = this.state;
     this.state = newState;
 
     const navFrom = (transition.from ?? undefined) as RouteInfo | undefined;
     const navTo = transition.to as RouteInfo;
+
+    // `transition` is the substate's own; cancelling an exit stops the
+    // navigation that is still in flight, if any.
+    const inFlight = this.activeTransition;
+    this.exitRoutes(partition.exited, transition, navFrom, navTo, () => inFlight?.abort());
+    this.currentRouteInfos = [...partition.unchanged, ...partition.entered];
 
     const fireDidEnter = (routeInfo: InternalRouteInfo<R>) => {
       const { manager, bucket } = routeInfo;
@@ -158,6 +166,8 @@ export default abstract class Router<R = unknown> {
         void routeInfo.managementPromise.then(() => fireDidEnter(routeInfo));
       }
     }
+
+    this.didExitRoutes(partition.exited, transition, navFrom, navTo);
 
     this.scheduleOutletUpdate();
   }
@@ -185,28 +195,7 @@ export default abstract class Router<R = unknown> {
     const navTo = activeTransition.to as RouteInfo;
     const cancel = () => activeTransition.abort();
 
-    // Leaving the hierarchy: willExit + exit, leaf-first.
-    for (const exitingRouteInfo of partition.exited) {
-      const { manager, bucket } = exitingRouteInfo;
-      if (manager !== undefined && bucket !== undefined) {
-        const willExitState: WillExitState = {
-          from: navFrom,
-          to: navTo,
-          cancel,
-        };
-        const exitState: ExitState = { from: navFrom, to: navTo };
-        if (hasClassicInterop(manager)) {
-          Object.assign(willExitState, {
-            transition: activeTransition,
-            internalRouteInfo: exitingRouteInfo,
-            isExiting: true,
-          });
-          Object.assign(exitState, { transition: activeTransition });
-        }
-        manager.willExit(bucket, willExitState);
-        manager.exit(bucket, exitState);
-      }
-    }
+    this.exitRoutes(partition.exited, activeTransition, navFrom, navTo, cancel);
 
     // Filter exited routes out of currentRouteInfos, so events fired by the
     // hooks below don't reach routes that have exited.
@@ -296,22 +285,7 @@ export default abstract class Router<R = unknown> {
         throw logAbort(activeTransition);
       }
 
-      for (const exitedRouteInfo of partition.exited) {
-        const { manager, bucket } = exitedRouteInfo;
-        if (manager !== undefined && bucket !== undefined) {
-          const didExitState: DidExitState = {
-            from: navFrom,
-            to: navTo,
-          };
-          if (hasClassicInterop(manager)) {
-            Object.assign(didExitState, {
-              transition: activeTransition,
-              internalRouteInfo: exitedRouteInfo,
-            });
-          }
-          manager.didExit(bucket, didExitState);
-        }
-      }
+      this.didExitRoutes(partition.exited, activeTransition, navFrom, navTo);
 
       // Snap currentRouteInfos to the authoritative settled list.
       this.currentRouteInfos = newState.routeInfos.slice();
@@ -642,6 +616,51 @@ export default abstract class Router<R = unknown> {
         queryParamChangelist.removed,
       ]);
       this._changedQueryParams = undefined;
+    }
+  }
+
+  // Leaving the hierarchy: willExit + exit, leaf-first.
+  private exitRoutes(
+    exited: InternalRouteInfo<R>[],
+    transition: InternalTransition<R>,
+    from: RouteInfo | undefined,
+    to: RouteInfo,
+    cancel: () => void
+  ): void {
+    for (const exitingRouteInfo of exited) {
+      const { manager, bucket } = exitingRouteInfo;
+      if (manager !== undefined && bucket !== undefined) {
+        const willExitState: WillExitState = { from, to, cancel };
+        const exitState: ExitState = { from, to };
+        if (hasClassicInterop(manager)) {
+          Object.assign(willExitState, {
+            transition,
+            internalRouteInfo: exitingRouteInfo,
+            isExiting: true,
+          });
+          Object.assign(exitState, { transition });
+        }
+        manager.willExit(bucket, willExitState);
+        manager.exit(bucket, exitState);
+      }
+    }
+  }
+
+  private didExitRoutes(
+    exited: InternalRouteInfo<R>[],
+    transition: InternalTransition<R>,
+    from: RouteInfo | undefined,
+    to: RouteInfo
+  ): void {
+    for (const exitedRouteInfo of exited) {
+      const { manager, bucket } = exitedRouteInfo;
+      if (manager !== undefined && bucket !== undefined) {
+        const didExitState: DidExitState = { from, to };
+        if (hasClassicInterop(manager)) {
+          Object.assign(didExitState, { transition, internalRouteInfo: exitedRouteInfo });
+        }
+        manager.didExit(bucket, didExitState);
+      }
     }
   }
 
