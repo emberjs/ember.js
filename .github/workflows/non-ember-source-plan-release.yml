@@ -63,16 +63,17 @@ jobs:
           set +e
           pnpm release-plan prepare 2> >(tee -a release-plan-stderr.txt >&2)
 
+          # On failure, release-plan-stderr.txt stays so that the PR has a diff and opens.
           if [ $? -ne 0 ]; then
             release_plan_output=$(cat release-plan-stderr.txt)
             echo "::error::Failed to run release-plan prepare $release_plan_output"
           else
             release_plan_output=$(jq .description .release-plan.json -r)
+            rm -f release-plan-stderr.txt
             if [ $(jq '.solution | length' .release-plan.json) -eq 1 ]; then
               echo "new_version=v$(jq -r '.solution[].newVersion' .release-plan.json)" >> $GITHUB_OUTPUT
             fi
           fi
-          rm -f release-plan-stderr.txt
 
           echo 'text<<EOF' >> $GITHUB_OUTPUT
           echo "$release_plan_output" >> $GITHUB_OUTPUT
