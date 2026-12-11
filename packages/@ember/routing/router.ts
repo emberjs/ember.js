@@ -183,6 +183,11 @@ const CLASSIC_ROUTER_DEFAULTS = {
 class PlainRouterBase {
   /** The container creates instances only through `create`. */
   static create<T extends PlainRouterBase>(this: new (owner?: Owner) => T, props?: object): T {
+    assert(
+      `Router.create() ignores properties when UNSTABLE_EMBER_DROP_CLASSIC_FEATURES is set. Set ${props === undefined ? '' : Object.keys(props).join(', ')} in a subclass instead.`,
+      props === undefined || Object.keys(props).length === 0
+    );
+
     return new this(props === undefined ? undefined : getOwner(props));
   }
 

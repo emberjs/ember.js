@@ -39,6 +39,19 @@ if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         assert.strictEqual(Router.reopen, undefined);
       }
 
+      ['@test create() with properties asserts'](assert) {
+        this.owner.register('router:main', class extends Router {});
+
+        expectAssertion(() => {
+          this.owner.factoryFor('router:main').create({ location: 'none' });
+        }, /Router.create\(\) ignores properties .* Set location in a subclass instead/);
+
+        assert.ok(
+          this.owner.factoryFor('router:main').create(),
+          'create() without properties works'
+        );
+      }
+
       ['@test the owner passes itself to the constructor'](assert) {
         let { owner } = this;
 
