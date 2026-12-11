@@ -159,6 +159,18 @@ class PlainEngineBase {
 }
 
 /**
+  A function, so that builds with the flag do not create the classic base
+  when the module loads.
+*/
+function classicEngineBase() {
+  return Namespace.extend(InternalRegistryProxyMixin);
+}
+
+const EngineBase = (
+  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES ? PlainEngineBase : classicEngineBase()
+) as ReturnType<typeof classicEngineBase>;
+
+/**
   The `Engine` class contains core functionality for both applications and
   engines.
 
@@ -173,18 +185,6 @@ class PlainEngineBase {
   @uses RegistryProxy
   @public
 */
-/**
-  A function, so that builds with the flag do not create the classic base
-  when the module loads.
-*/
-function classicEngineBase() {
-  return Namespace.extend(InternalRegistryProxyMixin);
-}
-
-const EngineBase = (
-  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES ? PlainEngineBase : classicEngineBase()
-) as ReturnType<typeof classicEngineBase>;
-
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 interface Engine extends RegistryProxyMixin {}
 class Engine extends EngineBase {
