@@ -28,10 +28,8 @@ export type Instance<K extends Key> = K extends abstract new (owner: Owner) => i
     ? T
     : never;
 
-/** An arrow function that returns a key, for keys in a module cycle. */
 export type KeyOrThunk<K extends Key> = K | (() => KeyOrThunk<K>);
 
-/** An owner, or an object that has an owner. */
 export type Context = Owner | object;
 
 const CONSTRUCTORS = new WeakMap<Function, boolean>();
@@ -91,7 +89,6 @@ export function isKeyOrThunk(value: unknown): value is KeyOrThunk<Key> {
   return isKey(value) || isThunk(value);
 }
 
-/** Stops a thunk that returns itself. */
 const MAX_THUNK_DEPTH = 10;
 
 export function resolveKey<K extends Key>(keyOrThunk: KeyOrThunk<K>): K {

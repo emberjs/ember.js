@@ -165,7 +165,6 @@ export function service(
     }
   }
 
-  /** A decorator context and a property name are never keys. */
   if (args.length === 2) {
     if (isKeyOrThunk(args[1])) {
       return lookup(args[0] as Context, resolveKey(args[1]));
