@@ -61,14 +61,5 @@ export class OutletState implements OutletParent {
     } else {
       this.invokable = invokable;
     }
-
-    routeInfo.enterPromise?.then(
-      () => {
-        this.context = routeInfo.context;
-      },
-      () => {
-        // enter rejected; transition-level error handling reports it.
-      }
-    );
   }
 }

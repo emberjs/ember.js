@@ -8,6 +8,7 @@ import {
   getTextOf,
   defineSimpleModifier,
 } from 'internal-test-helpers';
+import { settled } from '@ember/test-helpers';
 import { run } from '@ember/runloop';
 import Component from '@glimmer/component';
 import { setComponentTemplate } from '@glimmer/manager';
@@ -275,7 +276,44 @@ moduleFor(
       assert.equal(insertionCount, 1, 'view should still have inserted only once');
     }
 
-    ['@test {{outlet}} works when created after initial render'](assert) {
+    async ["@test A route's model does not change again after the route renders"](assert) {
+      this.router.map(function () {
+        this.route('page', { path: '/page/:name' });
+      });
+
+      this.add(
+        'route:page',
+        class extends Route {
+          model(params) {
+            return { name: params.name };
+          }
+        }
+      );
+
+      let reads = 0;
+      this.add(
+        'component:model-name',
+        setComponentTemplate(
+          precompileTemplate('{{this.name}}'),
+          class extends Component {
+            get name() {
+              reads += 1;
+              return this.args.model.name;
+            }
+          }
+        )
+      );
+
+      this.add('template:page', precompileTemplate('<p><ModelName @model={{@model}} /></p>'));
+
+      await this.visit('/page/first');
+      await settled();
+
+      assert.equal(getTextOf(document.querySelector('#qunit-fixture p')), 'first');
+      assert.equal(reads, 1, 'the model is read once');
+    }
+
+    async ['@test {{outlet}} works when created after initial render'](assert) {
       this.add(
         'template:sample',
         precompileTemplate('Hi{{#if this.showTheThing}}{{outlet}}{{/if}}Bye')
