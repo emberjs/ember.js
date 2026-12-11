@@ -9,7 +9,6 @@ import {
   testUnless,
 } from 'internal-test-helpers';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
-
 import { precompileTemplate } from '@ember/template-compilation';
 
 moduleFor(

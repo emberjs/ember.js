@@ -14,7 +14,6 @@ import type { Transition } from 'router_js';
 import type Owner from '@ember/-internals/owner';
 import { getOwner, setOwner } from '@ember/-internals/owner';
 import { tracked } from '@ember/-internals/metal/lib/tracked';
-import { get } from '@ember/-internals/metal/lib/property_get';
 import { assert } from '@ember/debug';
 
 export type ControllerQueryParamType = 'boolean' | 'number' | 'array' | 'string';
@@ -299,7 +298,7 @@ class PlainControllerBase {
 
     let delegate = controller._qpDelegate;
     assert('[BUG] a query param changed without a delegate', delegate);
-    delegate(prop, get(controller, prop));
+    delegate(prop, (controller as unknown as Record<string, unknown>)[prop]);
   }
 }
 

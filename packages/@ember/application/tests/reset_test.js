@@ -1,8 +1,7 @@
 import Controller from '@ember/controller';
-import { isDestroying } from '@ember/destroyable';
 import Router from '@ember/routing/router';
 import { EventDispatcher } from '@ember/-internals/views';
-import { registerDestructor } from '@ember/destroyable';
+import { isDestroying, registerDestructor } from '@ember/destroyable';
 import { moduleFor, AutobootApplicationTestCase, runDestroy } from 'internal-test-helpers';
 import { settled } from '@ember/test-helpers';
 
