@@ -67,7 +67,7 @@ const { toString } = Object.prototype;
   ```javascript
   import { A } from '@ember/array';
   import { typeOf } from '@ember/utils';
-  import EmberObject from '@ember/object/lib/ember-object';
+  import EmberObject from '@ember/object';
 
   typeOf();                       // 'undefined'
   typeOf(null);                   // 'null'
