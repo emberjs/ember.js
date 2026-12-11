@@ -242,6 +242,23 @@ export default abstract class Router<R = unknown> {
       }
 
       try {
+        // A classic route that stays active with a new context gets `didEnter`
+        // with `enter: false`, which runs its `setupController` again. Only
+        // interop managers receive it. An updated route is an ancestor of
+        // every entered route, so it runs first.
+        for (const updatedRouteInfo of partition.updatedContext) {
+          const { manager, bucket } = updatedRouteInfo;
+          if (manager !== undefined && bucket !== undefined && hasClassicInterop(manager)) {
+            manager.didEnter(bucket, {
+              from: navFrom,
+              to: navTo,
+              transition: activeTransition,
+              internalRouteInfo: updatedRouteInfo,
+              enter: false,
+            });
+          }
+        }
+
         for (const enteredRouteInfo of partition.entered) {
           const { manager, bucket } = enteredRouteInfo;
           if (manager !== undefined && bucket !== undefined) {
@@ -257,21 +274,6 @@ export default abstract class Router<R = unknown> {
               });
             }
             manager.didEnter(bucket, didEnterState);
-          }
-        }
-
-        // The `enter: false` didEnter is the classic update path (see the
-        // reset loop above); only interop managers receive it.
-        for (const updatedRouteInfo of partition.updatedContext) {
-          const { manager, bucket } = updatedRouteInfo;
-          if (manager !== undefined && bucket !== undefined && hasClassicInterop(manager)) {
-            manager.didEnter(bucket, {
-              from: navFrom,
-              to: navTo,
-              transition: activeTransition,
-              internalRouteInfo: updatedRouteInfo,
-              enter: false,
-            });
           }
         }
       } catch (error) {
