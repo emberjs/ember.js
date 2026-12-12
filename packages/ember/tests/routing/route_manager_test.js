@@ -1227,10 +1227,18 @@ moduleFor(
       this.errors = [];
       this.previousOnerror = getOnerror();
       setOnerror((error) => this.errors.push(error.message));
+
+      // What the router logged, as `[message, error message]`.
+      /* eslint-disable no-console */
+      this.logged = [];
+      this.previousConsoleError = console.error;
+      console.error = (message, errorMessage) => this.logged.push([message, errorMessage]);
+      /* eslint-enable no-console */
     }
 
     teardown() {
       setOnerror(this.previousOnerror);
+      console.error = this.previousConsoleError; // eslint-disable-line no-console
       super.teardown();
     }
 
@@ -1287,6 +1295,14 @@ moduleFor(
 
       assert.strictEqual(this.element.textContent, 'app:', 'the application template rendered');
       assert.deepEqual(this.errors, ['no invokable'], 'the failed load was reported once');
+      assert.deepEqual(
+        this.logged,
+        [
+          ['Error while processing route: broken', undefined],
+          ['Error while loading the invokable for route: error', 'no invokable'],
+        ],
+        'a message that names the substate route was logged'
+      );
     }
 
     async ['@test a substate loads its invokable again the next time it is entered'](assert) {

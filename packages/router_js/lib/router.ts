@@ -129,6 +129,12 @@ export default abstract class Router<R = unknown> {
     throw reason;
   }
 
+  /**
+    Host hook: the invokable of a route that was entered as a substate failed
+    to load. The default is a no-op for hosts that have nowhere to report it.
+   */
+  protected reportSubstateInvokableError(_routeInfo: InternalRouteInfo<R>, _error: unknown): void {}
+
   // Called when `intermediateTransitionTo` fires (a classic loading or error
   // substate). Splices the substate into `currentRouteInfos` without
   // disturbing already-rendering ancestor routes and fires `didEnter` so
@@ -173,8 +179,8 @@ export default abstract class Router<R = unknown> {
 
   // A route's invokable is loaded when the route begins to enter. A substate
   // is put in place directly, so its invokable is loaded here. There is no
-  // transition to fail if the load fails, so the error is thrown again and
-  // reaches the host as an unhandled rejection.
+  // transition to fail if the load fails, so the host reports the error, and
+  // it is thrown again to reach the host as an unhandled rejection.
   private loadSubstateInvokables(routeInfos: InternalRouteInfo<R>[]): void {
     for (const routeInfo of routeInfos) {
       if (!routeInfo.hasResolvedManagement) {
@@ -189,6 +195,7 @@ export default abstract class Router<R = unknown> {
       const invokable = loadInvokable(manager, bucket);
       if (isPromise<object>(invokable)) {
         void invokable.then(undefined, (error: unknown) => {
+          this.reportSubstateInvokableError(routeInfo, error);
           throw error;
         });
       }

@@ -634,6 +634,13 @@ class EmberRouter extends EmberObject {
       protected override scheduleOutletUpdate(): void {
         once(router as any, '_setOutlets');
       }
+
+      protected override reportSubstateInvokableError(
+        routeInfo: InternalRouteInfo,
+        error: unknown
+      ): void {
+        logError(error, `Error while loading the invokable for route: ${routeInfo.name}`);
+      }
     }
 
     let routerMicrolib = (this._routerMicrolib = new PrivateRouter());
