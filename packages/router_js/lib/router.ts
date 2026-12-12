@@ -15,14 +15,22 @@ import type {
   RouteManagement,
   WillExitState,
 } from './route-manager';
-import { hasClassicInterop } from './route-manager';
+import { hasClassicInterop, loadInvokable } from './route-manager';
 import type { TransitionIntent } from './transition-intent';
 import NamedTransitionIntent from './transition-intent/named-transition-intent';
 import URLTransitionIntent from './transition-intent/url-transition-intent';
 import type { TransitionError } from './transition-state';
 import TransitionState from './transition-state';
 import type { ChangeList, ModelsAndQueryParams } from './utils';
-import { extractQueryParams, forEach, getChangelist, log, merge, promiseLabel } from './utils';
+import {
+  extractQueryParams,
+  forEach,
+  getChangelist,
+  isPromise,
+  log,
+  merge,
+  promiseLabel,
+} from './utils';
 
 export interface SerializerFunc<T> {
   (model: T, params: string[]): Dict<unknown>;
@@ -160,6 +168,31 @@ export default abstract class Router<R = unknown> {
     }
 
     this.scheduleOutletUpdate();
+    this.loadSubstateInvokables([...partition.updatedContext, ...partition.entered]);
+  }
+
+  // A route's invokable is loaded when the route begins to enter. A substate
+  // is put in place directly, so its invokable is loaded here. There is no
+  // transition to fail if the load fails, so the error is thrown again and
+  // reaches the host as an unhandled rejection.
+  private loadSubstateInvokables(routeInfos: InternalRouteInfo<R>[]): void {
+    for (const routeInfo of routeInfos) {
+      if (!routeInfo.hasResolvedManagement) {
+        continue;
+      }
+
+      const { manager, bucket } = routeInfo;
+      if (manager === undefined || bucket === undefined) {
+        continue;
+      }
+
+      const invokable = loadInvokable(manager, bucket);
+      if (isPromise<object>(invokable)) {
+        void invokable.then(undefined, (error: unknown) => {
+          throw error;
+        });
+      }
+    }
   }
 
   // Called once every route in the transition has resolved. Runs the rest of
