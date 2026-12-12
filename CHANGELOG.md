@@ -1,5 +1,47 @@
 # Ember Changelog
 
+## Release (2026-12-12)
+
+* @glimmer/component 2.2.2 (patch)
+* @glimmer/syntax 0.97.1 (patch)
+
+#### :bug: Bug Fix
+* `@glimmer/syntax`
+  * [#21886](https://github.com/emberjs/ember.js/pull/21886) Keep escaped mustaches in print() ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+  * [#21885](https://github.com/emberjs/ember.js/pull/21885) Keep segment literals in print() ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+  * [#21877](https://github.com/emberjs/ember.js/pull/21877) Reject bracketed block param names in mustache blocks ([@evoactivity](https://github.com/evoactivity))
+  * [#21875](https://github.com/emberjs/ember.js/pull/21875) Count a lone carriage return as a line break in Source ([@evoactivity](https://github.com/evoactivity))
+  * [#21880](https://github.com/emberjs/ember.js/pull/21880) Reject a path with an empty head and a tail ([@evoactivity](https://github.com/evoactivity))
+  * [#21884](https://github.com/emberjs/ember.js/pull/21884) Read segment literals in b.path() strings ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+  * [#21876](https://github.com/emberjs/ember.js/pull/21876) Reject block parameters on an end tag as attributes again ([@evoactivity](https://github.com/evoactivity))
+  * [#21882](https://github.com/emberjs/ember.js/pull/21882) Upgrade simple-html-tokenizer to 1.0.1 ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+  * [#21873](https://github.com/emberjs/ember.js/pull/21873) [BUGFIX] Keep backslashes and newlines in string literals when printing ([@lumpen-mya](https://github.com/lumpen-mya))
+  * [#21872](https://github.com/emberjs/ember.js/pull/21872) Give one-character attribute text parts their source range ([@evoactivity](https://github.com/evoactivity))
+  * [#21718](https://github.com/emberjs/ember.js/pull/21718) [BUGFIX] duplicate attributes and arguments should be syntax errors ([@ef4](https://github.com/ef4))
+* `@glimmer/component`
+  * [#21858](https://github.com/emberjs/ember.js/pull/21858) [CLEANUP] Require addon-shim 1.11.0 for @glimmer/component ([@rwjblue](https://github.com/rwjblue))
+  * [#21757](https://github.com/emberjs/ember.js/pull/21757) [BUGFIX] Do not publish CHANGELOG.md and tsconfig.json in @glimmer/component ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+
+#### :memo: Documentation
+* `@glimmer/component`
+  * [#21790](https://github.com/emberjs/ember.js/pull/21790) [DOC] Remove the classic Component from API docs of non-deprecated APIs ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+
+#### :house: Internal
+* `@glimmer/component`
+  * [#21810](https://github.com/emberjs/ember.js/pull/21810) Lint and format the .gjs and .gts files ([@aklkv](https://github.com/aklkv))
+  * [#21761](https://github.com/emberjs/ember.js/pull/21761) Check published packages with publint and arethetypeswrong ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+  * [#21758](https://github.com/emberjs/ember.js/pull/21758) [CLEANUP] Inline BaseComponentManager in @glimmer/component ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+* `@glimmer/syntax`
+  * [#21723](https://github.com/emberjs/ember.js/pull/21723) Document currently-supported handlebars legacy features in tests ([@ef4](https://github.com/ef4))
+
+#### Committers: 6
+- Alexey Kulakov ([@aklkv](https://github.com/aklkv))
+- Dark Night ([@lumpen-mya](https://github.com/lumpen-mya))
+- Edward Faulkner ([@ef4](https://github.com/ef4))
+- Liam ([@evoactivity](https://github.com/evoactivity))
+- Robert Jackson ([@rwjblue](https://github.com/rwjblue))
+- [@NullVoxPopuli](https://github.com/NullVoxPopuli)
+
 ## v7.6.0-beta.1 (December 11, 2026)
 
 - [#21630](https://github.com/emberjs/ember.js/pull/21630) [DEPRECATION] Deprecate the default export of `@ember/component` per [RFC #1216](https://rfcs.emberjs.com/id/1216-deprecate-ember-component/). Use `@glimmer/component`.
