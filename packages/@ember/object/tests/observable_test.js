@@ -1,6 +1,7 @@
 import { context } from '@ember/-internals/environment';
 import { get } from '@ember/object';
-import EmberObject, { observer } from '@ember/object';
+import EmberObject from '@ember/object/lib/ember-object';
+import { observer } from '@ember/object';
 import { A as emberA } from '@ember/array';
 import {
   moduleFor,

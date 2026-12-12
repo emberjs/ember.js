@@ -10,7 +10,8 @@ import {
 
 import { tracked } from '@ember/-internals/metal';
 import Service, { service } from '@ember/service';
-import EmberObject, { set } from '@ember/object';
+import EmberObject from '@ember/object/lib/ember-object';
+import { set } from '@ember/object';
 import { trackedArray } from '@ember/reactive/collections';
 
 import { htmlSafe } from '../../utils/helpers';

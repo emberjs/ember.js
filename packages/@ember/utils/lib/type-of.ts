@@ -1,4 +1,4 @@
-import CoreObject from '@ember/object/core';
+import CoreObject from '@ember/object/lib/core-object';
 import { DEPRECATIONS, deprecateUntil } from '@ember/-internals/deprecations';
 
 export type TypeName =
