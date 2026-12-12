@@ -423,4 +423,9 @@ ArrayProxy.reopen(InternalMutableArray, {
   arrangedContent: alias('content'),
 });
 
-export default ArrayProxy;
+const ExportedArrayProxy = (
+  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES ? undefined : ArrayProxy
+) as typeof ArrayProxy;
+type ExportedArrayProxy<T> = ArrayProxy<T>;
+
+export default ExportedArrayProxy;

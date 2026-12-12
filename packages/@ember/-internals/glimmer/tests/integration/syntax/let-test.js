@@ -1,16 +1,7 @@
-import {
-  moduleFor,
-  RenderingTestCase,
-  strip,
-  runTask,
-  expectDeprecation,
-  testUnless,
-} from 'internal-test-helpers';
-import { DEPRECATIONS } from '@ember/-internals/deprecations';
+import { moduleFor, RenderingTestCase, strip, runTask } from 'internal-test-helpers';
 
 import { get, set } from '@ember/object';
 import { trackedArray } from '@ember/reactive/collections';
-import ObjectProxy from '@ember/object/proxy';
 
 moduleFor(
   'Syntax test: {{#let as}}',
@@ -128,45 +119,6 @@ moduleFor(
       });
 
       this.assertText('-Yehuda-');
-    }
-
-    [`${testUnless(DEPRECATIONS.DEPRECATE_OBJECT_PROXY.isRemoved)} @test can access alias of a proxy`]() {
-      expectDeprecation(
-        /`ObjectProxy` is deprecated/,
-        DEPRECATIONS.DEPRECATE_OBJECT_PROXY.isEnabled
-      );
-
-      this.render(`{{#let this.proxy as |person|}}{{person.name}}{{/let}}`, {
-        proxy: ObjectProxy.create({ content: { name: 'Tom Dale' } }),
-      });
-
-      this.assertText('Tom Dale');
-
-      runTask(() => this.rerender());
-
-      this.assertText('Tom Dale');
-
-      runTask(() => set(this.context, 'proxy.name', 'Yehuda Katz'));
-
-      this.assertText('Yehuda Katz');
-
-      runTask(() => set(this.context, 'proxy.content', { name: 'Godfrey Chan' }));
-
-      this.assertText('Godfrey Chan');
-
-      runTask(() => set(this.context, 'proxy.content.name', 'Stefan Penner'));
-
-      this.assertText('Stefan Penner');
-
-      runTask(() => set(this.context, 'proxy.content', null));
-
-      this.assertText('');
-
-      runTask(() =>
-        set(this.context, 'proxy', ObjectProxy.create({ content: { name: 'Tom Dale' } }))
-      );
-
-      this.assertText('Tom Dale');
     }
 
     ['@test can access alias of an array']() {

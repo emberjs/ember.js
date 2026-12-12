@@ -136,4 +136,9 @@ class ObjectProxy<Content = unknown> extends FrameworkObject {
 }
 ObjectProxy.PrototypeMixin.reopen(InternalProxyMixin);
 
-export default ObjectProxy;
+const ExportedObjectProxy = (
+  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES ? undefined : ObjectProxy
+) as typeof ObjectProxy;
+type ExportedObjectProxy<Content = unknown> = ObjectProxy<Content>;
+
+export default ExportedObjectProxy;
