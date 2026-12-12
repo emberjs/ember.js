@@ -88,22 +88,56 @@ export interface RouteManagement {
 
 type Invokable = globalThis.Promise<object> | object;
 
-const INVOKABLES = new WeakMap<object, Invokable>();
-export function invokableFor<B extends object>(
-  manager: { getInvokable(bucket: B): globalThis.Promise<object> },
+interface InvokableSource<B> {
+  getInvokable(bucket: B): globalThis.Promise<object>;
+}
+
+// Marks a route whose invokable failed to load.
+const FAILED = Symbol('FAILED');
+
+const INVOKABLES = new WeakMap<object, Invokable | typeof FAILED>();
+
+function startLoading<B extends object>(
+  manager: InvokableSource<B>,
   bucket: B
-): Invokable {
+): globalThis.Promise<object> {
+  let promise = manager.getInvokable(bucket);
+  INVOKABLES.set(bucket, promise);
+  promise.then(
+    (value) => INVOKABLES.set(bucket, value),
+    () => INVOKABLES.set(bucket, FAILED)
+  );
+  return promise;
+}
+
+/**
+  Loads a route's invokable when the route is entered. An invokable that is
+  loading or loaded is used again. One that failed to load is loaded again.
+ */
+export function loadInvokable<B extends object>(manager: InvokableSource<B>, bucket: B): Invokable {
   let invokable = INVOKABLES.get(bucket);
-  if (invokable === undefined) {
-    let promise = manager.getInvokable(bucket);
-    invokable = promise;
-    INVOKABLES.set(bucket, invokable);
-    promise.then(
-      (value) => INVOKABLES.set(bucket, value),
-      () => {}
-    );
+  if (invokable === undefined || invokable === FAILED) {
+    return startLoading(manager, bucket);
   }
   return invokable;
+}
+
+/**
+  The invokable to render for a route: the loaded invokable, a promise while it
+  is loading, or `undefined` if it failed to load.
+
+  Rendering does not load a failed invokable again. Otherwise a route whose
+  invokable keeps failing would be loaded on every render.
+ */
+export function invokableFor<B extends object>(
+  manager: InvokableSource<B>,
+  bucket: B
+): Invokable | undefined {
+  let invokable = INVOKABLES.get(bucket);
+  if (invokable === FAILED) {
+    return undefined;
+  }
+  return invokable ?? startLoading(manager, bucket);
 }
 
 // -- Navigation state ---------------------------------------------------------
