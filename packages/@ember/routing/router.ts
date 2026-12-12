@@ -1138,7 +1138,7 @@ class EmberRouter extends EmberObject {
     } else if (defaultType === 'number') {
       return Number(value).valueOf();
     } else if (defaultType === 'array') {
-      return queryParamArray(JSON.parse(value as string));
+      return queryParamArray(deserializeArrayQueryParam(value));
     }
     return value;
   }
@@ -1793,6 +1793,26 @@ function managementForQueryParam(router: EmberRouter, qp: QueryParam) {
   );
 
   return { manager, bucket };
+}
+
+/**
+  `_serializeQueryParam` writes an array query param as a JSON array, but the
+  URL is editable, so the value read back can be anything. Treat anything that
+  is not a serialized array as an empty array instead of throwing in the middle
+  of the transition.
+
+  @private
+*/
+function deserializeArrayQueryParam(value: unknown): unknown[] {
+  let parsed;
+
+  try {
+    parsed = JSON.parse(value as string);
+  } catch {
+    return [];
+  }
+
+  return Array.isArray(parsed) ? parsed : [];
 }
 
 function forEachQueryParam(

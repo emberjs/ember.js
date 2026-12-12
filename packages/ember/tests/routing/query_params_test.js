@@ -1600,6 +1600,33 @@ moduleFor(
       });
     }
 
+    async ['@test Url with an array query param that is not a serialized array does not break the transition'](
+      assert
+    ) {
+      assert.expect(4);
+
+      this.add(
+        'controller:index',
+        class extends Controller {
+          queryParams = ['foo'];
+          @tracked foo = [];
+        }
+      );
+
+      await this.visit('/?foo=not-json');
+      let controller = this.getController('index');
+      assert.deepEqual(controller.get('foo'), [], 'a value that is not JSON');
+
+      await this.transitionTo('/?foo=');
+      assert.deepEqual(controller.get('foo'), [], 'a value that is empty');
+
+      await this.transitionTo('/?foo=42');
+      assert.deepEqual(controller.get('foo'), [], 'JSON that is not an array');
+
+      await this.transitionTo('/?foo=%5B1%2C2%5D');
+      assert.deepEqual(controller.get('foo'), [1, 2], 'a serialized array still round-trips');
+    }
+
     async [`${testUnless(QP_EMBER_ARRAY.isRemoved)} @test Array query params can be pushed/popped`](
       assert
     ) {
