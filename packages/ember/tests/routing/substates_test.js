@@ -6,7 +6,12 @@ import { action } from '@ember/object';
 import { service } from '@ember/service';
 import { precompileTemplate } from '@ember/template-compilation';
 
-import { moduleFor, ApplicationTestCase, defineSimpleModifier, runTask } from 'internal-test-helpers';
+import {
+  moduleFor,
+  ApplicationTestCase,
+  defineSimpleModifier,
+  runTask,
+} from 'internal-test-helpers';
 import { settled } from '@ember/test-helpers';
 
 let counter;
