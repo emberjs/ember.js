@@ -8,7 +8,7 @@ import { isTransition, PARAMS_SYMBOL, QUERY_PARAMS_SYMBOL, STATE_SYMBOL } from '
 import { isParam, isPromise, merge } from './utils';
 import { throwIfAborted } from './transition-aborted-error';
 import type { EnterState, RouteManagement, RouteManager, RouteStateBucket } from './route-manager';
-import { hasClassicInterop, invokableFor } from './route-manager';
+import { hasClassicInterop, loadInvokable } from './route-manager';
 
 export type IModel = {} & {
   id?: string | number;
@@ -304,7 +304,7 @@ export default class InternalRouteInfo<R = unknown> {
         const enterPromise = manager.enter(bucket, navigationArgs);
         this.enterPromise = enterPromise;
 
-        const invokablePromise = Promise.resolve(invokableFor(manager, bucket));
+        const invokablePromise = Promise.resolve(loadInvokable(manager, bucket));
 
         return Promise.all([enterPromise, invokablePromise]).then(([enteredContext]) => {
           return enteredContext;
