@@ -634,6 +634,13 @@ class EmberRouter extends EmberObject {
       protected override scheduleOutletUpdate(): void {
         once(router as any, '_setOutlets');
       }
+
+      protected override reportSubstateInvokableError(
+        routeInfo: InternalRouteInfo,
+        error: unknown
+      ): void {
+        logError(error, `Error while loading the invokable for route: ${routeInfo.name}`);
+      }
     }
 
     let routerMicrolib = (this._routerMicrolib = new PrivateRouter());
@@ -772,12 +779,21 @@ class EmberRouter extends EmberObject {
 
     let root: OutletState | null = null;
     let parent: OutletState | null = null;
+    let stillLoading: Promise<object>[] = [];
 
     for (let routeInfo of routeInfos) {
       let { manager, bucket } = routeInfo;
       assert('Expected active route to have a manager and bucket', manager && bucket);
 
       let state = new OutletState(manager, bucket, routeInfo);
+
+      // A route's invokable is loaded when the route begins to enter, so it
+      // is ready by now. A substate is put in place directly, so its invokable
+      // may still be loading.
+      let pending = state.pendingInvokable;
+      if (pending !== undefined) {
+        stillLoading.push(pending);
+      }
 
       if (parent) {
         parent.outlets.main = state;
@@ -794,6 +810,24 @@ class EmberRouter extends EmberObject {
     // again with the correct values during the next turn of
     // the runloop
     if (root === null) {
+      return;
+    }
+
+    // Render once every level is ready, so that no level is missing from the
+    // pass. Each promise's own `then` is used: the classic manager returns
+    // RSVP promises, whose callbacks run inside the current run loop, so a
+    // loading template still renders right away.
+    if (stillLoading.length > 0) {
+      let remaining = stillLoading.length;
+      let settled = () => {
+        remaining--;
+        if (remaining === 0) {
+          once(this, this._setOutlets);
+        }
+      };
+      for (let pending of stillLoading) {
+        pending.then(settled, settled);
+      }
       return;
     }
 

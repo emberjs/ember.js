@@ -3,11 +3,13 @@ import { routeCapabilities, setRouteManager } from '@ember/routing';
 import { setComponentTemplate } from '@ember/component';
 import templateOnly from '@ember/component/template-only';
 import { ClassicRouteManager } from '@ember/-internals/routing/route-managers/classic/manager';
+import { getOnerror, setOnerror } from '@ember/-internals/error-handling';
 import {
   moduleFor,
   ApplicationTestCase,
   ModuleBasedTestResolver,
   runDestroy,
+  runLoopSettled,
   runTask,
 } from 'internal-test-helpers';
 import { registerDestructor } from '@ember/destroyable';
@@ -1194,6 +1196,199 @@ moduleFor(
 
       await this.visit('/blog/post/1');
       assert.strictEqual(this.element.textContent, 'app:blog:post', 'the engine route rendered');
+    }
+  }
+);
+
+// A non-classic `error` substate under a classic application, to control when
+// and whether the substate's invokable loads.
+class SubstateInvokableTestCase extends ApplicationTestCase {
+  constructor() {
+    super(...arguments);
+
+    this.router.map(function () {
+      this.route('broken');
+      this.route('fine');
+    });
+
+    this.add('template:application', precompileTemplate('app:{{outlet}}'));
+    this.add('template:fine', precompileTemplate('fine'));
+    this.add(
+      'route:broken',
+      class extends Route {
+        model() {
+          return reject({ msg: 'broken' });
+        }
+      }
+    );
+
+    // The router waits for an invokable that is loading before it renders. A
+    // mistake there can make it wait for ever, which hangs the whole test
+    // run. This turns that into a failure.
+    let Router = this.router;
+    let setOutlets = Router.prototype._setOutlets;
+    let calls = 0;
+    Router.prototype._setOutlets = function () {
+      calls++;
+      if (calls > 50) {
+        throw new Error('_setOutlets ran more than 50 times in one test');
+      }
+      return setOutlets.apply(this, arguments);
+    };
+  }
+
+  // Registers the `error` substate. Its manager gets the invokable from
+  // `getInvokable`.
+  addErrorSubstate(getInvokable) {
+    class SubstateRouteManager extends PlainRouteManager {
+      getInvokable() {
+        return getInvokable();
+      }
+    }
+    class SubstateRoute {}
+    setRouteManager(() => new SubstateRouteManager({}), SubstateRoute);
+
+    this.add('route:error', SubstateRoute);
+  }
+}
+
+const ErrorSubstate = setComponentTemplate(precompileTemplate('error'), templateOnly());
+
+moduleFor(
+  'Route manager - a substate that has not loaded its invokable',
+  class extends SubstateInvokableTestCase {
+    async ['@test nothing renders until the invokable has loaded'](assert) {
+      let invokable = defer();
+      this.addErrorSubstate(() => invokable.promise);
+
+      await this.visit('/broken');
+
+      assert.strictEqual(this.element.textContent, '', 'nothing rendered while it was loading');
+
+      runTask(() => this.appRouter._setOutlets());
+
+      assert.strictEqual(
+        this.element.textContent,
+        '',
+        'another outlet update did not render early'
+      );
+
+      invokable.resolve(ErrorSubstate);
+      await runLoopSettled();
+
+      assert.strictEqual(this.element.textContent, 'app:error', 'every level rendered together');
+    }
+  }
+);
+
+moduleFor(
+  'Route manager - an invokable that fails to load',
+  class extends SubstateInvokableTestCase {
+    constructor() {
+      super(...arguments);
+
+      this.errors = [];
+      this.previousOnerror = getOnerror();
+      setOnerror((error) => this.errors.push(error.message));
+
+      // What the router logged, as `[message, error message]`.
+      /* eslint-disable no-console */
+      this.logged = [];
+      this.previousConsoleError = console.error;
+      console.error = (message, errorMessage) => this.logged.push([message, errorMessage]);
+      /* eslint-enable no-console */
+    }
+
+    teardown() {
+      setOnerror(this.previousOnerror);
+      console.error = this.previousConsoleError; // eslint-disable-line no-console
+      super.teardown();
+    }
+
+    async ['@test a route fails its transition, and loads the invokable again on the next visit'](
+      assert
+    ) {
+      let attempts = 0;
+      class FlakyRouteManager extends PlainRouteManager {
+        getInvokable(bucket) {
+          attempts++;
+          return attempts === 1 ? reject(new Error('offline')) : super.getInvokable(bucket);
+        }
+      }
+      class FlakyRoute {}
+      setRouteManager(
+        () =>
+          new FlakyRouteManager({
+            flaky: setComponentTemplate(precompileTemplate('flaky'), templateOnly()),
+          }),
+        FlakyRoute
+      );
+
+      this.router.map(function () {
+        this.route('flaky');
+      });
+      this.add('route:flaky', FlakyRoute);
+
+      await this.visit('/fine');
+
+      let outcome = await this.applicationInstance
+        .lookup('service:router')
+        .transitionTo('flaky')
+        .then(
+          () => 'completed',
+          (error) => error.message
+        );
+      await runLoopSettled();
+
+      assert.strictEqual(outcome, 'offline', 'the transition failed with the load error');
+      assert.strictEqual(this.element.textContent, 'app:fine', 'the route was not entered');
+
+      await this.visit('/flaky');
+
+      assert.strictEqual(attempts, 2, 'the invokable was loaded again');
+      assert.strictEqual(this.element.textContent, 'app:flaky', 'the route rendered');
+    }
+
+    async ['@test a substate renders nothing, the routes above it render, and the error is reported'](
+      assert
+    ) {
+      this.addErrorSubstate(() => reject(new Error('no invokable')));
+
+      await this.visit('/broken');
+
+      assert.strictEqual(this.element.textContent, 'app:', 'the application template rendered');
+      assert.deepEqual(this.errors, ['no invokable'], 'the failed load was reported once');
+      assert.deepEqual(
+        this.logged,
+        [
+          ['Error while processing route: broken', undefined],
+          ['Error while loading the invokable for route: error', 'no invokable'],
+        ],
+        'a message that names the substate route was logged'
+      );
+    }
+
+    async ['@test a substate loads its invokable again the next time it is entered'](assert) {
+      let attempts = 0;
+      this.addErrorSubstate(() => {
+        attempts++;
+        return attempts === 1 ? reject(new Error('offline')) : resolve(ErrorSubstate);
+      });
+
+      await this.visit('/broken');
+
+      assert.strictEqual(this.element.textContent, 'app:', 'the substate rendered nothing');
+
+      runTask(() => this.appRouter._setOutlets());
+
+      assert.strictEqual(attempts, 1, 'rendering again did not load it again');
+
+      await this.visit('/fine');
+      await this.visit('/broken');
+
+      assert.strictEqual(attempts, 2, 'entering the substate again loaded it again');
+      assert.strictEqual(this.element.textContent, 'app:error', 'the substate rendered');
+      assert.deepEqual(this.errors, ['offline'], 'only the failed load was reported');
     }
   }
 );
