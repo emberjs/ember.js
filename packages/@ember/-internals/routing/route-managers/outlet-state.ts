@@ -29,7 +29,17 @@ export interface OutletParent {
 export class OutletState implements OutletParent {
   @tracked context: unknown;
 
-  @tracked invokable: object | undefined;
+  /**
+   * The loaded invokable. It is `undefined` when `pendingInvokable` is set.
+   */
+  invokable: object | undefined = undefined;
+
+  /**
+   * Set when the invokable has not loaded: the load is still running, or it
+   * failed. The router waits for a running load before it renders, so that
+   * this level renders in the same pass as the others.
+   */
+  pendingInvokable: Promise<object> | undefined = undefined;
 
   readonly outlets: {
     main: OutletState | undefined;
@@ -50,14 +60,10 @@ export class OutletState implements OutletParent {
 
     let invokable = invokableFor(manager, bucket);
     if (isPromise(invokable)) {
-      invokable.then(
-        (invokable) => {
-          this.invokable = invokable;
-        },
-        () => {
-          // getInvokable rejected; this level renders nothing.
-        }
-      );
+      // Still loading, or failed to load. The router does not render while a
+      // level is still loading, and a level that failed to load renders
+      // nothing.
+      this.pendingInvokable = invokable;
     } else {
       this.invokable = invokable;
     }

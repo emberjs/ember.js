@@ -743,6 +743,9 @@ class EmberRouter extends EmberObject {
     return true;
   }
 
+  // Invokable loads that have finished, whether they worked or failed.
+  _settledInvokables = new WeakSet<Promise<object>>();
+
   _setOutlets() {
     // This is triggered async during Route#willDestroy.
     // If the router is also being destroyed we do not want to
@@ -772,12 +775,23 @@ class EmberRouter extends EmberObject {
 
     let root: OutletState | null = null;
     let parent: OutletState | null = null;
+    let stillLoading: Promise<object>[] = [];
 
     for (let routeInfo of routeInfos) {
       let { manager, bucket } = routeInfo;
       assert('Expected active route to have a manager and bucket', manager && bucket);
 
       let state = new OutletState(manager, bucket, routeInfo);
+
+      // The router asks for a route's invokable when the route begins to
+      // enter. A substate skips that step, because an intermediate transition
+      // puts it in place directly, so its invokable is first requested here
+      // and may still be loading. A load that has failed stays a promise, and
+      // is not waited for again, so it cannot hold up rendering for ever.
+      let pending = state.pendingInvokable;
+      if (pending !== undefined && !this._settledInvokables.has(pending)) {
+        stillLoading.push(pending);
+      }
 
       if (parent) {
         parent.outlets.main = state;
@@ -794,6 +808,25 @@ class EmberRouter extends EmberObject {
     // again with the correct values during the next turn of
     // the runloop
     if (root === null) {
+      return;
+    }
+
+    // Render once every level is ready, so that no level is missing from the
+    // pass. Each promise's own `then` is used: the classic manager returns
+    // RSVP promises, whose callbacks run inside the current run loop, so a
+    // loading template still renders right away.
+    if (stillLoading.length > 0) {
+      let remaining = stillLoading.length;
+      for (let pending of stillLoading) {
+        let settled = () => {
+          this._settledInvokables.add(pending);
+          remaining--;
+          if (remaining === 0) {
+            once(this, this._setOutlets);
+          }
+        };
+        pending.then(settled, settled);
+      }
       return;
     }
 

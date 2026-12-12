@@ -8,6 +8,7 @@ import {
   ApplicationTestCase,
   ModuleBasedTestResolver,
   runDestroy,
+  runLoopSettled,
   runTask,
 } from 'internal-test-helpers';
 import { registerDestructor } from '@ember/destroyable';
@@ -1131,6 +1132,86 @@ moduleFor(
 
       await this.visit('/blog/post/1');
       assert.strictEqual(this.element.textContent, 'app:blog:post', 'the engine route rendered');
+    }
+  }
+);
+
+moduleFor(
+  'Route manager - a substate that has not loaded its invokable',
+  class extends ApplicationTestCase {
+    constructor() {
+      super(...arguments);
+
+      this.router.map(function () {
+        this.route('broken');
+      });
+
+      this.add('template:application', precompileTemplate('app:{{outlet}}'));
+      this.add(
+        'route:broken',
+        class extends Route {
+          model() {
+            return reject({ msg: 'broken' });
+          }
+        }
+      );
+    }
+
+    // Registers a non-classic `error` substate that gets its invokable from
+    // `getInvokable`.
+    addErrorSubstate(getInvokable) {
+      class SubstateRouteManager extends PlainRouteManager {
+        getInvokable() {
+          return getInvokable();
+        }
+      }
+      class SubstateRoute {}
+      setRouteManager(() => new SubstateRouteManager({}), SubstateRoute);
+
+      this.add('route:error', SubstateRoute);
+    }
+
+    async ['@test nothing renders until the invokable has loaded'](assert) {
+      let invokable = defer();
+      this.addErrorSubstate(() => invokable.promise);
+
+      await this.visit('/broken');
+
+      assert.strictEqual(this.element.textContent, '', 'nothing rendered while it was loading');
+
+      runTask(() => this.appRouter._setOutlets());
+
+      assert.strictEqual(
+        this.element.textContent,
+        '',
+        'another outlet update did not render early'
+      );
+
+      invokable.resolve(setComponentTemplate(precompileTemplate('error'), templateOnly()));
+      await runLoopSettled();
+
+      assert.strictEqual(this.element.textContent, 'app:error', 'every level rendered together');
+    }
+
+    async ['@test the routes above it still render when the invokable fails to load'](assert) {
+      this.addErrorSubstate(() => reject(new Error('no invokable')));
+
+      // The router waits for a substate's invokable before it renders. If it
+      // kept waiting for one that failed, this would never finish, so stop it.
+      let Router = this.router;
+      let setOutlets = Router.prototype._setOutlets;
+      let calls = 0;
+      Router.prototype._setOutlets = function () {
+        calls++;
+        if (calls > 20) {
+          throw new Error('_setOutlets kept waiting for an invokable that failed to load');
+        }
+        return setOutlets.apply(this, arguments);
+      };
+
+      await this.visit('/broken');
+
+      assert.strictEqual(this.element.textContent, 'app:', 'the application template rendered');
     }
   }
 );
