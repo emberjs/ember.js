@@ -736,6 +736,16 @@ moduleFor(
       return runTask(() => super.visit(...args));
     }
 
+    // The lifecycle hooks the manager has logged, in the order they ran, each
+    // as `<hook> <route name>`.
+    lifecycleHooks() {
+      let lifecycle = ['willEnter', 'enter', 'didEnter', 'willExit', 'exit', 'didExit'];
+
+      return this.log
+        .filter(([hook]) => lifecycle.includes(hook))
+        .map(([hook, routeName]) => `${hook} ${routeName}`);
+    }
+
     ['@test a pending model enters the loading substate through the manager'](assert) {
       let TestRoute = this.TestRoute;
       let deferred = defer();
@@ -826,27 +836,31 @@ moduleFor(
       this.log.length = 0;
 
       let promise = this.visit('/slow');
-      let exitHooks = () =>
-        this.log.filter(
-          ([h, n]) =>
-            (n === 'fast' && ['willExit', 'exit', 'didExit'].includes(h)) ||
-            (n === 'loading' && h === 'didEnter')
-        );
-      let expected = [
-        ['willExit', 'fast', true],
-        ['exit', 'fast'],
-        ['didEnter', 'loading', true],
-        ['didExit', 'fast'],
-      ];
 
       assert.equal(this.$('#app').text(), 'LOADING', 'the loading substate rendered');
-      assert.deepEqual(exitHooks(), expected, 'fast exited when the substate was entered');
+      assert.deepEqual(
+        this.lifecycleHooks(),
+        [
+          'willEnter slow',
+          'enter slow',
+          'willExit fast',
+          'exit fast',
+          'didEnter loading',
+          'didExit fast',
+        ],
+        'fast exited when the loading substate was entered'
+      );
 
+      this.log.length = 0;
       deferred.resolve();
       await promise;
 
       assert.equal(this.$('#app').text(), 'SLOW', 'the transition finished');
-      assert.deepEqual(exitHooks(), expected, 'fast exited only once');
+      assert.deepEqual(
+        this.lifecycleHooks(),
+        ['willExit loading', 'exit loading', 'didEnter slow', 'didExit loading'],
+        'fast did not exit again when the transition finished'
+      );
     }
   }
 );
