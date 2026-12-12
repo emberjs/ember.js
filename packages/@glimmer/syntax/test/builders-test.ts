@@ -2,14 +2,14 @@ import type { ASTv1 } from '@glimmer/syntax';
 
 import { builders as b, preprocess as parse } from '@glimmer/syntax';
 
-import { element } from './parser-node-test';
+import { buildElement } from './parser-node-test';
 import { astEqual } from './support';
 
 QUnit.module('[glimmer-syntax] AST Builders');
 
 QUnit.test('element uses comments as loc when comments is not an array', () => {
-  let actual = element('div', ['loc', b.loc(1, 1, 1, 1)]);
-  let expected = element('div', ['loc', b.loc(1, 1, 1, 1)]);
+  let actual = buildElement('div', ['loc', b.loc(1, 1, 1, 1)]);
+  let expected = buildElement('div', ['loc', b.loc(1, 1, 1, 1)]);
 
   astEqual(actual, expected);
 });
