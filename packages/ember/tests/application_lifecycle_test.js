@@ -1,9 +1,10 @@
+import { set } from '@ember/object';
 import { moduleFor, AutobootApplicationTestCase, runTask } from 'internal-test-helpers';
 import Route from '@ember/routing/route';
 import Router from '@ember/routing/router';
 import { precompileTemplate } from '@ember/template-compilation';
 import { getDebugFunction, setDebugFunction } from '@ember/debug';
-import { destroy } from '@ember/destroyable';
+import { destroy, isDestroyed } from '@ember/destroyable';
 
 const originalDebug = getDebugFunction('debug');
 const noop = function () {};
@@ -32,11 +33,15 @@ moduleFor(
 
         let SettingRoute = class extends Route {
           setupController() {
-            this.controller.set('selectedMenuItem', menuItem);
+            set(this.controller, 'selectedMenuItem', menuItem);
           }
           deactivate() {
-            /* `set` asserts on a destroyed controller, so this catches a wrong teardown order. */
-            this.controller.set('selectedMenuItem', null);
+            /* The plain Controller has no `isDestroyed` for `set` to check. */
+            if (isDestroyed(this.controller)) {
+              throw new Error('The controller was destroyed before its route deactivated');
+            }
+
+            set(this.controller, 'selectedMenuItem', null);
           }
         };
         this.add('route:index', SettingRoute);
@@ -60,28 +65,28 @@ moduleFor(
       assert
     ) {
       let { indexController, applicationController } = this;
-      assert.equal(indexController.get('selectedMenuItem'), this.menuItem);
-      assert.equal(applicationController.get('selectedMenuItem'), this.menuItem);
+      assert.equal(indexController.selectedMenuItem, this.menuItem);
+      assert.equal(applicationController.selectedMenuItem, this.menuItem);
 
       this.application.reset();
 
-      assert.equal(indexController.get('selectedMenuItem'), null);
-      assert.equal(applicationController.get('selectedMenuItem'), null);
+      assert.equal(indexController.selectedMenuItem, null);
+      assert.equal(applicationController.selectedMenuItem, null);
     }
 
     [`@test Destroying the application resets the router before the appInstance is destroyed`](
       assert
     ) {
       let { indexController, applicationController } = this;
-      assert.equal(indexController.get('selectedMenuItem'), this.menuItem);
-      assert.equal(applicationController.get('selectedMenuItem'), this.menuItem);
+      assert.equal(indexController.selectedMenuItem, this.menuItem);
+      assert.equal(applicationController.selectedMenuItem, this.menuItem);
 
       runTask(() => {
         this.application.destroy();
       });
 
-      assert.equal(indexController.get('selectedMenuItem'), null);
-      assert.equal(applicationController.get('selectedMenuItem'), null);
+      assert.equal(indexController.selectedMenuItem, null);
+      assert.equal(applicationController.selectedMenuItem, null);
     }
   }
 );

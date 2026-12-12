@@ -4,6 +4,7 @@ import { assert } from '@ember/debug';
 import { DEBUG } from '@glimmer/env';
 import type EngineInstance from '@ember/engine/instance';
 import { associateDestroyableChild } from '@glimmer/destroyable';
+import { set } from '@ember/-internals/metal/lib/property_set';
 import type {
   CapturedArguments,
   ComponentDefinition,
@@ -113,7 +114,14 @@ class MountManager
       controller = controllerFactory.create();
     } else {
       let model = valueForRef(modelRef);
-      controller = controllerFactory.create({ model });
+
+      /** The plain `Controller` asserts when `create` receives properties. */
+      if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
+        controller = controllerFactory.create();
+        controller.model = model;
+      } else {
+        controller = controllerFactory.create({ model });
+      }
     }
 
     let templateFactoryOrComponent = engine.lookup('template:application') as
@@ -202,7 +210,11 @@ class MountManager
     let { controller, modelRef } = bucket;
 
     if (modelRef !== undefined) {
-      controller.set('model', valueForRef(modelRef));
+      if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
+        controller.model = valueForRef(modelRef);
+      } else {
+        set(controller, 'model', valueForRef(modelRef));
+      }
     }
   }
 }
