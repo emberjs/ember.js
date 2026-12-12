@@ -1,392 +1,443 @@
-import {
-  moduleFor,
-  RenderingTestCase,
-  strip,
-  runTask,
-  expectDeprecation,
-  testUnless,
-} from 'internal-test-helpers';
-import { DEPRECATIONS } from '@ember/-internals/deprecations';
-
-import { get, set } from '@ember/object';
+import { tracked } from '@glimmer/tracking';
+import { module, test } from 'qunit';
+import { setupRenderingTest } from 'ember-qunit';
+import { render, settled } from '@ember/test-helpers';
 import { trackedArray } from '@ember/reactive/collections';
-import ObjectProxy from '@ember/object/proxy';
 
-moduleFor(
-  'Syntax test: {{#let as}}',
-  class extends RenderingTestCase {
-    templateFor({ cond, truthy, falsy }) {
-      return `{{#let ${cond} as |test|}}${truthy}{{else}}${falsy}{{/let}}`;
+class Person {
+  @tracked name;
+
+  constructor(name) {
+    this.name = name;
+  }
+}
+
+/**
+ * Nothing in these templates binds `name` or `ring`
+ * outside of a `{{#let}}` block.
+ * They are `undefined`, so a block param that
+ * leaked out of its block would show up in the text.
+ */
+let name;
+let ring;
+
+module('Syntax test: {{#let as}}', function (hooks) {
+  setupRenderingTest(hooks);
+
+  test('it renders the block if `undefined` is passed as an argument', async function (assert) {
+    class FooState {
+      @tracked foo = {};
     }
 
-    ['@test it renders the block if `undefined` is passed as an argument']() {
-      this.render(
-        strip`
-        {{#let this.foo.bar.baz as |thing|}}
+    let state = new FooState();
+
+    await render(
+      <template>
+        {{#let state.foo.bar.baz as |thing|}}
           value: "{{thing}}"
-        {{/let}}`,
-        { foo: {} }
-      );
-
-      this.assertText('value: ""');
-
-      runTask(() => this.rerender());
-
-      this.assertText('value: ""');
-
-      runTask(() => set(this.context, 'foo', { bar: { baz: 'Here!' } }));
-
-      this.assertText('value: "Here!"');
-
-      runTask(() => set(this.context, 'foo', {}));
-
-      this.assertText('value: ""');
-    }
-
-    ['@test it renders the block if arguments are falsey']() {
-      this.render(`{{#let this.cond1 this.cond2 as |cond|}}value: "{{this.cond1}}"{{/let}}`, {
-        cond1: false,
-      });
-
-      this.assertText('value: "false"');
-
-      runTask(() => this.rerender());
-
-      this.assertText('value: "false"');
-
-      runTask(() => set(this.context, 'cond1', ''));
-
-      this.assertText('value: ""');
-
-      runTask(() => set(this.context, 'cond1', 0));
-
-      this.assertText('value: "0"');
-    }
-
-    ['@test it yields multiple arguments in order']() {
-      this.render(`{{#let this.foo this.bar this.baz.name as |a b c|}}{{a}} {{b}} {{c}}{{/let}}`, {
-        foo: 'Señor Engineer',
-        bar: '',
-        baz: { name: 'Dale' },
-      });
-
-      this.assertText('Señor Engineer  Dale');
-
-      runTask(() => set(this.context, 'bar', 'Tom'));
-
-      this.assertText('Señor Engineer Tom Dale');
-    }
-
-    ['@test can access alias and original scope']() {
-      this.render(`{{#let this.person as |tom|}}{{this.title}}: {{tom.name}}{{/let}}`, {
-        title: 'Señor Engineer',
-        person: { name: 'Tom Dale' },
-      });
-
-      this.assertText('Señor Engineer: Tom Dale');
-
-      runTask(() => this.rerender());
-
-      this.assertText('Señor Engineer: Tom Dale');
-
-      runTask(() => {
-        set(this.context, 'person.name', 'Yehuda Katz');
-        set(this.context, 'title', 'Principal Engineer');
-      });
-
-      this.assertText('Principal Engineer: Yehuda Katz');
-
-      runTask(() => {
-        set(this.context, 'person', { name: 'Tom Dale' });
-        set(this.context, 'title', 'Señor Engineer');
-      });
-
-      this.assertText('Señor Engineer: Tom Dale');
-    }
-
-    ['@test the scoped variable is not available outside the {{#let}} block.']() {
-      this.render(`{{name}}-{{#let this.other as |name|}}{{name}}{{/let}}-{{name}}`, {
-        other: 'Yehuda',
-      });
-
-      this.assertText('-Yehuda-');
-
-      runTask(() => this.rerender());
-
-      this.assertText('-Yehuda-');
-
-      runTask(() => set(this.context, 'other', 'Chad'));
-
-      this.assertText('-Chad-');
-
-      runTask(() => set(this.context, 'name', 'Tom'));
-
-      this.assertText('-Chad-');
-
-      runTask(() => {
-        set(this.context, 'other', 'Yehuda');
-      });
-
-      this.assertText('-Yehuda-');
-    }
-
-    [`${testUnless(DEPRECATIONS.DEPRECATE_OBJECT_PROXY.isRemoved)} @test can access alias of a proxy`]() {
-      expectDeprecation(
-        /`ObjectProxy` is deprecated/,
-        DEPRECATIONS.DEPRECATE_OBJECT_PROXY.isEnabled
-      );
-
-      this.render(`{{#let this.proxy as |person|}}{{person.name}}{{/let}}`, {
-        proxy: ObjectProxy.create({ content: { name: 'Tom Dale' } }),
-      });
-
-      this.assertText('Tom Dale');
-
-      runTask(() => this.rerender());
-
-      this.assertText('Tom Dale');
-
-      runTask(() => set(this.context, 'proxy.name', 'Yehuda Katz'));
-
-      this.assertText('Yehuda Katz');
-
-      runTask(() => set(this.context, 'proxy.content', { name: 'Godfrey Chan' }));
-
-      this.assertText('Godfrey Chan');
-
-      runTask(() => set(this.context, 'proxy.content.name', 'Stefan Penner'));
-
-      this.assertText('Stefan Penner');
-
-      runTask(() => set(this.context, 'proxy.content', null));
-
-      this.assertText('');
-
-      runTask(() =>
-        set(this.context, 'proxy', ObjectProxy.create({ content: { name: 'Tom Dale' } }))
-      );
-
-      this.assertText('Tom Dale');
-    }
-
-    ['@test can access alias of an array']() {
-      this.render(
-        `{{#let this.arrayThing as |words|}}{{#each words as |word|}}{{word}}{{/each}}{{/let}}`,
-        {
-          arrayThing: trackedArray(['Hello', ' ', 'world']),
-        }
-      );
-
-      this.assertText('Hello world');
-
-      runTask(() => this.rerender());
-
-      this.assertText('Hello world');
-
-      runTask(() => {
-        let array = get(this.context, 'arrayThing');
-        array.splice(0, 1, 'Goodbye');
-        array.splice(1, 1);
-        array.splice(1, 0, ', ');
-        array.push('!');
-      });
-
-      this.assertText('Goodbye, world!');
-
-      runTask(() => set(this.context, 'arrayThing', ['Hello', ' ', 'world']));
-
-      this.assertText('Hello world');
-    }
-
-    ['@test `attrs` can be used as a block param [GH#14678]']() {
-      this.render('{{#let this.hash as |attrs|}}[{{this.hash.foo}}-{{attrs.foo}}]{{/let}}', {
-        hash: { foo: 'foo' },
-      });
-
-      this.assertText('[foo-foo]');
-
-      runTask(() => this.rerender());
-
-      this.assertText('[foo-foo]');
-
-      runTask(() => this.context.set('hash.foo', 'FOO'));
-
-      this.assertText('[FOO-FOO]');
-
-      runTask(() => this.context.set('hash.foo', 'foo'));
-
-      this.assertText('[foo-foo]');
-    }
-  }
-);
-
-moduleFor(
-  'Syntax test: Multiple {{#let as}} helpers',
-  class extends RenderingTestCase {
-    ['@test re-using the same variable with different {{#let}} blocks does not override each other']() {
-      this.render(
-        `Admin: {{#let this.admin as |person|}}{{person.name}}{{/let}} User: {{#let this.user as |person|}}{{person.name}}{{/let}}`,
-        {
-          admin: { name: 'Tom Dale' },
-          user: { name: 'Yehuda Katz' },
-        }
-      );
-
-      this.assertText('Admin: Tom Dale User: Yehuda Katz');
-
-      runTask(() => this.rerender());
-
-      this.assertText('Admin: Tom Dale User: Yehuda Katz');
-
-      runTask(() => {
-        set(this.context, 'admin.name', 'Godfrey Chan');
-        set(this.context, 'user.name', 'Stefan Penner');
-      });
-
-      this.assertText('Admin: Godfrey Chan User: Stefan Penner');
-
-      runTask(() => {
-        set(this.context, 'admin', { name: 'Tom Dale' });
-        set(this.context, 'user', { name: 'Yehuda Katz' });
-      });
-
-      this.assertText('Admin: Tom Dale User: Yehuda Katz');
-    }
-
-    ['@test the scoped variable is not available outside the {{#let}} block']() {
-      this.render(
-        `{{ring}}-{{#let this.first as |ring|}}{{ring}}-{{#let this.fifth as |ring|}}{{ring}}-{{#let this.ninth as |ring|}}{{ring}}-{{/let}}{{ring}}-{{/let}}{{ring}}-{{/let}}{{ring}}`,
-        {
-          first: 'Limbo',
-          fifth: 'Wrath',
-          ninth: 'Treachery',
-        }
-      );
-
-      this.assertText('-Limbo-Wrath-Treachery-Wrath-Limbo-');
-
-      runTask(() => this.rerender());
-
-      this.assertText('-Limbo-Wrath-Treachery-Wrath-Limbo-');
-
-      runTask(() => {
-        set(this.context, 'fifth', 'D');
-      });
-
-      this.assertText('-Limbo-D-Treachery-D-Limbo-');
-
-      runTask(() => {
-        set(this.context, 'first', 'I');
-        set(this.context, 'ninth', 'K');
-      });
-
-      this.assertText('-I-D-K-D-I-');
-
-      runTask(() => {
-        set(this.context, 'first', 'Limbo');
-        set(this.context, 'fifth', 'Wrath');
-        set(this.context, 'ninth', 'Treachery');
-      });
-
-      this.assertText('-Limbo-Wrath-Treachery-Wrath-Limbo-');
-    }
-
-    ['@test it should support {{#let name as |foo|}}, then {{#let foo as |bar|}}']() {
-      this.render(`{{#let this.name as |foo|}}{{#let foo as |bar|}}{{bar}}{{/let}}{{/let}}`, {
-        name: 'caterpillar',
-      });
-
-      this.assertText('caterpillar');
-
-      runTask(() => this.rerender());
-
-      this.assertText('caterpillar');
-
-      runTask(() => set(this.context, 'name', 'butterfly'));
-
-      this.assertText('butterfly');
-
-      runTask(() => set(this.context, 'name', 'caterpillar'));
-
-      this.assertText('caterpillar');
-    }
-
-    ['@test updating the context should update the alias']() {
-      this.render(`{{#let this as |person|}}{{person.name}}{{/let}}`, {
-        name: 'Los Pivots',
-      });
-
-      this.assertText('Los Pivots');
-
-      runTask(() => this.rerender());
-
-      this.assertText('Los Pivots');
-
-      runTask(() => set(this.context, 'name', "l'Pivots"));
-
-      this.assertText("l'Pivots");
-
-      runTask(() => set(this.context, 'name', 'Los Pivots'));
-
-      this.assertText('Los Pivots');
-    }
-
-    ['@test nested {{#let}} blocks should have access to root context']() {
-      this.render(
-        strip`
-        {{name}}
-        {{#let this.committer1.name as |name|}}
-          [{{name}}
-          {{#let this.committer2.name as |name|}}
-            [{{name}}]
-          {{/let}}
-          {{name}}]
         {{/let}}
-        {{name}}
-        {{#let this.committer2.name as |name|}}
-          [{{name}}
-          {{#let this.committer1.name as |name|}}
-            [{{name}}]
-          {{/let}}
-          {{name}}]
-        {{/let}}
-        {{name}}
-      `,
-        {
-          name: 'ebryn',
-          committer1: { name: 'trek' },
-          committer2: { name: 'machty' },
-        }
-      );
+      </template>
+    );
 
-      this.assertText('[trek[machty]trek][machty[trek]machty]');
+    await assert.stableRender();
+    assert.dom().hasText('value: ""');
 
-      runTask(() => this.rerender());
+    state.foo = { bar: { baz: 'Here!' } };
+    await settled();
 
-      this.assertText('[trek[machty]trek][machty[trek]machty]');
+    assert.dom().hasText('value: "Here!"');
 
-      runTask(() => set(this.context, 'name', 'chancancode'));
+    state.foo = {};
+    await settled();
 
-      this.assertText('[trek[machty]trek][machty[trek]machty]');
+    assert.dom().hasText('value: ""');
+  });
 
-      runTask(() => set(this.context, 'committer1', { name: 'krisselden' }));
-
-      this.assertText('[krisselden[machty]krisselden][machty[krisselden]machty]');
-
-      runTask(() => {
-        set(this.context, 'committer1.name', 'wycats');
-        set(this.context, 'committer2', { name: 'rwjblue' });
-      });
-
-      this.assertText('[wycats[rwjblue]wycats][rwjblue[wycats]rwjblue]');
-
-      runTask(() => {
-        set(this.context, 'name', 'ebryn');
-        set(this.context, 'committer1', { name: 'trek' });
-        set(this.context, 'committer2', { name: 'machty' });
-      });
-
-      this.assertText('[trek[machty]trek][machty[trek]machty]');
+  test('it renders the block if arguments are falsey', async function (assert) {
+    class CondState {
+      @tracked cond1 = false;
+      @tracked cond2;
     }
-  }
-);
+
+    let state = new CondState();
+
+    await render(
+      <template>
+        {{! eslint-disable-next-line no-unused-vars }}
+        {{#let state.cond1 state.cond2 as |cond|}}
+          value: "{{state.cond1}}"
+        {{/let}}
+      </template>
+    );
+
+    await assert.stableRender();
+    assert.dom().hasText('value: "false"');
+
+    state.cond1 = '';
+    await settled();
+
+    assert.dom().hasText('value: ""');
+
+    state.cond1 = 0;
+    await settled();
+
+    assert.dom().hasText('value: "0"');
+  });
+
+  test('it yields multiple arguments in order', async function (assert) {
+    class ArgsState {
+      @tracked foo = 'Señor Engineer';
+      @tracked bar = '';
+      @tracked baz = { name: 'Dale' };
+    }
+
+    let state = new ArgsState();
+
+    /**
+     * The block stays on one line,
+     * because the double space in the text matters.
+     */
+    await render(
+      <template>
+        {{#let state.foo state.bar state.baz.name as |a b c|}}{{a}} {{b}} {{c}}{{/let}}
+      </template>
+    );
+
+    await assert.stableRender('Señor Engineer  Dale');
+
+    state.bar = 'Tom';
+    await settled();
+
+    assert.dom().hasText('Señor Engineer Tom Dale');
+  });
+
+  test('can access alias and original scope', async function (assert) {
+    class ScopeState {
+      @tracked title = 'Señor Engineer';
+      @tracked person = new Person('Tom Dale');
+    }
+
+    let state = new ScopeState();
+
+    await render(
+      <template>
+        {{#let state.person as |tom|}}
+          {{state.title}}:
+          {{tom.name}}
+        {{/let}}
+      </template>
+    );
+
+    await assert.stableRender();
+    assert.dom().hasText('Señor Engineer: Tom Dale');
+
+    state.person.name = 'Yehuda Katz';
+    state.title = 'Principal Engineer';
+    await settled();
+
+    assert.dom().hasText('Principal Engineer: Yehuda Katz');
+
+    state.person = new Person('Tom Dale');
+    state.title = 'Señor Engineer';
+    await settled();
+
+    assert.dom().hasText('Señor Engineer: Tom Dale');
+  });
+
+  test('the scoped variable is not available outside the {{#let}} block.', async function (assert) {
+    class OtherState {
+      @tracked other = 'Yehuda';
+      @tracked name;
+    }
+
+    let state = new OtherState();
+
+    await render(
+      <template>{{name}}-{{#let state.other as |name|}}{{name}}{{/let}}-{{name}}</template>
+    );
+
+    await assert.stableRender();
+    assert.dom().hasText('-Yehuda-');
+
+    state.other = 'Chad';
+    await settled();
+
+    assert.dom().hasText('-Chad-');
+
+    state.name = 'Tom';
+    await settled();
+
+    assert.dom().hasText('-Chad-');
+
+    state.other = 'Yehuda';
+    await settled();
+
+    assert.dom().hasText('-Yehuda-');
+  });
+
+  test('can access alias of an array', async function (assert) {
+    class ArrayState {
+      @tracked arrayThing = trackedArray(['Hello', ' ', 'world']);
+    }
+
+    let state = new ArrayState();
+
+    await render(
+      <template>
+        {{#let state.arrayThing as |words|}}
+          {{#each words as |word|}}{{word}}{{/each}}
+        {{/let}}
+      </template>
+    );
+
+    await assert.stableRender();
+    assert.dom().hasText('Hello world');
+
+    let array = state.arrayThing;
+    array.splice(0, 1, 'Goodbye');
+    array.splice(1, 1);
+    array.splice(1, 0, ', ');
+    array.push('!');
+    await settled();
+
+    assert.dom().hasText('Goodbye, world!');
+
+    state.arrayThing = ['Hello', ' ', 'world'];
+    await settled();
+
+    assert.dom().hasText('Hello world');
+  });
+
+  test('`attrs` can be used as a block param [GH#14678]', async function (assert) {
+    class Hash {
+      @tracked foo = 'foo';
+    }
+
+    let hash = new Hash();
+
+    await render(
+      <template>
+        {{#let hash as |attrs|}}
+          [{{hash.foo}}-{{attrs.foo}}]
+        {{/let}}
+      </template>
+    );
+
+    await assert.stableRender();
+    assert.dom().hasText('[foo-foo]');
+
+    hash.foo = 'FOO';
+    await settled();
+
+    assert.dom().hasText('[FOO-FOO]');
+
+    hash.foo = 'foo';
+    await settled();
+
+    assert.dom().hasText('[foo-foo]');
+  });
+});
+
+module('Syntax test: Multiple {{#let as}} helpers', function (hooks) {
+  setupRenderingTest(hooks);
+
+  test('re-using the same variable with different {{#let}} blocks does not override each other', async function (assert) {
+    class PeopleState {
+      @tracked admin = new Person('Tom Dale');
+      @tracked user = new Person('Yehuda Katz');
+    }
+
+    let state = new PeopleState();
+
+    await render(
+      <template>
+        Admin:
+        {{#let state.admin as |person|}}
+          {{person.name}}
+        {{/let}}
+        User:
+        {{#let state.user as |person|}}
+          {{person.name}}
+        {{/let}}
+      </template>
+    );
+
+    await assert.stableRender();
+    assert.dom().hasText('Admin: Tom Dale User: Yehuda Katz');
+
+    state.admin.name = 'Godfrey Chan';
+    state.user.name = 'Stefan Penner';
+    await settled();
+
+    assert.dom().hasText('Admin: Godfrey Chan User: Stefan Penner');
+
+    state.admin = new Person('Tom Dale');
+    state.user = new Person('Yehuda Katz');
+    await settled();
+
+    assert.dom().hasText('Admin: Tom Dale User: Yehuda Katz');
+  });
+
+  test('the scoped variable is not available outside the {{#let}} block', async function (assert) {
+    class RingState {
+      @tracked first = 'Limbo';
+      @tracked fifth = 'Wrath';
+      @tracked ninth = 'Treachery';
+    }
+
+    let state = new RingState();
+
+    await render(
+      <template>
+        {{ring}}-
+        {{~#let state.first as |ring|~}}
+          {{ring}}-
+          {{~#let state.fifth as |ring|~}}
+            {{ring}}-
+            {{~#let state.ninth as |ring|~}}
+              {{ring}}-
+            {{~/let~}}
+            {{ring}}-
+          {{~/let~}}
+          {{ring}}-
+        {{~/let~}}
+        {{ring}}
+      </template>
+    );
+
+    await assert.stableRender();
+    assert.dom().hasText('-Limbo-Wrath-Treachery-Wrath-Limbo-');
+
+    state.fifth = 'D';
+    await settled();
+
+    assert.dom().hasText('-Limbo-D-Treachery-D-Limbo-');
+
+    state.first = 'I';
+    state.ninth = 'K';
+    await settled();
+
+    assert.dom().hasText('-I-D-K-D-I-');
+
+    state.first = 'Limbo';
+    state.fifth = 'Wrath';
+    state.ninth = 'Treachery';
+    await settled();
+
+    assert.dom().hasText('-Limbo-Wrath-Treachery-Wrath-Limbo-');
+  });
+
+  test('it should support {{#let name as |foo|}}, then {{#let foo as |bar|}}', async function (assert) {
+    class NameState {
+      @tracked name = 'caterpillar';
+    }
+
+    let state = new NameState();
+
+    await render(
+      <template>
+        {{#let state.name as |foo|}}
+          {{#let foo as |bar|}}
+            {{bar}}
+          {{/let}}
+        {{/let}}
+      </template>
+    );
+
+    await assert.stableRender();
+    assert.dom().hasText('caterpillar');
+
+    state.name = 'butterfly';
+    await settled();
+
+    assert.dom().hasText('butterfly');
+
+    state.name = 'caterpillar';
+    await settled();
+
+    assert.dom().hasText('caterpillar');
+  });
+
+  test('updating the context should update the alias', async function (assert) {
+    let state = new Person('Los Pivots');
+
+    await render(
+      <template>
+        {{#let state as |person|}}
+          {{person.name}}
+        {{/let}}
+      </template>
+    );
+
+    await assert.stableRender();
+    assert.dom().hasText('Los Pivots');
+
+    state.name = "l'Pivots";
+    await settled();
+
+    assert.dom().hasText("l'Pivots");
+
+    state.name = 'Los Pivots';
+    await settled();
+
+    assert.dom().hasText('Los Pivots');
+  });
+
+  test('nested {{#let}} blocks should have access to root context', async function (assert) {
+    class CommitterState {
+      @tracked name = 'ebryn';
+      @tracked committer1 = new Person('trek');
+      @tracked committer2 = new Person('machty');
+    }
+
+    let state = new CommitterState();
+
+    await render(
+      <template>
+        {{name}}
+        {{~#let state.committer1.name as |name|~}}
+          [{{name}}
+          {{~#let state.committer2.name as |name|~}}
+            [{{name}}]
+          {{~/let~}}
+          {{name}}]
+        {{~/let~}}
+        {{name}}
+        {{~#let state.committer2.name as |name|~}}
+          [{{name}}
+          {{~#let state.committer1.name as |name|~}}
+            [{{name}}]
+          {{~/let~}}
+          {{name}}]
+        {{~/let~}}
+        {{name}}
+      </template>
+    );
+
+    await assert.stableRender();
+    assert.dom().hasText('[trek[machty]trek][machty[trek]machty]');
+
+    state.name = 'chancancode';
+    await settled();
+
+    assert.dom().hasText('[trek[machty]trek][machty[trek]machty]');
+
+    state.committer1 = new Person('krisselden');
+    await settled();
+
+    assert.dom().hasText('[krisselden[machty]krisselden][machty[krisselden]machty]');
+
+    state.committer1.name = 'wycats';
+    state.committer2 = new Person('rwjblue');
+    await settled();
+
+    assert.dom().hasText('[wycats[rwjblue]wycats][rwjblue[wycats]rwjblue]');
+
+    state.name = 'ebryn';
+    state.committer1 = new Person('trek');
+    state.committer2 = new Person('machty');
+    await settled();
+
+    assert.dom().hasText('[trek[machty]trek][machty[trek]machty]');
+  });
+});

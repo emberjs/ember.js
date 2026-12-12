@@ -1,373 +1,442 @@
-import { RenderingTestCase, moduleFor, runTask } from 'internal-test-helpers';
-
-import { set } from '@ember/object';
-import { precompileTemplate } from '@ember/template-compilation';
-import { setComponentTemplate } from '@glimmer/manager';
-
 import Component from '@glimmer/component';
+import { tracked } from '@glimmer/tracking';
+import { module, test } from 'qunit';
+import { setupRenderingTest } from 'ember-qunit';
+import { render, settled } from '@ember/test-helpers';
 
-moduleFor(
-  'Helpers test: {{yield}} helper',
-  class extends RenderingTestCase {
-    ['@test can yield to a default block']() {
-      this.owner.register(
-        'component:yield-comp',
-        setComponentTemplate(
-          precompileTemplate('[In layout:] {{yield}}'),
-          class extends Component {}
-        )
-      );
+class State {
+  @tracked object;
+  @tracked list;
+  @tracked boolean;
+  @tracked text;
+  @tracked title;
+  @tracked boundText;
+  @tracked item;
 
-      this.render('{{#yield-comp}}[In Block:] {{this.object.title}}{{/yield-comp}}', {
-        object: { title: 'Seattle' },
-      });
-      this.assertText('[In layout:] [In Block:] Seattle');
+  constructor(fields) {
+    Object.assign(this, fields);
+  }
+}
 
-      this.assertStableRerender();
+class Place {
+  @tracked title;
 
-      runTask(() => set(this.context, 'object.title', 'Vancouver'));
-      this.assertText('[In layout:] [In Block:] Vancouver');
+  constructor(title) {
+    this.title = title;
+  }
+}
 
-      runTask(() => set(this.context, 'object', { title: 'Seattle' }));
-      this.assertText('[In layout:] [In Block:] Seattle');
+module('Helpers test: {{yield}} helper', function (hooks) {
+  setupRenderingTest(hooks);
+
+  test('can yield to a default block', async function (assert) {
+    class YieldComp extends Component {
+      <template>[In layout:] {{yield}}</template>
     }
 
-    ['@test can yield to a named block']() {
-      // This test fails when the default Ember component backing class is used:
-      this.owner.register(
-        'component:yield-comp',
-        setComponentTemplate(
-          precompileTemplate('[In layout:] {{yield to="block"}}'),
-          class extends Component {}
-        )
-      );
+    let state = new State({ object: new Place('Seattle') });
 
-      this.render('<YieldComp><:block>[In block:] {{this.object.title}}</:block></YieldComp>', {
-        object: { title: 'Seattle' },
-      });
+    await render(
+      <template>
+        <YieldComp>[In Block:] {{state.object.title}}</YieldComp>
+      </template>
+    );
+    assert.dom().hasText('[In layout:] [In Block:] Seattle');
 
-      this.assertText('[In layout:] [In block:] Seattle');
+    await assert.stableRender();
 
-      this.assertStableRerender();
+    state.object.title = 'Vancouver';
+    await settled();
+    assert.dom().hasText('[In layout:] [In Block:] Vancouver');
 
-      runTask(() => set(this.context, 'object.title', 'Vancouver'));
-      this.assertText('[In layout:] [In block:] Vancouver');
+    state.object = new Place('Seattle');
+    await settled();
+    assert.dom().hasText('[In layout:] [In Block:] Seattle');
+  });
 
-      runTask(() => set(this.context, 'object', { title: 'Seattle' }));
-      this.assertText('[In layout:] [In block:] Seattle');
+  test('can yield to a named block', async function (assert) {
+    /**
+     * This test fails when the default Ember component
+     * backing class is used.
+     */
+    class YieldComp extends Component {
+      <template>[In layout:] {{yield to='block'}}</template>
     }
 
-    ['@test <:else> and <:inverse> named blocks']() {
-      this.owner.register(
-        'component:yielder',
-        setComponentTemplate(
-          precompileTemplate(
-            '[:else][{{has-block "else"}}][{{yield to="else"}}][:inverse][{{has-block "inverse"}}][{{yield to="inverse"}}]'
-          ),
-          class extends Component {}
-        )
-      );
+    let state = new State({ object: new Place('Seattle') });
 
-      this.render(
-        '[<Yielder />]' +
-          '[<Yielder><:else>Hello</:else></Yielder>]' +
-          '[<Yielder><:inverse>Goodbye</:inverse></Yielder>]'
-      );
+    await render(
+      <template>
+        <YieldComp>
+          <:block>[In block:] {{state.object.title}}</:block>
+        </YieldComp>
+      </template>
+    );
 
-      this.assertText(
+    assert.dom().hasText('[In layout:] [In block:] Seattle');
+
+    await assert.stableRender();
+
+    state.object.title = 'Vancouver';
+    await settled();
+    assert.dom().hasText('[In layout:] [In block:] Vancouver');
+
+    state.object = new Place('Seattle');
+    await settled();
+    assert.dom().hasText('[In layout:] [In block:] Seattle');
+  });
+
+  test('<:else> and <:inverse> named blocks', async function (assert) {
+    class Yielder extends Component {
+      <template>
+        [:else][{{has-block 'else'}}][{{yield to='else'}}][:inverse][{{has-block
+          'inverse'
+        }}][{{yield to='inverse'}}]
+      </template>
+    }
+
+    await render(
+      <template>
+        [<Yielder />][<Yielder><:else>Hello</:else></Yielder>][<Yielder><:inverse
+          >Goodbye</:inverse></Yielder>]
+      </template>
+    );
+
+    assert
+      .dom()
+      .hasText(
         '[[:else][false][][:inverse][false][]]' +
           '[[:else][true][Hello][:inverse][true][Hello]]' +
           '[[:else][true][Goodbye][:inverse][true][Goodbye]]'
       );
 
-      this.assertStableRerender();
+    await assert.stableRender();
+  });
+
+  test('templates should yield to block inside a nested component', async function (assert) {
+    class OuterComp extends Component {
+      <template>
+        <div>[In layout:] {{yield}}</div>
+      </template>
     }
 
-    ['@test templates should yield to block inside a nested component']() {
-      this.owner.register(
-        'component:outer-comp',
-        setComponentTemplate(
-          precompileTemplate('<div>[In layout:] {{yield}}</div>'),
-          class extends Component {}
-        )
-      );
-      this.owner.register(
-        'component:inner-comp',
-        setComponentTemplate(
-          precompileTemplate('{{#outer-comp}}[In Block:] {{@object.title}}{{/outer-comp}}'),
-          class extends Component {}
-        )
-      );
-
-      this.render('{{inner-comp object=this.object}}', {
-        object: { title: 'Seattle' },
-      });
-      this.assertText('[In layout:] [In Block:] Seattle');
-
-      this.assertStableRerender();
-
-      runTask(() => set(this.context, 'object.title', 'Vancouver'));
-      this.assertText('[In layout:] [In Block:] Vancouver');
-
-      runTask(() => set(this.context, 'object', { title: 'Seattle' }));
-      this.assertText('[In layout:] [In Block:] Seattle');
+    class InnerComp extends Component {
+      <template>
+        <OuterComp>[In Block:] {{@object.title}}</OuterComp>
+      </template>
     }
 
-    ['@test templates should yield to block, when the yield is embedded in a each helper']() {
-      let list = [1, 2, 3];
+    let state = new State({ object: new Place('Seattle') });
 
-      this.owner.register(
-        'component:outer-comp',
-        setComponentTemplate(
-          precompileTemplate('{{#each @list as |item|}}{{yield}}{{/each}}'),
-          class extends Component {}
-        )
-      );
+    await render(<template><InnerComp @object={{state.object}} /></template>);
+    assert.dom().hasText('[In layout:] [In Block:] Seattle');
 
-      this.render('{{#outer-comp list=this.list}}Hello{{/outer-comp}}', {
-        list: list,
-      });
-      this.assertText('HelloHelloHello');
+    await assert.stableRender();
 
-      this.assertStableRerender();
+    state.object.title = 'Vancouver';
+    await settled();
+    assert.dom().hasText('[In layout:] [In Block:] Vancouver');
 
-      runTask(() => set(this.context, 'list', [4, 5]));
-      this.assertText('HelloHello');
+    state.object = new Place('Seattle');
+    await settled();
+    assert.dom().hasText('[In layout:] [In Block:] Seattle');
+  });
 
-      runTask(() => set(this.context, 'list', list));
-      this.assertText('HelloHelloHello');
+  test('templates should yield to block, when the yield is embedded in a each helper', async function (assert) {
+    let list = [1, 2, 3];
+
+    class OuterComp extends Component {
+      <template>{{#each @list}}{{yield}}{{/each}}</template>
     }
 
-    ['@test templates should yield to block, when the yield is embedded in a if helper']() {
-      this.owner.register(
-        'component:outer-comp',
-        setComponentTemplate(
-          precompileTemplate('{{#if @boolean}}{{yield}}{{/if}}'),
-          class extends Component {}
-        )
-      );
+    let state = new State({ list });
 
-      this.render('{{#outer-comp boolean=this.boolean}}Hello{{/outer-comp}}', {
-        boolean: true,
-      });
-      this.assertText('Hello');
+    await render(
+      <template>
+        <OuterComp @list={{state.list}}>Hello</OuterComp>
+      </template>
+    );
+    assert.dom().hasText('HelloHelloHello');
 
-      this.assertStableRerender();
+    await assert.stableRender();
 
-      runTask(() => set(this.context, 'boolean', false));
-      this.assertText('');
+    state.list = [4, 5];
+    await settled();
+    assert.dom().hasText('HelloHello');
 
-      runTask(() => set(this.context, 'boolean', true));
-      this.assertText('Hello');
+    state.list = list;
+    await settled();
+    assert.dom().hasText('HelloHelloHello');
+  });
+
+  test('templates should yield to block, when the yield is embedded in a if helper', async function (assert) {
+    class OuterComp extends Component {
+      <template>{{#if @boolean}}{{yield}}{{/if}}</template>
     }
 
-    ['@test simple curlies inside of a yielded block should work when the yield is nested inside of another view']() {
-      this.owner.register(
-        'component:kiwi-comp',
-        setComponentTemplate(
-          precompileTemplate('{{#if @falsy}}{{else}}{{yield}}{{/if}}'),
-          class extends Component {}
-        )
-      );
+    let state = new State({ boolean: true });
 
-      this.render('{{#kiwi-comp}}{{this.text}}{{/kiwi-comp}}', { text: 'ohai' });
-      this.assertText('ohai');
+    await render(
+      <template>
+        <OuterComp @boolean={{state.boolean}}>Hello</OuterComp>
+      </template>
+    );
+    assert.dom().hasText('Hello');
 
-      this.assertStableRerender();
+    await assert.stableRender();
 
-      runTask(() => set(this.context, 'text', 'portland'));
-      this.assertText('portland');
+    state.boolean = false;
+    await settled();
+    assert.dom().hasNoText();
 
-      runTask(() => set(this.context, 'text', 'ohai'));
-      this.assertText('ohai');
+    state.boolean = true;
+    await settled();
+    assert.dom().hasText('Hello');
+  });
+
+  test('simple curlies inside of a yielded block should work when the yield is nested inside of another view', async function (assert) {
+    class KiwiComp extends Component {
+      <template>{{#if @falsy}}{{else}}{{yield}}{{/if}}</template>
     }
 
-    ['@test nested simple curlies inside of a yielded block should work when the yield is nested inside of another view']() {
-      this.owner.register(
-        'component:parent-comp',
-        setComponentTemplate(
-          precompileTemplate('{{#if @falsy}}{{else}}{{yield}}{{/if}}'),
-          class extends Component {}
-        )
-      );
-      this.owner.register(
-        'component:child-comp',
-        setComponentTemplate(
-          precompileTemplate('{{#if @falsy}}{{else}}{{@text}}{{/if}}'),
-          class extends Component {}
-        )
-      );
+    let state = new State({ text: 'ohai' });
 
-      this.render('{{#parent-comp}}{{child-comp text=this.text}}{{/parent-comp}}', {
-        text: 'ohai',
-      });
-      this.assertText('ohai');
+    await render(
+      <template>
+        <KiwiComp>{{state.text}}</KiwiComp>
+      </template>
+    );
+    assert.dom().hasText('ohai');
 
-      this.assertStableRerender();
+    await assert.stableRender();
 
-      runTask(() => set(this.context, 'text', 'portland'));
-      this.assertText('portland');
+    state.text = 'portland';
+    await settled();
+    assert.dom().hasText('portland');
 
-      runTask(() => set(this.context, 'text', 'ohai'));
-      this.assertText('ohai');
+    state.text = 'ohai';
+    await settled();
+    assert.dom().hasText('ohai');
+  });
+
+  test('nested simple curlies inside of a yielded block should work when the yield is nested inside of another view', async function (assert) {
+    class ParentComp extends Component {
+      <template>{{#if @falsy}}{{else}}{{yield}}{{/if}}</template>
     }
 
-    ['@test yielding to a non-existent block is not an error']() {
-      this.owner.register(
-        'component:yielding-comp',
-        setComponentTemplate(precompileTemplate('Hello:{{yield}}'), class extends Component {})
-      );
-      this.owner.register(
-        'component:outer-comp',
-        setComponentTemplate(
-          precompileTemplate('{{yielding-comp}} {{@title}}'),
-          class extends Component {}
-        )
-      );
-
-      this.render('{{outer-comp title=this.title}}', { title: 'Mr. Selden' });
-
-      this.assertText('Hello: Mr. Selden');
-
-      this.assertStableRerender();
-
-      runTask(() => set(this.context, 'title', 'Mr. Chag'));
-      this.assertText('Hello: Mr. Chag');
-
-      runTask(() => set(this.context, 'title', 'Mr. Selden'));
-      this.assertText('Hello: Mr. Selden');
+    class ChildComp extends Component {
+      <template>{{#if @falsy}}{{else}}{{@text}}{{/if}}</template>
     }
 
-    ['@test yield uses the original context']() {
-      let KiwiCompComponent = class extends Component {
-        boundText = 'Inner';
-      };
+    let state = new State({ text: 'ohai' });
 
-      this.owner.register(
-        'component:kiwi-comp',
-        setComponentTemplate(
-          precompileTemplate('<p>{{this.boundText}}</p><p>{{yield}}</p>'),
-          KiwiCompComponent
-        )
-      );
+    await render(
+      <template>
+        <ParentComp><ChildComp @text={{state.text}} /></ParentComp>
+      </template>
+    );
+    assert.dom().hasText('ohai');
 
-      this.render('{{#kiwi-comp}}{{this.boundText}}{{/kiwi-comp}}', {
-        boundText: 'Original',
-      });
-      this.assertText('InnerOriginal');
+    await assert.stableRender();
 
-      this.assertStableRerender();
+    state.text = 'portland';
+    await settled();
+    assert.dom().hasText('portland');
 
-      runTask(() => set(this.context, 'boundText', 'Otherworld'));
-      this.assertText('InnerOtherworld');
+    state.text = 'ohai';
+    await settled();
+    assert.dom().hasText('ohai');
+  });
 
-      runTask(() => set(this.context, 'boundText', 'Original'));
-      this.assertText('InnerOriginal');
+  test('yielding to a non-existent block is not an error', async function (assert) {
+    class YieldingComp extends Component {
+      <template>Hello:{{yield}}</template>
     }
 
-    ["@test outer block param doesn't mask inner component property"]() {
-      let KiwiCompComponent = class extends Component {
-        boundText = 'Inner';
-      };
-
-      this.owner.register(
-        'component:kiwi-comp',
-        setComponentTemplate(
-          precompileTemplate('<p>{{this.boundText}}</p><p>{{yield}}</p>'),
-          KiwiCompComponent
-        )
-      );
-
-      this.render('{{#let this.boundText as |item|}}{{#kiwi-comp}}{{item}}{{/kiwi-comp}}{{/let}}', {
-        boundText: 'Outer',
-      });
-      this.assertText('InnerOuter');
-
-      this.assertStableRerender();
-
-      runTask(() => set(this.context, 'boundText', 'Otherworld'));
-      this.assertText('InnerOtherworld');
-
-      runTask(() => set(this.context, 'boundText', 'Outer'));
-      this.assertText('InnerOuter');
+    class OuterComp extends Component {
+      <template><YieldingComp /> {{@title}}</template>
     }
 
-    ["@test inner block param doesn't mask yield property"]() {
-      let KiwiCompComponent = class extends Component {
-        boundText = 'Inner';
-      };
+    let state = new State({ title: 'Mr. Selden' });
 
-      this.owner.register(
-        'component:kiwi-comp',
-        setComponentTemplate(
-          precompileTemplate(
-            '{{#let this.boundText as |item|}}<p>{{item}}</p><p>{{yield}}</p>{{/let}}'
-          ),
-          KiwiCompComponent
-        )
-      );
+    await render(<template><OuterComp @title={{state.title}} /></template>);
 
-      this.render('{{#kiwi-comp}}{{this.item}}{{/kiwi-comp}}', { item: 'Outer' });
-      this.assertText('InnerOuter');
+    assert.dom().hasText('Hello: Mr. Selden');
 
-      this.assertStableRerender();
+    await assert.stableRender();
 
-      runTask(() => set(this.context, 'item', 'Otherworld'));
-      this.assertText('InnerOtherworld');
+    state.title = 'Mr. Chag';
+    await settled();
+    assert.dom().hasText('Hello: Mr. Chag');
 
-      runTask(() => set(this.context, 'item', 'Outer'));
-      this.assertText('InnerOuter');
+    state.title = 'Mr. Selden';
+    await settled();
+    assert.dom().hasText('Hello: Mr. Selden');
+  });
+
+  test('yield uses the original context', async function (assert) {
+    class KiwiComp extends Component {
+      boundText = 'Inner';
+
+      <template>
+        <p>{{this.boundText}}</p><p>{{yield}}</p>
+      </template>
     }
 
-    ['@test can bind a block param to a component and use it in yield']() {
-      this.owner.register(
-        'component:kiwi-comp',
-        setComponentTemplate(
-          precompileTemplate('<p>{{@content}}</p><p>{{yield}}</p>'),
-          class extends Component {}
-        )
-      );
+    let state = new State({ boundText: 'Original' });
 
-      this.render(
-        '{{#let this.boundText as |item|}}{{#kiwi-comp content=item}}{{item}}{{/kiwi-comp}}{{/let}}',
-        { boundText: 'Outer' }
-      );
-      this.assertText('OuterOuter');
+    /**
+     * The block reads `this.boundText` of the component
+     * that passes it, not of the component that yields.
+     */
+    class Outer extends Component {
+      get boundText() {
+        return state.boundText;
+      }
 
-      this.assertStableRerender();
-
-      runTask(() => set(this.context, 'boundText', 'Update'));
-      this.assertText('UpdateUpdate');
-
-      runTask(() => set(this.context, 'boundText', 'Outer'));
-      this.assertText('OuterOuter');
+      <template>
+        <KiwiComp>{{this.boundText}}</KiwiComp>
+      </template>
     }
 
-    ['@test yield with nested components (#3220)']() {
-      this.owner.register(
-        'component:inner-component',
-        setComponentTemplate(precompileTemplate('{{yield}}'), class extends Component {})
-      );
-      this.owner.register(
-        'component:outer-component',
-        setComponentTemplate(
-          precompileTemplate('{{#inner-component}}<span>{{yield}}</span>{{/inner-component}}'),
-          class extends Component {}
-        )
-      );
+    await render(<template><Outer /></template>);
+    assert.dom().hasText('InnerOriginal');
 
-      this.render('{{#outer-component}}Hello {{this.boundText}}{{/outer-component}}', {
-        boundText: 'world',
-      });
-      this.assertText('Hello world');
+    await assert.stableRender();
 
-      this.assertStableRerender();
+    state.boundText = 'Otherworld';
+    await settled();
+    assert.dom().hasText('InnerOtherworld');
 
-      runTask(() => set(this.context, 'boundText', 'update'));
-      this.assertText('Hello update');
+    state.boundText = 'Original';
+    await settled();
+    assert.dom().hasText('InnerOriginal');
+  });
 
-      runTask(() => set(this.context, 'boundText', 'world'));
-      this.assertText('Hello world');
+  test("outer block param doesn't mask inner component property", async function (assert) {
+    class KiwiComp extends Component {
+      boundText = 'Inner';
+
+      <template>
+        <p>{{this.boundText}}</p><p>{{yield}}</p>
+      </template>
     }
-  }
-);
+
+    let state = new State({ boundText: 'Outer' });
+
+    await render(
+      <template>
+        {{#let state.boundText as |item|}}<KiwiComp>{{item}}</KiwiComp>{{/let}}
+      </template>
+    );
+    assert.dom().hasText('InnerOuter');
+
+    await assert.stableRender();
+
+    state.boundText = 'Otherworld';
+    await settled();
+    assert.dom().hasText('InnerOtherworld');
+
+    state.boundText = 'Outer';
+    await settled();
+    assert.dom().hasText('InnerOuter');
+  });
+
+  test("inner block param doesn't mask yield property", async function (assert) {
+    class KiwiComp extends Component {
+      boundText = 'Inner';
+
+      <template>
+        {{#let this.boundText as |item|}}<p>{{item}}</p><p>{{yield}}</p>{{/let}}
+      </template>
+    }
+
+    let state = new State({ item: 'Outer' });
+
+    /**
+     * The block reads `this.item` of the component that
+     * passes it, not the `item` block param of the
+     * component that yields.
+     */
+    class Outer extends Component {
+      get item() {
+        return state.item;
+      }
+
+      <template>
+        <KiwiComp>{{this.item}}</KiwiComp>
+      </template>
+    }
+
+    await render(<template><Outer /></template>);
+    assert.dom().hasText('InnerOuter');
+
+    await assert.stableRender();
+
+    state.item = 'Otherworld';
+    await settled();
+    assert.dom().hasText('InnerOtherworld');
+
+    state.item = 'Outer';
+    await settled();
+    assert.dom().hasText('InnerOuter');
+  });
+
+  test('can bind a block param to a component and use it in yield', async function (assert) {
+    class KiwiComp extends Component {
+      <template>
+        <p>{{@content}}</p><p>{{yield}}</p>
+      </template>
+    }
+
+    let state = new State({ boundText: 'Outer' });
+
+    await render(
+      <template>
+        {{#let state.boundText as |item|}}<KiwiComp @content={{item}}>{{item}}</KiwiComp>{{/let}}
+      </template>
+    );
+    assert.dom().hasText('OuterOuter');
+
+    await assert.stableRender();
+
+    state.boundText = 'Update';
+    await settled();
+    assert.dom().hasText('UpdateUpdate');
+
+    state.boundText = 'Outer';
+    await settled();
+    assert.dom().hasText('OuterOuter');
+  });
+
+  test('yield with nested components (#3220)', async function (assert) {
+    class InnerComponent extends Component {
+      <template>{{yield}}</template>
+    }
+
+    class OuterComponent extends Component {
+      <template>
+        <InnerComponent><span>{{yield}}</span></InnerComponent>
+      </template>
+    }
+
+    let state = new State({ boundText: 'world' });
+
+    await render(
+      <template>
+        <OuterComponent>Hello {{state.boundText}}</OuterComponent>
+      </template>
+    );
+    assert.dom().hasText('Hello world');
+
+    await assert.stableRender();
+
+    state.boundText = 'update';
+    await settled();
+    assert.dom().hasText('Hello update');
+
+    state.boundText = 'world';
+    await settled();
+    assert.dom().hasText('Hello world');
+  });
+});
