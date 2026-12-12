@@ -80,6 +80,13 @@ function opensCurlies(node: ASTv1.Node): boolean {
   );
 }
 
+/**
+ * A comment ends at its first `}}`, so a `}` after it is text.
+ */
+function closesCurlies(node: ASTv1.Node): boolean {
+  return node.type === 'MustacheStatement' || node.type === 'BlockStatement';
+}
+
 export default class Printer {
   private buffer = '';
   private options: PrinterOptions;
@@ -261,15 +268,19 @@ export default class Printer {
    * @param inCurlies the list is a block body: `}}` is before it and `{{` is after it
    */
   private siblings(nodes: ASTv1.Node[], inCurlies: boolean, isInAttr?: '"'): void {
+    let afterCurlies = inCurlies;
+
     for (let i = 0; i < nodes.length; i++) {
       let node = nodes[i] as ASTv1.Node;
 
       if (node.type !== 'TextNode') {
         this.Node(node);
+        afterCurlies = closesCurlies(node);
         continue;
       }
 
       if (this.handledByOverride(node)) {
+        afterCurlies = false;
         continue;
       }
 
@@ -286,7 +297,8 @@ export default class Printer {
       let next = nodes[i + 1];
       let beforeCurlies = next === undefined ? inCurlies : opensCurlies(next);
 
-      this.writeText(this.escapeChars(chars, isInAttr), beforeCurlies);
+      this.writeText(this.escapeChars(chars, isInAttr), afterCurlies, beforeCurlies);
+      afterCurlies = afterCurlies && chars === '';
     }
   }
 
@@ -371,7 +383,7 @@ export default class Printer {
       return;
     }
 
-    this.writeText(this.escapeChars(text.chars, isInAttr), false);
+    this.writeText(this.escapeChars(text.chars, isInAttr), false, false);
   }
 
   private escapeChars(chars: string, isInAttr?: "'" | '"'): string {
@@ -385,11 +397,16 @@ export default class Printer {
   /**
    * Handlebars reads `\{{` as text, and `\\{{` as `\` and a mustache.
    * A `\` anywhere else is text.
-   * The entity covers text that has no Handlebars form.
+   * The entities cover text that has no Handlebars form.
    *
-   * @param beforeCurlies `{{` is right after the text, so a `\` would join it
+   * @param afterCurlies `}}` is right before the text, so a `}` would join it
+   * @param beforeCurlies `{{` is right after the text, so a `\` or `{` would join it
    */
-  private writeText(chars: string, beforeCurlies: boolean): void {
+  private writeText(chars: string, afterCurlies: boolean, beforeCurlies: boolean): void {
+    if (afterCurlies && chars.startsWith('}')) {
+      chars = `&#125;${chars.slice(1)}`;
+    }
+
     let pieces = chars.split('{{');
     let last = pieces.length - 1;
 
@@ -401,6 +418,8 @@ export default class Printer {
         this.buffer += piece.endsWith('\\') ? `${piece.slice(0, -1)}&#92;\\{{` : `${piece}\\{{`;
       } else if (beforeCurlies && piece.endsWith('\\')) {
         this.buffer += `${piece}\\`;
+      } else if (beforeCurlies && piece.endsWith('{')) {
+        this.buffer += `${piece.slice(0, -1)}&#123;`;
       } else {
         this.buffer += piece;
       }
