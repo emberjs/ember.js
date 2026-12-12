@@ -5,7 +5,7 @@ import { runDestroy, runTask, runLoopSettled } from '../run';
 import type { BootOptions } from '@ember/engine/instance';
 import type Application from '@ember/application';
 import type ApplicationInstance from '@ember/application/instance';
-import type Router from '@ember/routing/router';
+import Router from '@ember/routing/router';
 
 export default abstract class AbstractApplicationTestCase extends AbstractTestCase {
   _applicationInstancePromise?: Promise<ApplicationInstance>;
@@ -73,6 +73,13 @@ export default abstract class AbstractApplicationTestCase extends AbstractTestCa
     return {
       location: 'none',
     };
+  }
+
+  /** A test that overrides router methods returns its own subclass here. */
+  get routerClass(): typeof Router {
+    class TestRouter extends Router {}
+    Object.assign(TestRouter.prototype, this.routerOptions);
+    return TestRouter;
   }
 
   get router() {

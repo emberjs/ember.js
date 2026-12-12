@@ -3,7 +3,6 @@
 */
 
 import { get } from '@ember/-internals/metal/lib/property_get';
-import { set } from '@ember/-internals/metal/lib/property_set';
 // eslint-disable-next-line ember-local/no-barrel-imports
 import * as environment from '@ember/-internals/browser-environment';
 import EngineInstance from '@ember/engine/instance';
@@ -130,7 +129,7 @@ class ApplicationInstance extends EngineInstance {
     }
 
     if (options.location) {
-      set(this.router, 'location', options.location);
+      this.router.location = options.location;
     }
 
     this.application.runInstanceInitializers(this);
@@ -290,7 +289,7 @@ class ApplicationInstance extends EngineInstance {
       }
     };
 
-    let location = get(router, 'location');
+    let location = router.location;
     assert('location has been initialized', typeof location !== 'string');
 
     // Keeps the location adapter's internal URL in-sync

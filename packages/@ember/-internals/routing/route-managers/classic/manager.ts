@@ -444,7 +444,8 @@ function buildClassicInvokable(bucket: ClassicRouteBucket): object {
     }
   } else {
     if (DEBUG) {
-      const LOG_VIEW_LOOKUPS = get(route._router, 'namespace.LOG_VIEW_LOOKUPS');
+      // @ts-expect-error namespace isn't public
+      const LOG_VIEW_LOOKUPS = route._router.namespace?.LOG_VIEW_LOOKUPS;
       if (LOG_VIEW_LOOKUPS) {
         info(`Could not find "${name}" template. Nothing will be rendered`, {
           fullName: `template:${name}`,

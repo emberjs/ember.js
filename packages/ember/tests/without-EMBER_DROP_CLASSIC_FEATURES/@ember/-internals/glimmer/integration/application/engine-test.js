@@ -10,6 +10,7 @@ import { RSVP } from '@ember/-internals/runtime';
 import Controller from '@ember/controller';
 import Engine from '@ember/engine';
 import { next } from '@ember/runloop';
+import Router from '@ember/routing/router';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
 import templateOnlyComponent from '@ember/component/template-only';
@@ -18,8 +19,8 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
     'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Application test: engine rendering',
     class extends ApplicationTestCase {
-      get routerOptions() {
-        return {
+      get routerClass() {
+        return Router.extend({
           location: 'none',
           setupRouter() {
             this._super(...arguments);
@@ -54,7 +55,7 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
               return enginePromise.then(() => getRoute(name));
             };
           },
-        };
+        });
       }
 
       setupAppAndRoutableEngine(hooks = []) {
