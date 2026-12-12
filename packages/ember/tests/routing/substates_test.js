@@ -1,3 +1,4 @@
+import { getOnerror, setOnerror } from '@ember/-internals/error-handling';
 import { RSVP } from '@ember/-internals/runtime';
 import Route from '@ember/routing/route';
 import Controller from '@ember/controller';
@@ -1018,6 +1019,58 @@ moduleFor(
 
       assert.equal(this.$('#app').text(), 'MEMERE 2 INDEX');
       assert.deepEqual(setups, ['1', '2'], 'the parent is set up once per model');
+    }
+
+    async ['@test A parent whose setup throws for its new model while its child loads enters the error substate'](
+      assert
+    ) {
+      let deferred;
+      let errors = [];
+      let previousOnerror = getOnerror();
+      setOnerror((error) => errors.push(error.message));
+
+      this.add('template:memere', precompileTemplate('MEMERE {{@model.seg}} {{outlet}}'));
+      this.add('template:memere.loading', precompileTemplate('LOADING'));
+      this.add('template:memere.index', precompileTemplate('INDEX'));
+      this.add('template:error', precompileTemplate('ERROR: {{@model.message}}'));
+      this.add(
+        'route:memere',
+        class extends Route {
+          model(params) {
+            return { seg: params.seg };
+          }
+          setupController(controller, model) {
+            super.setupController(controller, model);
+            if (model.seg === '2') {
+              throw new Error('boom');
+            }
+          }
+        }
+      );
+      this.add(
+        'route:memere.index',
+        class extends Route {
+          model() {
+            return deferred?.promise;
+          }
+        }
+      );
+
+      try {
+        await this.visit('/memere/1');
+
+        deferred = RSVP.defer();
+        let promise = this.visit('/memere/2');
+        await settled();
+        deferred.resolve();
+        await promise;
+      } finally {
+        setOnerror(previousOnerror);
+      }
+
+      assert.equal(this.$('#app').text(), 'ERROR: boom', 'the error substate shows the error');
+      assert.equal(this.appRouter.currentPath, 'error', 'the error substate is current');
+      assert.deepEqual(errors, ['boom'], 'the failed setup while loading is reported');
     }
 
     async [`@test Non-bubbled errors that re-throw aren't swallowed`](assert) {

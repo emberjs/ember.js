@@ -131,6 +131,8 @@ export default abstract class Router<R = unknown> {
   // partitions against the substate's state, so it never sees them.
   onIntermediateTransition(newState: TransitionState<R>, transition: InternalTransition<R>): void {
     const partition = this.partitionRoutes(this.state!, newState);
+    const previousState = this.state;
+    const previousRouteInfos = this.currentRouteInfos;
 
     this.oldState = this.state;
     this.state = newState;
@@ -149,24 +151,6 @@ export default abstract class Router<R = unknown> {
       ...partition.entered,
     ];
 
-    // Routes that stay but get a new context, like a substate's parent whose
-    // model changed or an error substate entered for a second error, are
-    // updated as on the settled path: reset without exiting, then set up
-    // again.
-    for (const resetRouteInfo of partition.reset) {
-      const { manager, bucket } = resetRouteInfo;
-      if (manager !== undefined && bucket !== undefined && hasClassicInterop(manager)) {
-        manager.willExit(bucket, {
-          from: navFrom,
-          to: navTo,
-          cancel,
-          transition,
-          internalRouteInfo: resetRouteInfo,
-          isExiting: false,
-        });
-      }
-    }
-
     const fireDidEnter = (routeInfo: InternalRouteInfo<R>, enter = true) => {
       const { manager, bucket } = routeInfo;
       if (manager === undefined || bucket === undefined || !hasClassicInterop(manager)) {
@@ -181,17 +165,44 @@ export default abstract class Router<R = unknown> {
       });
     };
 
-    for (const routeInfo of partition.updatedContext) {
-      fireDidEnter(routeInfo, false);
-    }
-
-    for (const routeInfo of partition.entered) {
-      if (routeInfo.hasResolvedManagement) {
-        fireDidEnter(routeInfo);
-      } else {
-        // Async route (e.g. across an engine boundary): fire once it resolves.
-        void routeInfo.managementPromise.then(() => fireDidEnter(routeInfo));
+    try {
+      // Routes that stay but get a new context, like a substate's parent whose
+      // model changed or an error substate entered for a second error, are
+      // updated as on the settled path: reset without exiting, then set up
+      // again.
+      for (const resetRouteInfo of partition.reset) {
+        const { manager, bucket } = resetRouteInfo;
+        if (manager !== undefined && bucket !== undefined && hasClassicInterop(manager)) {
+          manager.willExit(bucket, {
+            from: navFrom,
+            to: navTo,
+            cancel,
+            transition,
+            internalRouteInfo: resetRouteInfo,
+            isExiting: false,
+          });
+        }
       }
+
+      for (const routeInfo of partition.updatedContext) {
+        fireDidEnter(routeInfo, false);
+      }
+
+      for (const routeInfo of partition.entered) {
+        if (routeInfo.hasResolvedManagement) {
+          fireDidEnter(routeInfo);
+        } else {
+          // Async route (e.g. across an engine boundary): fire once it resolves.
+          void routeInfo.managementPromise.then(() => fireDidEnter(routeInfo));
+        }
+      }
+    } catch (error) {
+      // As in 7.4, a throw from a setup hook puts the previous state back, so
+      // the settled transition sets these routes up again and handles the
+      // error there.
+      this.state = previousState;
+      this.currentRouteInfos = previousRouteInfos;
+      throw error;
     }
 
     this.didExitRoutes(partition.exited, transition, navFrom, navTo);
