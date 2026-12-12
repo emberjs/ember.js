@@ -6,7 +6,7 @@ import { action } from '@ember/object';
 import { service } from '@ember/service';
 import { precompileTemplate } from '@ember/template-compilation';
 
-import { moduleFor, ApplicationTestCase } from 'internal-test-helpers';
+import { moduleFor, ApplicationTestCase, defineSimpleModifier } from 'internal-test-helpers';
 import { settled } from '@ember/test-helpers';
 
 let counter;
@@ -80,6 +80,86 @@ moduleFor(
 
       turtleDeferred.resolve();
       return promise;
+    }
+
+    async ['@test A loading substate renders in the same pass as the routes above it'](assert) {
+      let deferred = RSVP.defer();
+      let renderedWhenInserted;
+      let inserted = defineSimpleModifier((element) => {
+        renderedWhenInserted = element.textContent;
+      });
+
+      this.router.map(function () {
+        this.route('turtle');
+      });
+
+      this.add(
+        'template:application',
+        precompileTemplate('<div id="app" {{inserted}}>{{outlet}}</div>', {
+          strictMode: true,
+          scope: () => ({ inserted }),
+        })
+      );
+      this.add('template:turtle', precompileTemplate('TURTLE'));
+      this.add('template:loading', precompileTemplate('LOADING'));
+      this.add(
+        'route:turtle',
+        class extends Route {
+          model() {
+            return deferred.promise;
+          }
+        }
+      );
+
+      let promise = this.visit('/turtle');
+      await settled();
+
+      assert.equal(
+        renderedWhenInserted,
+        'LOADING',
+        'the loading template was rendered when the application template was inserted'
+      );
+
+      deferred.resolve();
+      await promise;
+
+      assert.equal(this.$('#app').text(), 'TURTLE');
+    }
+
+    async ['@test An error substate renders in the same pass as the routes above it'](assert) {
+      let renderedWhenInserted;
+      let inserted = defineSimpleModifier((element) => {
+        renderedWhenInserted = element.textContent;
+      });
+
+      this.router.map(function () {
+        this.route('turtle');
+      });
+
+      this.add(
+        'template:application',
+        precompileTemplate('<div id="app" {{inserted}}>{{outlet}}</div>', {
+          strictMode: true,
+          scope: () => ({ inserted }),
+        })
+      );
+      this.add('template:error', precompileTemplate('ERROR: {{@model.msg}}'));
+      this.add(
+        'route:turtle',
+        class extends Route {
+          model() {
+            return RSVP.reject({ msg: 'did it broke?' });
+          }
+        }
+      );
+
+      await this.visit('/turtle');
+
+      assert.equal(
+        renderedWhenInserted,
+        'ERROR: did it broke?',
+        'the error template was rendered when the application template was inserted'
+      );
     }
 
     async ['@test Loading substate template can access its controller via {{this}}'](assert) {
