@@ -736,6 +736,16 @@ moduleFor(
       return runTask(() => super.visit(...args));
     }
 
+    // The lifecycle hooks the manager has logged, in the order they ran, each
+    // as `<hook> <route name>`.
+    lifecycleHooks() {
+      let lifecycle = ['willEnter', 'enter', 'didEnter', 'willExit', 'exit', 'didExit'];
+
+      return this.log
+        .filter(([hook]) => lifecycle.includes(hook))
+        .map(([hook, routeName]) => `${hook} ${routeName}`);
+    }
+
     ['@test a pending model enters the loading substate through the manager'](assert) {
       let TestRoute = this.TestRoute;
       let deferred = defer();
@@ -798,6 +808,59 @@ moduleFor(
       );
       let didEnter = this.log.find(([h, n]) => h === 'didEnter' && n === 'error');
       assert.ok(didEnter, 'the error substate entered through the manager');
+    }
+
+    async ['@test the routes a substate replaces exit through the manager'](assert) {
+      let TestRoute = this.TestRoute;
+      let deferred = defer();
+
+      this.router.map(function () {
+        this.route('fast');
+        this.route('slow');
+      });
+
+      this.add('route:fast', class extends TestRoute {});
+      this.add(
+        'route:slow',
+        class extends TestRoute {
+          model() {
+            return deferred.promise;
+          }
+        }
+      );
+      this.add('route:loading', class extends TestRoute {});
+      this.add('template:slow', precompileTemplate('SLOW'));
+      this.add('template:loading', precompileTemplate('LOADING'));
+
+      await this.visit('/fast');
+      this.log.length = 0;
+
+      let promise = this.visit('/slow');
+
+      assert.equal(this.$('#app').text(), 'LOADING', 'the loading substate rendered');
+      assert.deepEqual(
+        this.lifecycleHooks(),
+        [
+          'willEnter slow',
+          'enter slow',
+          'willExit fast',
+          'exit fast',
+          'didEnter loading',
+          'didExit fast',
+        ],
+        'fast exited when the loading substate was entered'
+      );
+
+      this.log.length = 0;
+      deferred.resolve();
+      await promise;
+
+      assert.equal(this.$('#app').text(), 'SLOW', 'the transition finished');
+      assert.deepEqual(
+        this.lifecycleHooks(),
+        ['willExit loading', 'exit loading', 'didEnter slow', 'didExit loading'],
+        'fast did not exit again when the transition finished'
+      );
     }
   }
 );
