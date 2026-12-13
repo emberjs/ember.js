@@ -119,7 +119,7 @@ export interface RendererRoot {
  * (see `replaceLastRender`), so `nextSibling` can be gone.
  * The new content then goes at the end of the element.
  */
-function firstRenderCursor(cursor: Cursor): Cursor {
+function retryCursor(cursor: Cursor): Cursor {
   let { element, nextSibling } = cursor;
 
   if (nextSibling !== null && nextSibling.parentNode !== element) {
@@ -140,6 +140,8 @@ export class ComponentRootState implements RendererRoot {
     definition: object,
     options: { into: Cursor; args?: Record<string, unknown> }
   ) {
+    let attempted = false;
+
     /**
      * One guard covers the first render and every rerender.
      * An error in either one stops all later renders of this root.
@@ -148,9 +150,12 @@ export class ComponentRootState implements RendererRoot {
       let result = this.#result;
 
       if (result === undefined) {
+        let into = attempted ? retryCursor(options.into) : options.into;
+        attempted = true;
+
         let iterator = glimmerRenderComponent(
           state.context,
-          state.builder(state.env, firstRenderCursor(options.into)),
+          state.builder(state.env, into),
           state.owner,
           definition,
           options.args
