@@ -5,6 +5,9 @@ import { module, test } from 'qunit';
 import { setupRenderingTest } from 'ember-qunit';
 import { render, settled } from '@ember/test-helpers';
 import { fn } from '@ember/helper';
+import { DEPRECATIONS } from '@ember/-internals/deprecations';
+import { getDebugFunction, setDebugFunction } from '@ember/debug';
+import { expectMutHelperDeprecation, setupDeprecationHelpers } from 'internal-test-helpers';
 
 class State {
   @tracked myFunc;
@@ -327,33 +330,43 @@ module('Helpers test: {{fn}}', function (hooks) {
     assert.dom().hasText('arg1: foo, arg2: bar, arg3: qux');
   });
 
-  test('can be used on the result of `mut`', async function (assert) {
-    let state = new State({ arg1: 'foo', arg2: 'bar' });
+  if (!DEPRECATIONS.DEPRECATE_MUT_HELPER.isRemoved) {
+    module('with `mut`', function (hooks) {
+      setupDeprecationHelpers(hooks, { getDebugFunction, setDebugFunction });
 
-    await render(
-      <template>{{state.arg1}}<Stash @stashedFn={{fn (mut state.arg1) state.arg2}} /></template>
-    );
+      test('can be used on the result of `mut`', async function (assert) {
+        expectMutHelperDeprecation();
 
-    assert.dom().hasText('foo');
+        let state = new State({ arg1: 'foo', arg2: 'bar' });
 
-    stashedFn();
-    await settled();
+        await render(
+          <template>{{state.arg1}}<Stash @stashedFn={{fn (mut state.arg1) state.arg2}} /></template>
+        );
 
-    assert.dom().hasText('bar');
-  });
+        assert.dom().hasText('foo');
 
-  test('can be used on the result of `mut` with a falsy value', async function (assert) {
-    let state = new State({ arg1: 'foo', arg2: false });
+        stashedFn();
+        await settled();
 
-    await render(
-      <template>{{state.arg1}}<Stash @stashedFn={{fn (mut state.arg1) state.arg2}} /></template>
-    );
+        assert.dom().hasText('bar');
+      });
 
-    assert.dom().hasText('foo');
+      test('can be used on the result of `mut` with a falsy value', async function (assert) {
+        expectMutHelperDeprecation();
 
-    stashedFn();
-    await settled();
+        let state = new State({ arg1: 'foo', arg2: false });
 
-    assert.dom().hasText('false');
-  });
+        await render(
+          <template>{{state.arg1}}<Stash @stashedFn={{fn (mut state.arg1) state.arg2}} /></template>
+        );
+
+        assert.dom().hasText('foo');
+
+        stashedFn();
+        await settled();
+
+        assert.dom().hasText('false');
+      });
+    });
+  }
 });

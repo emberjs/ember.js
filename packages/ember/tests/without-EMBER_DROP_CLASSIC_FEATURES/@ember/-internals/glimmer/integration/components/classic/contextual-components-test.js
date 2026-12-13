@@ -5,6 +5,8 @@ import {
   strip,
   runTask,
   expectClassicComponentDeprecation,
+  testUnless,
+  expectMutHelperDeprecation,
 } from 'internal-test-helpers';
 import { action } from '@ember/object';
 import { trackedArray } from '@ember/reactive/collections';
@@ -153,8 +155,11 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
           assert.equal(this.$('#nested-prop').text(), '1');
         }
 
-        ['@test parameters in a contextual component are mutable when value is a param'](assert) {
+        [`${testUnless(DEPRECATIONS.DEPRECATE_MUT_HELPER.isRemoved)} parameters in a contextual component are mutable when value is a param`](
+          assert
+        ) {
           expectClassicComponentDeprecation();
+          expectMutHelperDeprecation();
 
           // This checks that a `(mut)` is added to parameters and attributes to
           // contextual components when it is a param.
@@ -870,10 +875,11 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
 
       generate({ title, setup }) {
         return {
-          [`@test parameters in a contextual component are mutable when value is a ${title}`](
+          [`${testUnless(DEPRECATIONS.DEPRECATE_MUT_HELPER.isRemoved)} parameters in a contextual component are mutable when value is a ${title}`](
             assert
           ) {
             expectClassicComponentDeprecation();
+            expectMutHelperDeprecation();
 
             this.owner.register(
               'component:change-button',

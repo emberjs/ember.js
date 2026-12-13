@@ -286,6 +286,13 @@ export const DEPRECATIONS = {
     until: '8.0.0',
     url: 'https://deprecations.emberjs.com/id/ember-component',
   }),
+  DEPRECATE_MUT_HELPER: deprecation({
+    id: 'deprecate-mut-helper',
+    for: 'ember-source',
+    since: { available: '7.7.0' },
+    until: '8.0.0',
+    url: 'https://deprecations.emberjs.com/id/deprecate-mut-helper',
+  }),
 };
 
 export function deprecateUntil(message: string, deprecation: DeprecationObject) {

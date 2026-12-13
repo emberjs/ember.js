@@ -3,6 +3,8 @@ import {
   moduleFor,
   runTask,
   expectClassicComponentDeprecation,
+  testUnless,
+  expectMutHelperDeprecation,
 } from 'internal-test-helpers';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
@@ -172,8 +174,9 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
           this.assertText('12');
         }
 
-        ['@test {{mut}} of a {{readonly}} mutates only the middle and bottom tiers']() {
+        [`${testUnless(DEPRECATIONS.DEPRECATE_MUT_HELPER.isRemoved)} {{mut}} of a {{readonly}} mutates only the middle and bottom tiers`]() {
           expectClassicComponentDeprecation();
+          expectMutHelperDeprecation();
 
           let middle, bottom;
 

@@ -1,4 +1,5 @@
-import { RenderingTestCase, moduleFor, runTask } from 'internal-test-helpers';
+import { RenderingTestCase, moduleFor, runTask, testUnless } from 'internal-test-helpers';
+import { DEPRECATIONS } from '@ember/-internals/deprecations';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
 
@@ -81,7 +82,7 @@ moduleFor(
       this.assertStableRerender();
     }
 
-    ['@test {{mut}} of a {{readonly}} argument is not allowed']() {
+    [`${testUnless(DEPRECATIONS.DEPRECATE_MUT_HELPER.isRemoved)} {{mut}} of a {{readonly}} argument is not allowed`]() {
       this.owner.register(
         'component:x-bottom',
         setComponentTemplate(precompileTemplate('{{@bar}}'), class extends Component {})

@@ -4,6 +4,8 @@ import {
   styles,
   runTask,
   expectClassicComponentDeprecation,
+  testUnless,
+  expectMutHelperDeprecation,
 } from 'internal-test-helpers';
 import { set, get, computed } from '@ember/object';
 import { precompileTemplate } from '@ember/template-compilation';
@@ -19,8 +21,9 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
     moduleFor(
       'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Helpers test: {{mut}} (classic component)',
       class extends RenderingTestCase {
-        ['@test a simple mutable binding using `mut` propagates properly']() {
+        [`${testUnless(DEPRECATIONS.DEPRECATE_MUT_HELPER.isRemoved)} a simple mutable binding using \`mut\` propagates properly`]() {
           expectClassicComponentDeprecation();
+          expectMutHelperDeprecation();
 
           let bottom;
 
@@ -79,8 +82,9 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
           this.assertText('12');
         }
 
-        ['@test a simple mutable binding using `mut` inserts into the DOM']() {
+        [`${testUnless(DEPRECATIONS.DEPRECATE_MUT_HELPER.isRemoved)} a simple mutable binding using \`mut\` inserts into the DOM`]() {
           expectClassicComponentDeprecation();
+          expectMutHelperDeprecation();
 
           let bottom, middle;
 
@@ -191,8 +195,9 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
           // No U-R for this test
         }
 
-        ['@test {{readonly}} of a {{mut}} is converted into an immutable binding']() {
+        [`${testUnless(DEPRECATIONS.DEPRECATE_MUT_HELPER.isRemoved)} {{readonly}} of a {{mut}} is converted into an immutable binding`]() {
           expectClassicComponentDeprecation();
+          expectMutHelperDeprecation();
 
           let middle, bottom;
 
@@ -258,8 +263,9 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
           this.assertText('12');
         }
 
-        ['@test a simple mutable binding using {{mut}} is available in hooks']() {
+        [`${testUnless(DEPRECATIONS.DEPRECATE_MUT_HELPER.isRemoved)} a simple mutable binding using {{mut}} is available in hooks`]() {
           expectClassicComponentDeprecation();
+          expectMutHelperDeprecation();
 
           let bottom;
           let willRender = [];
@@ -328,8 +334,9 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
           this.assertText('12');
         }
 
-        ['@test a mutable binding with a backing computed property and attribute present in the root of the component is updated when the upstream property invalidates #11023']() {
+        [`${testUnless(DEPRECATIONS.DEPRECATE_MUT_HELPER.isRemoved)} a mutable binding with a backing computed property and attribute present in the root of the component is updated when the upstream property invalidates #11023`]() {
           expectClassicComponentDeprecation();
+          expectMutHelperDeprecation();
 
           let bottom, middle;
 
@@ -526,8 +533,9 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
     moduleFor(
       'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Mutable Bindings used in Computed Properties that are bound as attributeBindings (classic component)',
       class extends RenderingTestCase {
-        ['@test an attribute binding of a computed property of a 2-way bound attr recomputes when the attr changes']() {
+        [`${testUnless(DEPRECATIONS.DEPRECATE_MUT_HELPER.isRemoved)} an attribute binding of a computed property of a 2-way bound attr recomputes when the attr changes`]() {
           expectClassicComponentDeprecation();
+          expectMutHelperDeprecation();
 
           let input, output;
 
@@ -601,8 +609,9 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
           this.assert.strictEqual(get(input, 'height'), 60);
         }
 
-        ['@test an attribute binding of a computed property with a setter of a 2-way bound attr recomputes when the attr changes']() {
+        [`${testUnless(DEPRECATIONS.DEPRECATE_MUT_HELPER.isRemoved)} an attribute binding of a computed property with a setter of a 2-way bound attr recomputes when the attr changes`]() {
           expectClassicComponentDeprecation();
+          expectMutHelperDeprecation();
 
           let input, output;
 

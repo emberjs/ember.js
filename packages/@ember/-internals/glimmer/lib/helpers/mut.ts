@@ -1,6 +1,7 @@
 /**
 @module @ember/helper
 */
+import { DEPRECATIONS, deprecateUntil } from '@ember/-internals/deprecations';
 import { assert } from '@ember/debug';
 import type { CapturedArguments } from '@glimmer/interfaces';
 import { createInvokableRef, isUpdatableRef } from '@glimmer/reference/lib/reference';
@@ -48,6 +49,7 @@ import { internalHelper } from './internal-helper';
   @static
   @for Keywords
   @public
+  @deprecated Use a method on the backing class instead. See https://deprecations.emberjs.com/id/deprecate-mut-helper
 */
 
 export default internalHelper(({ positional }: CapturedArguments) => {
@@ -67,6 +69,8 @@ export default internalHelper(({ positional }: CapturedArguments) => {
   // This message is alright for the first case, but could be quite
   // confusing for the second case.
   assert('You can only pass a path to mut', isUpdatableRef(ref));
+
+  deprecateUntil('The `mut` template helper is deprecated.', DEPRECATIONS.DEPRECATE_MUT_HELPER);
 
   return createInvokableRef(ref);
 });
