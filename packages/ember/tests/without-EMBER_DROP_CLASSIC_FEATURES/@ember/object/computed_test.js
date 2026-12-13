@@ -1,6 +1,6 @@
 import { notifyPropertyChange } from '@ember/-internals/metal';
 import { alias, oneWay as reads } from '@ember/object/computed';
-import { isArray, A as emberA } from '@ember/array';
+import { A as emberA } from '@ember/array';
 import EmberObject, { defineProperty, get, set, computed, observer } from '@ember/object';
 import { moduleFor, AbstractTestCase, expectDeprecation, testUnless } from 'internal-test-helpers';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
@@ -420,7 +420,7 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
           normalized: computed('options', 'options.value', 'options.@each.value', function () {
             let { options } = this;
 
-            if (isArray(options)) {
+            if (Array.isArray(options)) {
               return options.map((item) => item.value);
             } else if (options !== null && typeof options === 'object') {
               return [options.value];

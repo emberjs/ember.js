@@ -1,4 +1,10 @@
-import { AbstractTestCase, runLoopSettled } from 'internal-test-helpers';
+import {
+  AbstractTestCase,
+  expectDeprecation,
+  runLoopSettled,
+  testUnless,
+} from 'internal-test-helpers';
+import { DEPRECATIONS } from '@ember/-internals/deprecations';
 import {
   runArrayTests,
   newFixture,
@@ -7,8 +13,12 @@ import { removeAt } from '@ember/array';
 import { get } from '@ember/object';
 
 if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
+  let { isEnabled, isRemoved } = DEPRECATIONS.DEPRECATE_EMBER_ARRAY_FUNCTIONS;
+
   class RemoveAtTests extends AbstractTestCase {
-    async '@test removeAt([X], 0) => [] + notify'() {
+    async [`${testUnless(isRemoved)} @test removeAt([X], 0) => [] + notify`]() {
+      expectDeprecation(/`removeAt` from `@ember\/array` is deprecated/, isEnabled);
+
       let before = newFixture(1);
       let after = [];
       let obj = this.newObject(before);
@@ -41,12 +51,16 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
       obj.destroy();
     }
 
-    '@test removeAt([], 200) => OUT_OF_RANGE_EXCEPTION exception'() {
+    [`${testUnless(isRemoved)} @test removeAt([], 200) => OUT_OF_RANGE_EXCEPTION exception`]() {
+      expectDeprecation(/`removeAt` from `@ember\/array` is deprecated/, isEnabled);
+
       let obj = this.newObject([]);
       expectAssertion(() => removeAt(obj, 200), /`removeAt` index provided is out of range/);
     }
 
-    async '@test removeAt([A,B], 0) => [B] + notify'() {
+    async [`${testUnless(isRemoved)} @test removeAt([A,B], 0) => [B] + notify`]() {
+      expectDeprecation(/`removeAt` from `@ember\/array` is deprecated/, isEnabled);
+
       let before = newFixture(2);
       let after = [before[1]];
       let obj = this.newObject(before);
@@ -80,7 +94,9 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
       obj.destroy();
     }
 
-    async '@test removeAt([A,B], 1) => [A] + notify'() {
+    async [`${testUnless(isRemoved)} @test removeAt([A,B], 1) => [A] + notify`]() {
+      expectDeprecation(/`removeAt` from `@ember\/array` is deprecated/, isEnabled);
+
       let before = newFixture(2);
       let after = [before[0]];
       let obj = this.newObject(before);
@@ -114,7 +130,9 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
       obj.destroy();
     }
 
-    async '@test removeAt([A,B,C], 1) => [A,C] + notify'() {
+    async [`${testUnless(isRemoved)} @test removeAt([A,B,C], 1) => [A,C] + notify`]() {
+      expectDeprecation(/`removeAt` from `@ember\/array` is deprecated/, isEnabled);
+
       let before = newFixture(3);
       let after = [before[0], before[2]];
       let obj = this.newObject(before);
@@ -148,7 +166,9 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
       obj.destroy();
     }
 
-    async '@test removeAt([A,B,C,D], 1,2) => [A,D] + notify'() {
+    async [`${testUnless(isRemoved)} @test removeAt([A,B,C,D], 1,2) => [A,D] + notify`]() {
+      expectDeprecation(/`removeAt` from `@ember\/array` is deprecated/, isEnabled);
+
       let before = newFixture(4);
       let after = [before[0], before[3]];
       let obj = this.newObject(before);

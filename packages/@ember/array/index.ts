@@ -11,11 +11,64 @@ import InternalEmberArrayMixin, {
   A as internalA,
   InternalMutableArray as InternalMutableArrayMixin,
   InternalNativeArray as InternalNativeArrayMixin,
+  uniqBy as internalUniqBy,
+  removeAt as internalRemoveAt,
 } from '@ember/array/index-internal';
 
 export { default as makeArray } from './make';
-export { uniqBy, removeAt } from '@ember/array/index-internal';
 export { isArray };
+
+/**
+  Returns a new array without duplicate items. A string key compares items by
+  that property, and a function compares items by its return value.
+
+  @method uniqBy
+  @static
+  @for @ember/array
+  @param {Array} array
+  @param {String|Function} keyOrFunc
+  @return {Array}
+  @private
+  @deprecated Use native JavaScript instead.
+*/
+export function uniqBy<T>(
+  array: T[] | EmberArray<T>,
+  keyOrFunc?: string | ((item: T) => unknown)
+): T[] | EmberArray<T> {
+  deprecateUntil(
+    '`uniqBy` from `@ember/array` is deprecated. Use native JavaScript instead.',
+    DEPRECATIONS.DEPRECATE_EMBER_ARRAY_FUNCTIONS
+  );
+
+  return internalUniqBy(array, keyOrFunc);
+}
+
+/**
+  Removes `len` items (default 1) at `index` from the array, and notifies
+  observers of the change.
+
+  @method removeAt
+  @static
+  @for @ember/array
+  @param {Array} array
+  @param {Number} index
+  @param {Number} [len=1]
+  @return {Array} the same array
+  @private
+  @deprecated Use `Array.prototype.splice` instead.
+*/
+export function removeAt<T, A extends T[] | MutableArray<T>>(
+  array: A,
+  index: number,
+  len?: number
+): A {
+  deprecateUntil(
+    '`removeAt` from `@ember/array` is deprecated. Use `Array.prototype.splice` instead.',
+    DEPRECATIONS.DEPRECATE_EMBER_ARRAY_FUNCTIONS
+  );
+
+  return internalRemoveAt(array, index, len);
+}
 
 export type EmberArrayLike<T> = EmberArray<T> | NativeArray<T>;
 
