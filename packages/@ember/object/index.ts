@@ -1,4 +1,5 @@
 import { assert } from '@ember/debug';
+import { DEPRECATIONS, deprecateUntil } from '@ember/-internals/deprecations';
 import { ENV } from '@ember/-internals/environment/lib/env';
 import type {
   ElementDescriptor,
@@ -270,10 +271,6 @@ type ObserverDefinition<T extends AnyFn> = {
   });
   ```
 
-  While observers are still supported, there are [plans to deprecate them](https://github.com/emberjs/rfcs/pull/1115)
-  See the [in-progress deprecation guide](https://github.com/ember-learn/deprecation-app/pull/1407) 
-  for guidance on how to avoid using observers.
- 
   @method observer
   @for @ember/object
   @param {String} propertyNames*
@@ -281,6 +278,7 @@ type ObserverDefinition<T extends AnyFn> = {
   @return func
   @public
   @static
+  @deprecated Use tracked properties and getters instead. See https://deprecations.emberjs.com/id/deprecate-ember-object-observers
 */
 export function observer<T extends AnyFn>(
   ...args:
@@ -292,6 +290,11 @@ export function observer<T extends AnyFn>(
   assert(
     'observer must be provided a function or an observer definition',
     typeof funcOrDef === 'function' || (typeof funcOrDef === 'object' && funcOrDef !== null)
+  );
+
+  deprecateUntil(
+    '`observer` from `@ember/object` is deprecated. Use tracked properties and getters instead.',
+    DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS
   );
 
   let func: T;

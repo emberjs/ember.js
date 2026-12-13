@@ -2062,9 +2062,13 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
           assert.deepEqual(obj2.get('sortedItems').mapBy('name'), ['Z', 'X', 'Y', 'W'], 'final');
         }
 
-        ['@test sort correctly when multiple sorts are chained on the same instance of a class'](
+        [`${testUnless(DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isRemoved)} @test sort correctly when multiple sorts are chained on the same instance of a class`](
           assert
         ) {
+          if (DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isEnabled) {
+            expectDeprecation(/from `@ember\/object(\/observers)?` is deprecated/);
+          }
+
           let obj2 = klass
             .extend({
               items: computed('sibling.sortedItems.[]', function () {
@@ -2406,7 +2410,13 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
           run(obj, 'destroy');
         }
 
-        async ['@test it computes interdependent array computed properties'](assert) {
+        async [`${testUnless(DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isRemoved)} @test it computes interdependent array computed properties`](
+          assert
+        ) {
+          if (DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isEnabled) {
+            expectDeprecation(/from `@ember\/object(\/observers)?` is deprecated/);
+          }
+
           assert.equal(userFnCalls, 0, 'object defined observers have not fired yet');
           assert.equal(obj.get('max'), 3, 'sanity - it properly computes the maximum value');
 

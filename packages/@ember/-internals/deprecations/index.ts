@@ -286,6 +286,13 @@ export const DEPRECATIONS = {
     until: '8.0.0',
     url: 'https://deprecations.emberjs.com/id/ember-component',
   }),
+  DEPRECATE_EMBER_OBJECT_OBSERVERS: deprecation({
+    id: 'deprecate-ember-object-observers',
+    for: 'ember-source',
+    since: { available: '7.7.0' },
+    until: '8.0.0',
+    url: 'https://deprecations.emberjs.com/id/deprecate-ember-object-observers',
+  }),
 };
 
 export function deprecateUntil(message: string, deprecation: DeprecationObject) {

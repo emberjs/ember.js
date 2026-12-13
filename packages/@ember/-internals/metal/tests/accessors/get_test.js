@@ -1,8 +1,9 @@
+import { DEPRECATIONS } from '@ember/-internals/deprecations';
 import { ENV } from '@ember/-internals/environment';
 import EmberObject, { observer } from '@ember/object';
 import { get } from '../..';
 import { mixin } from '@ember/object/mixin';
-import { moduleFor, AbstractTestCase } from 'internal-test-helpers';
+import { moduleFor, AbstractTestCase, expectDeprecation, testUnless } from 'internal-test-helpers';
 import { run } from '@ember/runloop';
 import { destroy } from '@glimmer/destroyable';
 
@@ -184,9 +185,14 @@ moduleFor(
     // BUGS
     //
 
-    ['@test (regression) watched properties on unmodified inherited objects should still return their original value'](
+    [`${testUnless(DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isRemoved)} @test (regression) watched properties on unmodified inherited objects should still return their original value`](
       assert
     ) {
+      expectDeprecation(
+        /from `@ember\/object(\/observers)?` is deprecated/,
+        DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isEnabled
+      );
+
       let baseObject = mixin(
         {},
         {

@@ -311,14 +311,6 @@ moduleFor(
         newObserver() {
           this.abnormal = 'changedValueObserved';
         },
-
-        testObserver: observer('normal', function () {
-          this.abnormal = 'removedObserver';
-        }),
-
-        testArrayObserver: observer('normalArray.[]', function () {
-          this.abnormal = 'notifiedObserver';
-        }),
       }).create({
         normal: 'value',
         abnormal: 'zeroValue',
@@ -404,9 +396,19 @@ moduleFor(
     }
 
     async [`${testUnless(
-      EMBER_A.isRemoved
+      EMBER_A.isRemoved || DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isRemoved
     )} @test should notify array observer when array changes`](assert) {
+      if (DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isEnabled) {
+        expectDeprecation(/from `@ember\/object(\/observers)?` is deprecated/);
+      }
+
       expectDeprecation(/`A` from `@ember\/array` is deprecated/, EMBER_A.isEnabled);
+
+      object = ObservableObject.extend({
+        testArrayObserver: observer('normalArray.[]', function () {
+          this.abnormal = 'notifiedObserver';
+        }),
+      }).create({ abnormal: 'zeroValue' });
 
       object.set('normalArray', emberA([1, 2, 3, 4, 5]));
       await runLoopSettled();

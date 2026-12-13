@@ -179,9 +179,14 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         }, "metaForProperty() could not find a computed property with key 'staticProperty'.");
       }
 
-      ['@test overriding a computed property with null removes it from eachComputedProperty iteration'](
+      [`${testUnless(DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isRemoved)} @test overriding a computed property with null removes it from eachComputedProperty iteration`](
         assert
       ) {
+        expectDeprecation(
+          /from `@ember\/object(\/observers)?` is deprecated/,
+          DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isEnabled
+        );
+
         let MyClass = EmberObject.extend({
           foo: computed(function () {}),
 
@@ -205,9 +210,13 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         );
       }
 
-      [`${testUnless(DEPRECATIONS.DEPRECATE_COMPUTED_MACROS.isRemoved)} @test can iterate over a list of computed properties for a class`](
+      [`${testUnless(DEPRECATIONS.DEPRECATE_COMPUTED_MACROS.isRemoved || DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isRemoved)} @test can iterate over a list of computed properties for a class`](
         assert
       ) {
+        if (DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isEnabled) {
+          expectDeprecation(/from `@ember\/object(\/observers)?` is deprecated/);
+        }
+
         expectDeprecation(
           /from `@ember\/object\/computed` is deprecated/,
           DEPRECATIONS.DEPRECATE_COMPUTED_MACROS.isEnabled
@@ -262,9 +271,14 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         );
       }
 
-      ['@test list of properties updates when an additional property is added (such cache busting)'](
+      [`${testUnless(DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isRemoved)} @test list of properties updates when an additional property is added (such cache busting)`](
         assert
       ) {
+        expectDeprecation(
+          /from `@ember\/object(\/observers)?` is deprecated/,
+          DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isEnabled
+        );
+
         let MyClass = EmberObject.extend({
           foo: computed(K),
 
@@ -366,9 +380,13 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         assert.strictEqual(macroCalls, 1, "the macro's getter is used");
       }
 
-      [`${testUnless(DEPRECATIONS.DEPRECATE_COMPUTED_MACROS.isRemoved)} @test observing prop installed with computed macro reads and overriding it in create() works`](
+      [`${testUnless(DEPRECATIONS.DEPRECATE_COMPUTED_MACROS.isRemoved || DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isRemoved)} @test observing prop installed with computed macro reads and overriding it in create() works`](
         assert
       ) {
+        if (DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isEnabled) {
+          expectDeprecation(/from `@ember\/object(\/observers)?` is deprecated/);
+        }
+
         expectDeprecation(
           /from `@ember\/object\/computed` is deprecated/,
           DEPRECATIONS.DEPRECATE_COMPUTED_MACROS.isEnabled

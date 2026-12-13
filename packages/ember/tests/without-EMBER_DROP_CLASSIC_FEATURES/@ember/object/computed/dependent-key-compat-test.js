@@ -1,7 +1,14 @@
+import { DEPRECATIONS } from '@ember/-internals/deprecations';
 import EmberObject, { computed, observer } from '@ember/object';
 import { tracked } from '@ember/-internals/metal';
 import { dependentKeyCompat } from '@ember/object/compat';
-import { moduleFor, AbstractTestCase, runLoopSettled } from 'internal-test-helpers';
+import {
+  moduleFor,
+  AbstractTestCase,
+  runLoopSettled,
+  expectDeprecation,
+  testUnless,
+} from 'internal-test-helpers';
 
 if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
@@ -186,7 +193,14 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         assert.strictEqual(tom.greeting, 'Hello, Zoey');
       }
 
-      async '@test a read of the getter does not hide a change from an async observer'(assert) {
+      async [`${testUnless(DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isRemoved)} @test a read of the getter does not hide a change from an async observer`](
+        assert
+      ) {
+        expectDeprecation(
+          /from `@ember\/object(\/observers)?` is deprecated/,
+          DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isEnabled
+        );
+
         let Person = EmberObject.extend({
           firstName: tracked({ value: 'Tom' }),
 
@@ -220,7 +234,14 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         tom.destroy();
       }
 
-      async '@test it works with async observers'(assert) {
+      async [`${testUnless(DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isRemoved)} @test it works with async observers`](
+        assert
+      ) {
+        expectDeprecation(
+          /from `@ember\/object(\/observers)?` is deprecated/,
+          DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isEnabled
+        );
+
         let count = 0;
 
         let Person = EmberObject.extend({
@@ -257,7 +278,14 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         tom.destroy();
       }
 
-      '@test it does not work with sync observers'(assert) {
+      [`${testUnless(DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isRemoved)} @test it does not work with sync observers`](
+        assert
+      ) {
+        expectDeprecation(
+          /from `@ember\/object(\/observers)?` is deprecated/,
+          DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isEnabled
+        );
+
         let count = 0;
 
         let Person = EmberObject.extend({
