@@ -982,9 +982,11 @@ class Route<Model = unknown> extends RouteBase {
     @public
    */
   refresh(): Transition {
-    let managed = getRouteManagement(this);
-    assert('Expected a classic route manager to refresh', managed !== undefined);
-    return this._router._routerMicrolib.refresh(managed.bucket);
+    // A route has no bucket until a transition or a link first needs it. Pass the
+    // route itself then: it matches none of the current routes, so nothing is
+    // refreshed, as for any route that isn't active. Passing `undefined` would
+    // refresh all of them.
+    return this._router._routerMicrolib.refresh(getRouteManagement(this)?.bucket ?? this);
   }
 
   /**
