@@ -4,6 +4,8 @@ import {
   styles,
   runTask,
   expectClassicComponentDeprecation,
+  expectReadonlyHelperDeprecation,
+  testUnless,
 } from 'internal-test-helpers';
 import { set, get, computed } from '@ember/object';
 import { precompileTemplate } from '@ember/template-compilation';
@@ -191,8 +193,9 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
           // No U-R for this test
         }
 
-        ['@test {{readonly}} of a {{mut}} is converted into an immutable binding']() {
+        [`${testUnless(DEPRECATIONS.DEPRECATE_READONLY_HELPER.isRemoved)} {{readonly}} of a {{mut}} is converted into an immutable binding`]() {
           expectClassicComponentDeprecation();
+          expectReadonlyHelperDeprecation();
 
           let middle, bottom;
 

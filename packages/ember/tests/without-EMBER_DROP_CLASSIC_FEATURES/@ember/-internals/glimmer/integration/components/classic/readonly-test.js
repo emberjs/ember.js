@@ -3,6 +3,7 @@ import {
   moduleFor,
   runTask,
   expectClassicComponentDeprecation,
+  expectReadonlyHelperDeprecation,
 } from 'internal-test-helpers';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
@@ -11,12 +12,16 @@ import { Component } from '../../../../../../../../../@ember/-internals/glimmer/
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
 if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
-  if (!DEPRECATIONS.DEPRECATE_EMBER_COMPONENT.isRemoved) {
+  if (
+    !DEPRECATIONS.DEPRECATE_EMBER_COMPONENT.isRemoved &&
+    !DEPRECATIONS.DEPRECATE_READONLY_HELPER.isRemoved
+  ) {
     moduleFor(
       'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Helpers test: {{readonly}} (classic component)',
       class extends RenderingTestCase {
         ['@test {{readonly}} of a path should work']() {
           expectClassicComponentDeprecation();
+          expectReadonlyHelperDeprecation();
 
           let component;
 
@@ -51,6 +56,7 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
 
         '@test updating a {{readonly}} property from above works'(assert) {
           expectClassicComponentDeprecation();
+          expectReadonlyHelperDeprecation();
 
           let component;
 
@@ -96,6 +102,7 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
 
         '@test updating a nested path of a {{readonly}}'(assert) {
           expectClassicComponentDeprecation();
+          expectReadonlyHelperDeprecation();
 
           let component;
 
@@ -138,6 +145,7 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
 
         ['@test {{readonly}} of a string renders correctly']() {
           expectClassicComponentDeprecation();
+          expectReadonlyHelperDeprecation();
 
           let component;
 
@@ -174,6 +182,7 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
 
         ['@test {{mut}} of a {{readonly}} mutates only the middle and bottom tiers']() {
           expectClassicComponentDeprecation();
+          expectReadonlyHelperDeprecation();
 
           let middle, bottom;
 

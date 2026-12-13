@@ -1313,7 +1313,7 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         if (value.isString) {
           return JSON.stringify(value.value);
         } else if (value.isExpr) {
-          return `(readonly ${value.value})`;
+          return value.value;
         } else {
           throw new Error(`Unknown value: ${value}`);
         }
