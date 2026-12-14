@@ -3209,19 +3209,6 @@ const DIFFERENT_ON_MAIN = {
     'what routes can read on a refresh',
   ],
 
-  // On main a route has its `controller` from the moment it starts to enter, so
-  // the model hooks, `activate` and the `loading` and `error` actions can read
-  // it. On v7.4.2 it is `undefined` until `setupController`.
-  controllerBeforeSetup: [
-    'what routes can read on the first visit',
-    'what routes can read between nested routes',
-    'what routes can read when a parent gets a new dynamic segment and a different child',
-    'what routes can read through a loading substate under a parent',
-    'what routes can read on the way into an error substate',
-    'what routes can read when afterModel redirects',
-    'what routes can read on the way into an engine',
-  ],
-
   // Two routes share a template through `templateName`. Going from one to the
   // other, v7.4.2 keeps the template's elements and renders them again. Main
   // removes them and inserts new ones.

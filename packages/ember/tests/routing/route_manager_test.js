@@ -2229,5 +2229,30 @@ moduleFor(
       assert.strictEqual(this.routerService.currentRouteName, 'other', 'the redirect completed');
       assert.strictEqual(this.element.textContent, 'app:other', 'its route rendered');
     }
+
+    async ['@test a classic route whose activate threw can still be left'](assert) {
+      await this.visit('/parent/child');
+      this.log.length = 0;
+      this.throwOnceIn('activate classic');
+
+      let outcome = await this.outcomeOfTransitionTo('classic');
+
+      assert.strictEqual(outcome, 'boom', 'the transition rejected with the error');
+      assert.strictEqual(
+        this.routerService.currentRouteName,
+        'classic',
+        'the route counts as entered'
+      );
+
+      this.log.length = 0;
+      outcome = await this.outcomeOfTransitionTo('other');
+
+      assert.strictEqual(outcome, 'completed', 'leaving the route does not throw');
+      assert.deepEqual(
+        this.log,
+        ['deactivate classic', 'didEnter other'],
+        'the route is deactivated, and not reset, because it was never set up'
+      );
+    }
   }
 );
