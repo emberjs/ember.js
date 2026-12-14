@@ -3199,36 +3199,6 @@ const DIFFERENT_ON_MAIN = {
     'what routes can read on a refresh',
   ],
 
-  // The promise of a transition that is redirected rejects one hook of the new
-  // transition later on v7.4.2 than on main.
-  rejectionTiming: [
-    'redirect from beforeModel',
-    'redirect from model',
-    'redirect from beforeModel with replaceWith',
-    'redirect from replaceWith with transitionTo',
-    'redirect back to the route the transition left',
-    'parent redirects into its child from beforeModel',
-    'redirect out of an engine from beforeModel',
-    'transition with method replace that is redirected',
-    'retry of a redirected transition after the redirect has completed',
-  ],
-
-  // v7.4.2 still runs a route's `redirect` hook after its `afterModel` redirects
-  // or aborts. Main does not.
-  redirectAfterAfterModel: [
-    'first visit redirected from afterModel',
-    'redirect from afterModel',
-    'parent redirects into its child from afterModel',
-    'redirect to the same route with another dynamic segment',
-    'abort from afterModel',
-    "abort from a parent's afterModel",
-    'slow model, then afterModel redirects',
-    'slow model, then afterModel aborts',
-    'catch, finally and promise of a transition that is redirected',
-    'followRedirects of a transition that is aborted',
-    'what routes can read when afterModel redirects',
-  ],
-
   // A redirect from `activate` or `setupController`. v7.4.2 stops setting up
   // routes, exits the routes that were left a second time, and never exits the
   // route that redirected. Main goes on to set up the routes below the one that
@@ -3317,12 +3287,6 @@ const DIFFERENT_ON_MAIN = {
   // other, v7.4.2 keeps the template's elements and renders them again. Main
   // removes them and inserts new ones.
   sharedTemplateRebuilt: ['two routes that share a template and a controller'],
-
-  // A route redirects while `recognizeAndLoad` is loading it. The hooks of the
-  // new transition and the rest of the load run in a different order. This is
-  // about how many steps the promise chain of a route's model hooks has, like
-  // `rejectionTiming`, and not about the `loading` event.
-  recognizeAndLoadInterleaving: ['recognizeAndLoad for a route that redirects'],
 };
 
 const EXPECTED_TO_DIFFER = new Set(Object.values(DIFFERENT_ON_MAIN).flat());
