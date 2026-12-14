@@ -4,23 +4,6 @@ import {
   removeObserver as metalRemoveObserver,
 } from '@ember/-internals/metal/lib/observer';
 
-/**
-@module @ember/object
-*/
-
-/**
-  Calls `method` on `target` when `path` on `obj` changes.
-
-  @method addObserver
-  @static
-  @for @ember/object/observers
-  @param obj
-  @param {String} path
-  @param {Object|Function} target
-  @param {Function|String} [method]
-  @public
-  @deprecated Use tracked properties and getters instead. See https://deprecations.emberjs.com/id/deprecate-ember-object-observers
-*/
 export function addObserver(
   obj: any,
   path: string,
@@ -36,19 +19,6 @@ export function addObserver(
   metalAddObserver(obj, path, target, method, sync);
 }
 
-/**
-  Removes an observer that `addObserver` added.
-
-  @method removeObserver
-  @static
-  @for @ember/object/observers
-  @param obj
-  @param {String} path
-  @param {Object|Function} target
-  @param {Function|String} [method]
-  @public
-  @deprecated Use tracked properties and getters instead. See https://deprecations.emberjs.com/id/deprecate-ember-object-observers
-*/
 export function removeObserver(
   obj: any,
   path: string,
