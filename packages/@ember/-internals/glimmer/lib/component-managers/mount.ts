@@ -114,14 +114,7 @@ class MountManager
       controller = controllerFactory.create();
     } else {
       let model = valueForRef(modelRef);
-
-      /** The plain `Controller` asserts when `create` receives properties. */
-      if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
-        controller = controllerFactory.create();
-        controller.model = model;
-      } else {
-        controller = controllerFactory.create({ model });
-      }
+      controller = controllerFactory.create({ model });
     }
 
     let templateFactoryOrComponent = engine.lookup('template:application') as

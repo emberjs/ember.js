@@ -95,19 +95,22 @@ if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         }, /A controller must be created by its owner/);
       }
 
-      ['@test create() with properties asserts'](assert) {
+      ['@test create() assigns its properties after the class fields'](assert) {
         let owner = buildOwner();
 
-        owner.register('controller:main', class extends Controller {});
-
-        expectAssertion(() => {
-          owner.factoryFor('controller:main').create({ something: 'here' });
-        }, /Controller.create\(\) ignores properties .* Set something after creating the controller/);
-
-        assert.ok(
-          owner.factoryFor('controller:main').create(),
-          'create() without properties works'
+        owner.register(
+          'controller:main',
+          class extends Controller {
+            model = 'field';
+            other = 'field';
+          }
         );
+
+        let main = owner.factoryFor('controller:main').create({ model: 'prop' });
+
+        assert.strictEqual(main.model, 'prop', 'the property replaces the class field');
+        assert.strictEqual(main.other, 'field', 'a class field without a property stays');
+        assert.strictEqual(getOwner(main), owner);
 
         runDestroy(owner);
       }
