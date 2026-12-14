@@ -323,6 +323,49 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         assert.strictEqual(watcher.currentURL, '/child');
       }
 
+      async ['@test a computed property can depend on the private routing service'](assert) {
+        await this.visit('/');
+
+        let routing = this.applicationInstance.lookup('service:-routing');
+
+        class Watcher {
+          routing = routing;
+
+          @computed('routing.currentRouteName')
+          get currentRouteName() {
+            return this.routing.currentRouteName;
+          }
+
+          @computed('routing.currentPath')
+          get currentPath() {
+            return this.routing.currentPath;
+          }
+
+          @computed('routing.currentState')
+          get currentState() {
+            return this.routing.currentState;
+          }
+
+          @computed('routing.targetState')
+          get targetState() {
+            return this.routing.targetState;
+          }
+        }
+
+        let watcher = new Watcher();
+        let { currentState, targetState } = watcher;
+
+        assert.strictEqual(watcher.currentRouteName, 'parent.index');
+        assert.strictEqual(watcher.currentPath, 'parent.index');
+
+        await this.visit('/child');
+
+        assert.strictEqual(watcher.currentRouteName, 'parent.child');
+        assert.strictEqual(watcher.currentPath, 'parent.child');
+        assert.notStrictEqual(watcher.currentState, currentState);
+        assert.notStrictEqual(watcher.targetState, targetState);
+      }
+
       ['@test RouterService#currentURL is correctly set with component after consecutive visits'](
         assert
       ) {
