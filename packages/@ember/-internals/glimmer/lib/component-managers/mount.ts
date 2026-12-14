@@ -4,7 +4,6 @@ import { assert } from '@ember/debug';
 import { DEBUG } from '@glimmer/env';
 import type EngineInstance from '@ember/engine/instance';
 import { associateDestroyableChild } from '@glimmer/destroyable';
-import { set } from '@ember/-internals/metal/lib/property_set';
 import type {
   CapturedArguments,
   ComponentDefinition,
@@ -203,11 +202,7 @@ class MountManager
     let { controller, modelRef } = bucket;
 
     if (modelRef !== undefined) {
-      if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
-        controller.model = valueForRef(modelRef);
-      } else {
-        set(controller, 'model', valueForRef(modelRef));
-      }
+      controller.model = valueForRef(modelRef);
     }
   }
 }
