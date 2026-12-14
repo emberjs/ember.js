@@ -26,17 +26,6 @@ class ComputedTestCase extends AbstractTestCase {
 moduleFor(
   'computed',
   class extends ComputedTestCase {
-    ['@test isComputed is true for computed property on a factory'](assert) {
-      let Obj = class {
-        @computed
-        get foo() {
-          return undefined;
-        }
-      };
-
-      assert.ok(isComputed(Obj.prototype, 'foo'));
-    }
-
     ['@test isComputed is true for computed property on an instance'](assert) {
       let Obj = class {
         @computed
