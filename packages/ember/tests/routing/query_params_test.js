@@ -1,4 +1,5 @@
 import Controller from '@ember/controller';
+import { getDebugFunction, setDebugFunction } from '@ember/debug';
 import { dasherize } from '@ember/-internals/string';
 import EmberObject, { action, get } from '@ember/object';
 import { RSVP } from '@ember/-internals/runtime';
@@ -1598,6 +1599,60 @@ moduleFor(
         let controller = this.getController('index');
         assert.deepEqual(controller.get('foo'), ['1', '2', '3']);
       });
+    }
+
+    async ['@test Url with an array query param that is not a serialized array asserts'](assert) {
+      assert.expect(1);
+
+      this.add(
+        'controller:index',
+        class extends Controller {
+          queryParams = ['foo'];
+          @tracked foo = [];
+        }
+      );
+
+      await assert.rejectsAssertion(
+        this.visit('/?foo=not-json'),
+        /Expected the array query param to be a serialized array, got `not-json`/
+      );
+    }
+
+    async ['@test Url with an array query param that is not a serialized array does not break the transition'](
+      assert
+    ) {
+      assert.expect(4);
+
+      this.add(
+        'controller:index',
+        class extends Controller {
+          queryParams = ['foo'];
+          @tracked foo = [];
+        }
+      );
+
+      // The assertion above is stripped from production builds, where the value
+      // is usually one a user typed or edited and the transition has to survive
+      // it. Drop the assertion here to exercise that path.
+      let originalAssert = getDebugFunction('assert');
+      setDebugFunction('assert', () => {});
+
+      try {
+        await this.visit('/?foo=not-json');
+        let controller = this.getController('index');
+        assert.deepEqual(controller.get('foo'), [], 'a value that is not JSON');
+
+        await this.transitionTo('/?foo=');
+        assert.deepEqual(controller.get('foo'), [], 'a value that is empty');
+
+        await this.transitionTo('/?foo=42');
+        assert.deepEqual(controller.get('foo'), [], 'JSON that is not an array');
+
+        await this.transitionTo('/?foo=%5B1%2C2%5D');
+        assert.deepEqual(controller.get('foo'), [1, 2], 'a serialized array still round-trips');
+      } finally {
+        setDebugFunction('assert', originalAssert);
+      }
     }
 
     async [`${testUnless(QP_EMBER_ARRAY.isRemoved)} @test Array query params can be pushed/popped`](
