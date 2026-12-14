@@ -3170,6 +3170,7 @@ const DIFFERENT_ON_MAIN = {
     'first visit redirected from afterModel',
     'first visit with a slow application model',
     'wildcard route on the first visit',
+    'redirect from setupController on the first visit',
     'links on the first visit',
     'first visit to a route of an engine',
     'route info metadata on the first visit',
@@ -3182,7 +3183,8 @@ const DIFFERENT_ON_MAIN = {
 
   // A template that reads `currentRouteName` or `currentURL` from the router
   // service renders again on main after a transition that changed neither. On
-  // v7.4.2 it does not.
+  // v7.4.2 it does not. That includes a transition that fails while routes are
+  // exited or set up, and a substate that cannot be entered.
   routerServiceRerender: [
     'first visit redirected from beforeModel',
     'first visit redirected from the redirect hook',
@@ -3193,88 +3195,25 @@ const DIFFERENT_ON_MAIN = {
     'refresh of a route with a dynamic segment',
     'redirect back to the route the transition left',
     'same error substate entered again with a new error',
+    "setupController throws for a parent's new model while a different child loads",
+    "setupController throws once for a parent's new model while a different child loads",
+    "setupController throws once for a parent's new model while the same child loads",
+    'resetController throws on a route that is left',
+    'deactivate throws on a route that is left',
+    "the error substate's setupController throws",
+    "the loading substate's setupController throws",
     'transitionTo with the model object the route already has',
+    'redirect from setupController on the first visit',
     'Route#refresh on the leaf route',
     'Route#refresh on a parent route',
     'what routes can read on a refresh',
   ],
-
-  // A redirect from `activate` or `setupController`. v7.4.2 stops setting up
-  // routes, exits the routes that were left a second time, and never exits the
-  // route that redirected. Main goes on to set up the routes below the one that
-  // redirected, and then exits them.
-  redirectWhileSettingUp: [
-    'redirect from activate',
-    'redirect from setupController',
-    'slow model, then setupController redirects',
-    "redirect from a parent's setupController",
-    "redirect from setupController for a parent's new model",
-    'redirect from setupController on the first visit',
-  ],
-
-  // A redirect from `resetController` or `deactivate`. v7.4.2 goes on to enter
-  // the routes of the first transition, and exits the routes that were left a
-  // second time. Main resolves the first transition and exits routes that were
-  // never entered.
-  redirectWhileExiting: ['redirect from resetController', 'redirect from deactivate'],
-
-  // `activate` or `setupController` throws as a transition settles. v7.4.2 exits
-  // the routes that were left a second time and never exits the route that
-  // threw. Main exits the route that threw. The router service events name
-  // different routes.
-  setupThrows: [
-    'activate throws on a route that is entered',
-    'setupController throws on a route that is entered',
-    'setupController throws on a parent that is entered',
-    'setupController throws once, then the route is entered again',
-    "setupController throws for a parent's new model with a different child",
-    "setupController throws for a parent's new model with the same child",
-    'setupController throws on the first visit',
-  ],
-
-  // A parent's `setupController` throws while its child loads. v7.4.2 removes the
-  // template of the child that was left. Main keeps it on screen.
-  setupThrowsWhileChildLoads: [
-    "setupController throws for a parent's new model while a different child loads",
-    "setupController throws once for a parent's new model while a different child loads",
-    "setupController throws once for a parent's new model while the same child loads",
-  ],
-
-  // A substate's `setupController` throws. v7.4.2 removes the templates of the
-  // routes that were left. Main keeps them on screen.
-  substateSetupThrows: [
-    "the error substate's setupController throws",
-    "the loading substate's setupController throws",
-  ],
-
-  // `resetController` or `deactivate` throws. v7.4.2 stays on the route and
-  // reports the error. Main enters the loading substate and stays in it.
-  exitThrows: [
-    'resetController throws on a route that is left',
-    'deactivate throws on a route that is left',
-  ],
-
-  // The `didTransition` action throws. v7.4.2 enters the error substate. Main
-  // renders the new route while the router service reports the old one.
-  didTransitionThrows: ['the didTransition action throws'],
 
   // On main a route has its `controller` from the moment it starts to enter, so
   // the model hooks, `activate` and the `loading` and `error` actions can read
   // it. On v7.4.2 it is `undefined` until `setupController`.
   controllerBeforeSetup: [
     'what routes can read on the first visit',
-    'what routes can read between nested routes',
-    'what routes can read when a parent gets a new dynamic segment and a different child',
-    'what routes can read through a loading substate under a parent',
-    'what routes can read on the way into an error substate',
-    'what routes can read when afterModel redirects',
-    'what routes can read on the way into an engine',
-  ],
-
-  // While `resetController` and `deactivate` run on a route that is left, the
-  // router service's `isActive` still answers true for it on v7.4.2. On main it
-  // answers false.
-  isActiveWhileExiting: [
     'what routes can read between nested routes',
     'what routes can read when a parent gets a new dynamic segment and a different child',
     'what routes can read through a loading substate under a parent',

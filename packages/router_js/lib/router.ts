@@ -8,14 +8,9 @@ import type InternalRouteInfo from './route-info';
 import { toReadOnlyRouteInfo } from './route-info';
 import type { OpaqueTransition, PublicTransition as Transition } from './transition';
 import InternalTransition, { logAbort, QUERY_PARAMS_SYMBOL, STATE_SYMBOL } from './transition';
-import type {
-  DidEnterState,
-  DidExitState,
-  ExitState,
-  RouteManagement,
-  WillExitState,
-} from './route-manager';
+import type { RouteManagement } from './route-manager';
 import { hasClassicInterop, loadInvokable } from './route-manager';
+import { isTransitionAborted, throwIfAborted } from './transition-aborted-error';
 import type { TransitionIntent } from './transition-intent';
 import NamedTransitionIntent from './transition-intent/named-transition-intent';
 import URLTransitionIntent from './transition-intent/url-transition-intent';
@@ -109,25 +104,29 @@ export default abstract class Router<R = unknown> {
   protected scheduleOutletUpdate(): void {}
 
   /**
-    Handles an error thrown synchronously by a `didEnter` hook (classic
-    `activate`/`setupController`). The default routes it through
-    `transitionDidError` — so it reaches error actions/substates the same way
-    `enter` rejections do — and throws the resulting reason so the transition
+    Host hook: a hook threw while the classic routes of a transition were
+    exited and set up. EmberRouter fires the classic `error` event before it
+    aborts. The router throws the error again afterwards, so the transition's
     promise rejects.
+
+    Called only for a transition that settles by the v7.4.2 rules. See
+    `settleRoutes`.
    */
-  protected handleDidEnterError(
-    error: unknown,
-    activeTransition: InternalTransition<R>,
-    newState: TransitionState<R>,
-    _preTransitionState: TransitionState<R> | undefined
-  ): never {
-    const errorBucket = newState.routeInfos[newState.routeInfos.length - 1]?.bucket;
-    const reason = this.transitionDidError(
-      { error, bucket: errorBucket, wasAborted: false } as unknown as TransitionError,
-      activeTransition
-    );
-    throw reason;
+  protected settleDidError(_error: unknown, transition: InternalTransition<R>): void {
+    transition.abort();
   }
+
+  /**
+    Host hook: a hook threw in a navigation that settled by the new rules,
+    and the navigation has completed. EmberRouter fires the classic `error`
+    event from the new routes, so that an error substate can replace them.
+    Nothing is aborted, because the router's state and the URL are already
+    the new ones. The router throws the error again afterwards.
+   */
+  protected completedNavigationDidError(
+    _error: unknown,
+    _transition: InternalTransition<R>
+  ): void {}
 
   /**
     Host hook: the invokable of a route that was entered as a substate failed
@@ -135,94 +134,451 @@ export default abstract class Router<R = unknown> {
    */
   protected reportSubstateInvokableError(_routeInfo: InternalRouteInfo<R>, _error: unknown): void {}
 
-  // Called when `intermediateTransitionTo` fires (a classic loading or error
-  // substate). Splices the substate into `currentRouteInfos` without
-  // disturbing already-rendering ancestor routes and fires `didEnter` so
-  // classic activate/setup runs. Substates are classic machinery, so the
-  // didEnter only goes to classic-interop managers.
+  // -- The settle phase --------------------------------------------------------
   //
-  // The routes the substate replaces exit here: the settled transition
-  // partitions against the substate's state, so it never sees them.
-  onIntermediateTransition(newState: TransitionState<R>, transition: InternalTransition<R>): void {
-    const partition = this.partitionRoutes(this.state!, newState);
-    const previousState = this.state;
-    const previousRouteInfos = this.currentRouteInfos;
+  // Once every route of a navigation has resolved, the router exits the routes
+  // that are left and enters the new ones. `settleRoutes` does this for a
+  // completed transition and for a loading or error substate. It calls four
+  // of a manager's hooks: `willExit` on every exiting route, then `exit` on
+  // each, then `didEnter` on every entering route, then `didExit` on every
+  // exited route. That is their order in the Route Manager RFC's diagram,
+  // except that the diagram calls `willExit` when the navigation starts,
+  // before any `willEnter`. Here it runs once every route has resolved.
+  //
+  // The other hooks are called elsewhere:
+  //
+  // - `willEnter`, `enter` and `getInvokable` are called while the routes
+  //   resolve, which is before the settle phase, from `startEntering` in
+  //   route-info.ts. A substate is put in place without resolving. It gets no
+  //   `willEnter` and no `enter`, and its `getInvokable` is called from
+  //   `loadSubstateInvokables` below.
+  // - `createRoute` and `getDestroyable` are called when a route is first
+  //   needed, from the host's `getRoute`.
+  // - `getRouteWrapper` is called by the host when a route renders.
+  //
+  // Two sets of rules
+  //
+  // The order of the hooks is always the same. What differs is what the router
+  // does when a hook throws or starts another navigation. There are two sets
+  // of rules for that, and `everyRouteIsClassic` picks one per navigation.
+  //
+  // The new rules are for a navigation in which any route of the old
+  // state or of the new state has a manager that is not classic, including
+  // routes that the navigation keeps:
+  //
+  // - The navigation can be stopped only before the first `exit`: by
+  //   `cancel()` in `willExit`, by a `willExit` that throws, or because
+  //   another navigation has replaced it. Nothing has changed at that point.
+  // - After the first `exit` it always completes. Every remaining hook runs,
+  //   and the router's state moves to the new routes.
+  // - A hook that throws after the first `exit` does not stop it. The first
+  //   error is kept and handed to the caller when the routine has finished.
+  // - So a route that gets `didEnter` gets `exit` exactly once, when it is
+  //   left, and no route gets `exit` without a `didEnter` before it.
+  //
+  // The v7.4.2 rules are for a navigation in which every route is classic.
+  // They are what the router did up to v7.4.2, before there were route
+  // managers:
+  //
+  // - Nothing checks whether the transition is still wanted before the exit
+  //   hooks or between them. The first check comes after `activate` of the
+  //   first route that is entered.
+  // - A throw from an exit hook ends the routine at once, with nothing put
+  //   back.
+  // - A throw, or a redirect, while routes are set up ends the routine too.
+  //   The router's old state is put back, although the old routes have exited
+  //   and some of the new ones have been set up.
+  //
+  // Why there are two
+  //
+  // The v7.4.2 rules can call a route's hooks in an order that makes no
+  // sense: a route can exit twice, or be set up and never exit. Those are
+  // bugs. They are kept because classic routing has to behave exactly as it
+  // did in v7.4.2, bugs included, until the router is replaced: an app can
+  // depend on any of it.
+  //
+  // A manager that is not classic has no such history. It needs every route
+  // that got `didEnter` to get `exit` exactly once, when it is left, so that
+  // it can undo in `exit` what it set up in `didEnter`. The two cannot be had
+  // at once, because an exit cannot be undone. When something fails after the
+  // old routes have exited, the router has three choices:
+  //
+  // - Make the old routes current again without entering them. That is what
+  //   v7.4.2 did. The router then has routes as current that have been
+  //   deactivated and whose templates are gone.
+  // - Enter the old routes again. That is a second navigation, back to where
+  //   the app came from. Its hooks can fail in their turn, and `enter` is
+  //   asynchronous, so it cannot happen inside the settle phase.
+  // - Finish the navigation that is under way. That needs nothing new, and
+  //   every route that got `didEnter` gets `exit` exactly once.
+  //
+  // The new rules take the third. So each navigation follows one set of
+  // rules for all of its routes, and one that mixes classic routes with others
+  // follows the new rules.
+  //
+  // Why the v7.4.2 rules are in the router and not in the classic manager
+  //
+  // A classic manager can reach the router through its route, and it could set
+  // the router's state from inside a hook. What it cannot do is steer the
+  // routine that called it. After a hook throws or aborts, it is this routine
+  // that decides whether the next hook runs, whether the URL is updated and
+  // whether the final events fire, and the v7.4.2 rules differ from the
+  // new rules in exactly those decisions:
+  //
+  // - After a setup hook fails, no further route is set up, the URL is not
+  //   updated and the final events do not fire. The old state is put back at
+  //   the same point, from the copy that this routine holds.
+  // - A throw from an exit hook has left the manager by the time anything is
+  //   decided. Whether the routine stops or goes on is up to its caller.
+  // - The `didTransition` action is fired by the router, after its own work
+  //   on the URL and the query params, and a throw from it lands in the
+  //   router's `catch`.
+  //
+  // What a classic route can do by itself is in the classic manager: the abort
+  // check between `activate` and `setup`, and rendering nothing once it has
+  // exited.
+  //
+  // Each place where the v7.4.2 rules reproduce a bug is marked
+  // V742-PARITY-BUG. They go when classic interop goes.
 
-    this.oldState = this.state;
+  // Picks the rules for a navigation between these two states: true for the
+  // v7.4.2 rules, false for the new rules. A route whose manager has not
+  // loaded yet does not count either way.
+  private everyRouteIsClassic(oldState: TransitionState<R>, newState: TransitionState<R>): boolean {
+    for (const routeInfos of [oldState.routeInfos, newState.routeInfos]) {
+      for (const routeInfo of routeInfos) {
+        const manager = routeInfo.manager;
+        if (manager !== undefined && !hasClassicInterop(manager)) {
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  private settleRoutes(
+    newState: TransitionState<R>,
+    transition: InternalTransition<R>,
+    cancel: () => void,
+    asV742: boolean
+  ): { partition: RoutePartition<R>; failure: { error: unknown } | undefined } {
+    const partition = this.partitionRoutes(this.state!, newState);
+    const from = (transition.from ?? undefined) as RouteInfo | undefined;
+    const to = transition.to as RouteInfo;
+
+    // Calls a manager hook. By the v7.4.2 rules a hook that throws ends the
+    // routine. By the new rules the first error is kept in `failure` and
+    // the routine goes on. See "Two sets of rules" above. The error is
+    // wrapped, because a hook can throw `undefined`.
+    let failure: { error: unknown } | undefined;
+    const callHookOrKeepError = (hook: () => void) => {
+      if (asV742) {
+        hook();
+        return;
+      }
+      try {
+        hook();
+      } catch (error) {
+        failure ??= { error };
+      }
+    };
+
+    let cancelled = false;
+    const cancelNavigation = () => {
+      cancelled = true;
+      cancel();
+    };
+
+    // The two loops that follow, `willExit` and `exit`, run before `this.state`
+    // is set to the new routes further down. A hook that asks the router where
+    // it is, through the router service or by starting another transition, is
+    // therefore still told the old routes, as in v7.4.2. Keep the loops above
+    // the swap.
+    try {
+      for (const routeInfo of partition.exited) {
+        this.callWillExit(routeInfo, transition, from, to, cancelNavigation);
+      }
+    } catch (error) {
+      // A `willExit` hook that throws stops the navigation as a cancel does,
+      // and the error is thrown on to the caller.
+      //
+      // This only matters by the new rules. The loop above calls
+      // `willExit` for routes that are being left, and for those the classic
+      // manager's `willExit` has nothing to do, because it resets them in
+      // `exit`. So nothing here can throw when every route is classic, and
+      // v7.4.2 has no behaviour to match.
+      if (!asV742) {
+        cancelNavigation();
+      }
+      throw error;
+    }
+
+    // Stop here if a `willExit` hook cancelled the navigation, or if another
+    // navigation has replaced it. No route has exited yet, so nothing has
+    // changed.
+    //
+    // The v7.4.2 rules do not stop here, which is what `!asV742` is for.
+    // v7.4.2 never checked whether a transition was still wanted before it
+    // exited the old routes. The notes on the exit loop below say what that
+    // leads to.
+    if (!asV742 && (cancelled || transition.isAborted)) {
+      throw logAbort(transition);
+    }
+
+    if (asV742) {
+      // The exit hooks run with nothing around them by the v7.4.2 rules. Two
+      // known bugs follow. "Two sets of rules" above says why they are kept,
+      // and the scenarios named here are in classic_lifecycle_test.js.
+      //
+      // V742-PARITY-BUG: a known bug, kept on purpose. A redirect from an exit
+      // hook is not noticed until a route has been activated.
+      //
+      // When `resetController` or `deactivate` of a classic route starts
+      // another transition, this one is aborted. v7.4.2 exited the remaining
+      // routes anyway, swapped its state, called `activate` on the first
+      // route to be entered, and only then noticed the abort and put the old
+      // state back. So a route is activated for a transition that is over,
+      // and it is never deactivated. By the new rules the rest of this
+      // navigation's hooks run before the new one starts. Pinned by "redirect
+      // from resetController" and "redirect from deactivate".
+      //
+      // V742-PARITY-BUG: a known bug, kept on purpose. A throw from an exit
+      // hook ends the routine here, with nothing put back and nothing moved
+      // on.
+      //
+      // The routes below the one that threw have exited, and that route has
+      // partly exited, but the router still has them as its current routes.
+      // The `error` event then tries to enter the error substate, which exits
+      // the same routes again. If the hook throws again, the substate is
+      // never entered and the app stays on a route that has been deactivated.
+      // By the new rules the error is kept and the next route exits.
+      // Pinned by "resetController throws on a route that is left" and
+      // "deactivate throws on a route that is left".
+      for (const routeInfo of partition.exited) {
+        this.callExit(routeInfo, transition, from, to);
+      }
+    } else {
+      // By the new rules every route exits, and the first error is kept
+      // for the caller.
+      for (const routeInfo of partition.exited) {
+        callHookOrKeepError(() => this.callExit(routeInfo, transition, from, to));
+      }
+    }
+
+    // From here on the new routes are the router's state.
+    const oldState = this.state!;
+    this.oldState = oldState;
     this.state = newState;
 
-    const navFrom = (transition.from ?? undefined) as RouteInfo | undefined;
-    const navTo = transition.to as RouteInfo;
+    // A route joins the current routes once it has been set up.
+    const current = partition.unchanged.slice();
+    this.currentRouteInfos = current;
+
+    const enterRoute = (routeInfo: InternalRouteInfo<R>, enter: boolean) => {
+      callHookOrKeepError(() => this.callDidEnter(routeInfo, transition, from, to, enter, asV742));
+      if (asV742) {
+        throwIfAborted(transition);
+      }
+      current.push(routeInfo);
+    };
+
+    const enterRoutes = () => {
+      // A classic route that stays with a new context is reset here and set
+      // up again below. The RFC leaves a route that stays to its manager, so
+      // no other manager is called for it. The check is made for each route,
+      // because a navigation can mix classic routes with others.
+      for (const routeInfo of partition.reset) {
+        const { manager, bucket } = routeInfo;
+        if (manager !== undefined && bucket !== undefined && hasClassicInterop(manager)) {
+          callHookOrKeepError(() =>
+            manager.willExit(bucket, {
+              from,
+              to,
+              cancel: cancelNavigation,
+              transition,
+              internalRouteInfo: routeInfo,
+              isExiting: false,
+            })
+          );
+        }
+      }
+
+      for (const routeInfo of partition.updatedContext) {
+        enterRoute(routeInfo, false);
+      }
+
+      for (const routeInfo of partition.entered) {
+        if (routeInfo.hasResolvedManagement) {
+          enterRoute(routeInfo, true);
+        } else {
+          // A substate can be a route that is still loading, for example
+          // across an engine boundary. It is entered once it has loaded.
+          void routeInfo.managementPromise.then(() => enterRoute(routeInfo, true));
+        }
+      }
+    };
+
+    if (asV742) {
+      try {
+        enterRoutes();
+      } catch (error) {
+        // V742-PARITY-BUG: a known bug, kept on purpose. The old state is put
+        // back when a route cannot be set up.
+        //
+        // When `activate` or `setupController` of a classic route throws, or
+        // starts another transition, the routes that were left have already
+        // exited and the routes above the failing one have been set up.
+        // v7.4.2 made the old routes current again without entering them, and
+        // dropped the new ones without exiting them. Whatever comes next, an
+        // error substate or the redirect, therefore exits the old routes a
+        // second time and never exits the routes that had been set up. By the
+        // new rules the navigation completes.
+        //
+        // "Two sets of rules" above says why it is kept. Pinned by
+        // "setupController throws once, then the route is entered again" and
+        // "redirect from setupController" in classic_lifecycle_test.js.
+        this.state = oldState;
+        this.currentRouteInfos = oldState.routeInfos;
+        throw error;
+      }
+    } else {
+      enterRoutes();
+    }
+
+    for (const routeInfo of partition.exited) {
+      callHookOrKeepError(() => this.callDidExit(routeInfo, transition, from, to));
+    }
+
+    this.state.queryParams = this.finalizeQueryParamChange(
+      current,
+      newState.queryParams,
+      transition
+    );
+
+    return { partition, failure };
+  }
+
+  private callWillExit(
+    routeInfo: InternalRouteInfo<R>,
+    transition: InternalTransition<R>,
+    from: RouteInfo | undefined,
+    to: RouteInfo,
+    cancel: () => void
+  ): void {
+    const { manager, bucket } = routeInfo;
+    if (manager === undefined || bucket === undefined) {
+      return;
+    }
+
+    if (hasClassicInterop(manager)) {
+      manager.willExit(bucket, {
+        from,
+        to,
+        cancel,
+        transition,
+        internalRouteInfo: routeInfo,
+        isExiting: true,
+      });
+    } else {
+      manager.willExit(bucket, { from, to, cancel });
+    }
+  }
+
+  private callExit(
+    routeInfo: InternalRouteInfo<R>,
+    transition: InternalTransition<R>,
+    from: RouteInfo | undefined,
+    to: RouteInfo
+  ): void {
+    const { manager, bucket } = routeInfo;
+    if (manager === undefined || bucket === undefined) {
+      return;
+    }
+
+    if (hasClassicInterop(manager)) {
+      manager.exit(bucket, { from, to, transition });
+    } else {
+      manager.exit(bucket, { from, to });
+    }
+  }
+
+  private callDidEnter(
+    routeInfo: InternalRouteInfo<R>,
+    transition: InternalTransition<R>,
+    from: RouteInfo | undefined,
+    to: RouteInfo,
+    enter: boolean,
+    asV742: boolean
+  ): void {
+    const { manager, bucket } = routeInfo;
+    if (manager === undefined || bucket === undefined) {
+      return;
+    }
+
+    // A classic manager gets `didEnter` every time: for a route that is
+    // entered, for a route that stays with a new context, and for a substate.
+    // It is told which rules the navigation follows, because by the new rules
+    // a route that is entered is always set up.
+    if (hasClassicInterop(manager)) {
+      manager.didEnter(bucket, {
+        from,
+        to,
+        transition,
+        internalRouteInfo: routeInfo,
+        enter,
+        stopIfAborted: asV742,
+      });
+      return;
+    }
+
+    // Any other manager gets `didEnter` only for a route that a navigation
+    // enters. A route that stays with a new context is the manager's own
+    // concern, and a route put in place as a substate has had no `willEnter`
+    // and no `enter`.
+    if (enter && !transition.isIntermediate) {
+      manager.didEnter(bucket, { from, to });
+    }
+  }
+
+  private callDidExit(
+    routeInfo: InternalRouteInfo<R>,
+    transition: InternalTransition<R>,
+    from: RouteInfo | undefined,
+    to: RouteInfo
+  ): void {
+    const { manager, bucket } = routeInfo;
+    if (manager === undefined || bucket === undefined) {
+      return;
+    }
+
+    if (hasClassicInterop(manager)) {
+      manager.didExit(bucket, { from, to, transition, internalRouteInfo: routeInfo });
+    } else {
+      manager.didExit(bucket, { from, to });
+    }
+  }
+
+  // Called when `intermediateTransitionTo` fires (a classic loading or error
+  // substate). The routes the substate replaces exit here, and the substate is
+  // set up, by the same routine as at the end of a transition.
+  //
+  // A hook that throws leaves through the `catch` in `transitionByIntent`.
+  onIntermediateTransition(newState: TransitionState<R>, transition: InternalTransition<R>): void {
+    const asV742 = this.everyRouteIsClassic(this.state!, newState);
 
     // `transition` is the substate's own; cancelling an exit stops the
     // navigation that is still in flight, if any.
     const inFlight = this.activeTransition;
     const cancel = () => inFlight?.abort();
-    this.exitRoutes(partition.exited, transition, navFrom, navTo, cancel);
-    this.currentRouteInfos = [
-      ...partition.unchanged,
-      ...partition.updatedContext,
-      ...partition.entered,
-    ];
 
-    const fireDidEnter = (routeInfo: InternalRouteInfo<R>, enter = true) => {
-      const { manager, bucket } = routeInfo;
-      if (manager === undefined || bucket === undefined || !hasClassicInterop(manager)) {
-        return;
-      }
-      manager.didEnter(bucket, {
-        from: navFrom,
-        to: navTo,
-        transition,
-        internalRouteInfo: routeInfo,
-        enter,
-      });
-    };
-
-    try {
-      // Routes that stay but get a new context, like a substate's parent whose
-      // model changed or an error substate entered for a second error, are
-      // updated as on the settled path: reset without exiting, then set up
-      // again.
-      for (const resetRouteInfo of partition.reset) {
-        const { manager, bucket } = resetRouteInfo;
-        if (manager !== undefined && bucket !== undefined && hasClassicInterop(manager)) {
-          manager.willExit(bucket, {
-            from: navFrom,
-            to: navTo,
-            cancel,
-            transition,
-            internalRouteInfo: resetRouteInfo,
-            isExiting: false,
-          });
-        }
-      }
-
-      for (const routeInfo of partition.updatedContext) {
-        fireDidEnter(routeInfo, false);
-      }
-
-      for (const routeInfo of partition.entered) {
-        if (routeInfo.hasResolvedManagement) {
-          fireDidEnter(routeInfo);
-        } else {
-          // Async route (e.g. across an engine boundary): fire once it resolves.
-          void routeInfo.managementPromise.then(() => fireDidEnter(routeInfo));
-        }
-      }
-    } catch (error) {
-      // As in 7.4, a throw from a setup hook puts the previous state back, so
-      // the settled transition sets these routes up again and handles the
-      // error there.
-      this.state = previousState;
-      this.currentRouteInfos = previousRouteInfos;
-      throw error;
-    }
-
-    this.didExitRoutes(partition.exited, transition, navFrom, navTo);
+    const { partition, failure } = this.settleRoutes(newState, transition, cancel, asV742);
 
     this.scheduleOutletUpdate();
     this.loadSubstateInvokables([...partition.updatedContext, ...partition.entered]);
+
+    if (failure !== undefined) {
+      throw failure.error;
+    }
   }
 
   // A route's invokable is loaded when the route begins to enter. A substate
@@ -250,131 +606,58 @@ export default abstract class Router<R = unknown> {
     }
   }
 
-  // Called once every route in the transition has resolved. Runs the rest of
-  // the lifecycle through the RouteManager API:
-  //
-  //   1. `willExit` + `exit` on routes leaving the hierarchy
-  //   2. classic-interop `willExit(isExiting=false)` on updated routes
-  //   3. awaits every entering/updating route's `enterPromise`
-  //   4. `didEnter` on entered routes (and, interop-only, updated routes)
-  //   5. `didExit` on exited routes
-  //   6. query-param finalisation, URL update, didTransition events
+  // Called once every route in the transition has resolved. Exits and enters
+  // the routes, then updates the URL and fires the events that end a
+  // transition.
   onTransitionSettled(
     activeTransition: InternalTransition<R>,
     newState: TransitionState<R>
-  ): Promise<unknown> {
-    const partition = this.partitionRoutes(this.state!, newState);
-    const preTransitionState = this.state;
+  ): Promise<unknown> | undefined {
+    if (this.isRouterDestroyed()) {
+      return undefined;
+    }
 
-    this.oldState = this.state;
-    this.state = newState;
-
-    const navFrom = (activeTransition.from ?? undefined) as RouteInfo | undefined;
-    const navTo = activeTransition.to as RouteInfo;
+    const asV742 = this.everyRouteIsClassic(this.state!, newState);
     const cancel = () => activeTransition.abort();
 
-    this.exitRoutes(partition.exited, activeTransition, navFrom, navTo, cancel);
+    try {
+      let { failure } = this.settleRoutes(newState, activeTransition, cancel, asV742);
 
-    // Filter exited routes out of currentRouteInfos, so events fired by the
-    // hooks below don't reach routes that have exited.
-    const exitedBuckets = new Set(partition.exited.map((ri) => ri.bucket));
-    if (this.currentRouteInfos) {
-      this.currentRouteInfos = this.currentRouteInfos.filter(
-        (cri) => !exitedBuckets.has(cri.bucket)
-      );
-    }
-
-    // "Context updated while staying mounted" is the classic update path; the
-    // RFC treats updates as a manager-internal concern, so only interop
-    // managers receive this willExit.
-    for (const resetRouteInfo of partition.reset) {
-      const { manager, bucket } = resetRouteInfo;
-      if (manager !== undefined && bucket !== undefined && hasClassicInterop(manager)) {
-        manager.willExit(bucket, {
-          from: navFrom,
-          to: navTo,
-          cancel,
-          transition: activeTransition,
-          internalRouteInfo: resetRouteInfo,
-          isExiting: false,
-        });
-      }
-    }
-
-    // Await all entering/updating routes' enter promises. Swallow rejections
-    // here: a rejected enterPromise has already been routed through
-    // `transitionDidError`; rethrowing would fire the global unhandled
-    // rejection handler on subsequent transitions.
-    const enteringRouteInfos = [...partition.entered, ...partition.updatedContext];
-    const enterPromises = enteringRouteInfos.map((routeInfo) => {
-      const p = routeInfo.enterPromise ?? Promise.resolve(undefined);
-      return p.catch(() => undefined);
-    });
-
-    return Promise.all(enterPromises).then(() => {
-      if (this.isRouterDestroyed()) {
-        return;
-      }
+      // A hook has aborted the transition, without a throw to say so.
       if (activeTransition.isAborted) {
-        return;
-      }
-
-      try {
-        // A classic route that stays active with a new context gets `didEnter`
-        // with `enter: false`, which runs its `setupController` again. Only
-        // interop managers receive it. An updated route is an ancestor of
-        // every entered route, so it runs first.
-        for (const updatedRouteInfo of partition.updatedContext) {
-          const { manager, bucket } = updatedRouteInfo;
-          if (manager !== undefined && bucket !== undefined && hasClassicInterop(manager)) {
-            manager.didEnter(bucket, {
-              from: navFrom,
-              to: navTo,
-              transition: activeTransition,
-              internalRouteInfo: updatedRouteInfo,
-              enter: false,
-            });
-          }
+        if (asV742) {
+          // V742-PARITY-BUG: a known bug, kept on purpose. A transition that is
+          // aborted after its routes have exited and been set up, for example
+          // from a route's `serializeQueryParam` while query params are
+          // finalised, rejects here without updating the URL or firing the
+          // final events. The router service then still reports the old route
+          // while the new one is on screen. v7.4.2 did the same. By the new
+          // rules the navigation completes. Pinned by "a transition aborted
+          // while its query params are finalised keeps the old route, as in
+          // v7.4.2" in query_params_test.js.
+          return Promise.reject(logAbort(activeTransition));
         }
 
-        for (const enteredRouteInfo of partition.entered) {
-          const { manager, bucket } = enteredRouteInfo;
-          if (manager !== undefined && bucket !== undefined) {
-            const didEnterState: DidEnterState = {
-              from: navFrom,
-              to: navTo,
-            };
-            if (hasClassicInterop(manager)) {
-              Object.assign(didEnterState, {
-                transition: activeTransition,
-                internalRouteInfo: enteredRouteInfo,
-                enter: true,
-              });
-            }
-            manager.didEnter(bucket, didEnterState);
-          }
+        // By the new rules the hooks have all run and the new routes are
+        // the router's state. What is left depends on why it was aborted.
+        const replaced =
+          this.activeTransition !== undefined && this.activeTransition !== activeTransition;
+
+        if (replaced) {
+          // A hook started another navigation. That one will update the URL
+          // and fire the final events. The outlets are updated now, so that
+          // routes that have exited do not stay on screen while it loads.
+          this.scheduleOutletUpdate();
+          return Promise.reject(failure !== undefined ? failure.error : logAbort(activeTransition));
         }
-      } catch (error) {
-        return this.handleDidEnterError(error, activeTransition, newState, preTransitionState);
+
+        // Nothing has replaced it. Routes have exited, so it is too late to
+        // stop: the navigation finishes like any other, and its promise
+        // rejects at the end.
+        if (failure === undefined) {
+          failure = { error: logAbort(activeTransition) };
+        }
       }
-
-      // A didEnter hook may have redirected (classic `transitionTo` inside
-      // `setupController`); reject with the abort so the transition promise
-      // settles the way classic callers expect.
-      if (activeTransition.isAborted) {
-        throw logAbort(activeTransition);
-      }
-
-      this.didExitRoutes(partition.exited, activeTransition, navFrom, navTo);
-
-      // Snap currentRouteInfos to the authoritative settled list.
-      this.currentRouteInfos = newState.routeInfos.slice();
-
-      this.state!.queryParams = this.finalizeQueryParamChange(
-        this.currentRouteInfos,
-        newState.queryParams,
-        activeTransition
-      );
 
       this._updateURL(activeTransition, newState);
 
@@ -387,13 +670,53 @@ export default abstract class Router<R = unknown> {
 
       this.scheduleOutletUpdate();
 
-      this.triggerEvent(this.currentRouteInfos, true, 'didTransition', []);
-      this.didTransition(this.currentRouteInfos);
+      const routeInfos = this.currentRouteInfos!;
+
+      if (asV742) {
+        // V742-PARITY-BUG: a known bug, kept on purpose. A throw from the
+        // `didTransition` action is handled like a throw from a setup hook,
+        // although the transition is complete by then.
+        //
+        // When a classic route's `didTransition` action throws, the `catch`
+        // below fires the `error` event and aborts. The new routes are
+        // current and the URL has been updated, so the app enters the error
+        // substate from the new routes while the transition is reported as
+        // aborted, from the old route to itself. `routeDidChange` never fires
+        // for the route the URL shows. By the new rules the error is kept
+        // and the transition ends as usual.
+        //
+        // "Two sets of rules" above `settleRoutes` says why it is kept. Pinned
+        // by "the didTransition action throws" in classic_lifecycle_test.js.
+        this.triggerEvent(routeInfos, true, 'didTransition', []);
+      } else {
+        try {
+          this.triggerEvent(routeInfos, true, 'didTransition', []);
+        } catch (error) {
+          if (failure === undefined) {
+            failure = { error };
+          }
+        }
+      }
+
+      this.didTransition(routeInfos);
       this.toInfos(activeTransition, newState.routeInfos, true);
       this.routeDidChange(activeTransition);
 
+      if (failure !== undefined) {
+        if (!isTransitionAborted(failure.error)) {
+          this.completedNavigationDidError(failure.error, activeTransition);
+        }
+        throw failure.error;
+      }
+
       return undefined;
-    });
+    } catch (error) {
+      if (asV742 && !isTransitionAborted(error)) {
+        this.settleDidError(error, activeTransition);
+      }
+
+      throw error;
+    }
   }
 
   /**
@@ -696,51 +1019,6 @@ export default abstract class Router<R = unknown> {
         queryParamChangelist.removed,
       ]);
       this._changedQueryParams = undefined;
-    }
-  }
-
-  // Leaving the hierarchy: willExit + exit, leaf-first.
-  private exitRoutes(
-    exited: InternalRouteInfo<R>[],
-    transition: InternalTransition<R>,
-    from: RouteInfo | undefined,
-    to: RouteInfo,
-    cancel: () => void
-  ): void {
-    for (const exitingRouteInfo of exited) {
-      const { manager, bucket } = exitingRouteInfo;
-      if (manager !== undefined && bucket !== undefined) {
-        const willExitState: WillExitState = { from, to, cancel };
-        const exitState: ExitState = { from, to };
-        if (hasClassicInterop(manager)) {
-          Object.assign(willExitState, {
-            transition,
-            internalRouteInfo: exitingRouteInfo,
-            isExiting: true,
-          });
-          Object.assign(exitState, { transition });
-        }
-        manager.willExit(bucket, willExitState);
-        manager.exit(bucket, exitState);
-      }
-    }
-  }
-
-  private didExitRoutes(
-    exited: InternalRouteInfo<R>[],
-    transition: InternalTransition<R>,
-    from: RouteInfo | undefined,
-    to: RouteInfo
-  ): void {
-    for (const exitedRouteInfo of exited) {
-      const { manager, bucket } = exitedRouteInfo;
-      if (manager !== undefined && bucket !== undefined) {
-        const didExitState: DidExitState = { from, to };
-        if (hasClassicInterop(manager)) {
-          Object.assign(didExitState, { transition, internalRouteInfo: exitedRouteInfo });
-        }
-        manager.didExit(bucket, didExitState);
-      }
     }
   }
 

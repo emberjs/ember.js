@@ -60,9 +60,11 @@ import type { ClassicRouteBucket } from './bucket';
 /**
   The framework curries `@Component`, `@bucket`, `@context` and `@outlet` onto the wrapper.
   Classic renames them to what a classic route template expects.
+
+  A route renders only while it has render state. See `ClassicRouteManager#exit`.
 */
 const CLASSIC_TEMPLATE = precompileTemplate(
-  `<@Component @model={{@context}} @controller={{@bucket.controller}} @outlet={{@outlet}}/>`,
+  `{{#if @bucket.hasRenderState}}<@Component @model={{@context}} @controller={{@bucket.controller}} @outlet={{@outlet}}/>{{/if}}`,
   {
     moduleName: 'packages/@ember/-internals/routing/route-managers/classic/route-template.hbs',
     strictMode: true,

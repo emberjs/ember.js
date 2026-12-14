@@ -1,4 +1,5 @@
 import Route from '@ember/routing/route';
+import { action } from '@ember/object';
 import { routeCapabilities, setRouteManager } from '@ember/routing';
 import { setComponentTemplate } from '@ember/component';
 import templateOnly from '@ember/component/template-only';
@@ -1389,6 +1390,844 @@ moduleFor(
       assert.strictEqual(attempts, 2, 'entering the substate again loaded it again');
       assert.strictEqual(this.element.textContent, 'app:error', 'the substate rendered');
       assert.deepEqual(this.errors, ['offline'], 'only the failed load was reported');
+    }
+  }
+);
+
+/**
+  A manager without classic interop that records the hooks the router calls
+  while a navigation settles. A test can give a hook something to do, under
+  the key `'<hook> <route name>'`.
+
+  @private
+*/
+class RecordingPlainRouteManager extends PlainRouteManager {
+  constructor(invokables, log, behaviours) {
+    super(invokables);
+    this.log = log;
+    this.behaviours = behaviours;
+  }
+
+  record(hook, bucket, state) {
+    let key = `${hook} ${bucket.name}`;
+    this.log.push(key);
+    this.behaviours[key]?.(state);
+  }
+
+  didEnter(bucket, state) {
+    this.record('didEnter', bucket, state);
+  }
+
+  willExit(bucket, state) {
+    this.record('willExit', bucket, state);
+  }
+
+  exit(bucket, state) {
+    this.record('exit', bucket, state);
+  }
+
+  didExit(bucket, state) {
+    this.record('didExit', bucket, state);
+  }
+
+  // Not recorded, so that the logs show only the hooks of the settle phase.
+  enter(bucket, state) {
+    return this.behaviours[`enter ${bucket.name}`]?.(state) ?? super.enter(bucket, state);
+  }
+}
+
+const SettleParent = setComponentTemplate(
+  precompileTemplate('parent:{{outlet}}', { strictMode: true }),
+  templateOnly()
+);
+const SettleChild = setComponentTemplate(precompileTemplate('child'), templateOnly());
+const SettleOther = setComponentTemplate(precompileTemplate('other'), templateOnly());
+const SettleThird = setComponentTemplate(precompileTemplate('third'), templateOnly());
+const SettlePlain = setComponentTemplate(precompileTemplate('plain'), templateOnly());
+
+// The application route is classic and the routes below it are not, so these
+// navigations do not settle the way v7.4.2 did. They can be stopped only
+// before the first route exits. After that they complete, and a hook that
+// throws fires the classic `error` event once the router has finished. The
+// transition rejects with the error unless an `error` action or an error
+// substate handles it.
+moduleFor(
+  'Route manager - a navigation with a route that is not classic',
+  class extends ApplicationTestCase {
+    constructor() {
+      super(...arguments);
+
+      this.log = [];
+      this.behaviours = {};
+      let test = this;
+
+      class PlainRoute {}
+      setRouteManager(
+        () =>
+          new RecordingPlainRouteManager(
+            {
+              parent: SettleParent,
+              'parent.child': SettleChild,
+              other: SettleOther,
+              third: SettleThird,
+              'holder.plain': SettlePlain,
+            },
+            test.log,
+            test.behaviours
+          ),
+        PlainRoute
+      );
+
+      this.router.map(function () {
+        this.route('parent', function () {
+          this.route('child');
+        });
+        this.route('other');
+        this.route('third');
+        this.route('classic');
+        this.route('holder', function () {
+          this.route('plain');
+        });
+      });
+
+      this.add('template:application', precompileTemplate('app:{{outlet}}'));
+      this.add('template:classic', precompileTemplate('classic'));
+      this.add('route:parent', PlainRoute);
+      this.add('route:parent.child', PlainRoute);
+      this.add('route:other', PlainRoute);
+      this.add('route:third', PlainRoute);
+      this.add('route:holder', Route);
+      this.add('route:holder.plain', PlainRoute);
+      this.add('template:holder', precompileTemplate('holder:{{outlet}}'));
+      this.add(
+        'route:classic',
+        class extends Route {
+          activate() {
+            test.log.push('activate classic');
+            test.behaviours['activate classic']?.();
+          }
+
+          setupController(_controller, _model, transition) {
+            test.log.push('setupController classic');
+            test.behaviours['setupController classic']?.(transition);
+          }
+
+          resetController() {
+            test.log.push('resetController classic');
+          }
+
+          deactivate() {
+            test.log.push('deactivate classic');
+          }
+        }
+      );
+    }
+
+    get routerService() {
+      return this.applicationInstance.lookup('service:router');
+    }
+
+    // The default `error` handler logs an error that nothing handled. The
+    // tests keep it out of the console.
+    beforeEach() {
+      /* eslint-disable no-console */
+      this.originalConsoleError = console.error;
+      this.consoleErrors = [];
+      console.error = (message) => this.consoleErrors.push(message);
+      /* eslint-enable no-console */
+      return super.beforeEach?.();
+    }
+
+    teardown() {
+      // eslint-disable-next-line no-console
+      console.error = this.originalConsoleError;
+      super.teardown();
+    }
+
+    // Registers a classic `application` route whose `error` action logs the
+    // error. It lets the error bubble on unless `respond` returns otherwise.
+    addErrorAction(respond = () => true) {
+      let test = this;
+      this.add(
+        'route:application',
+        class extends Route {
+          @action
+          error(error) {
+            test.log.push(`error application (${error.message})`);
+            return respond();
+          }
+        }
+      );
+    }
+
+    // Registers a top-level error substate that logs when it is entered and
+    // left.
+    addErrorSubstate() {
+      let test = this;
+      this.add(
+        'route:error',
+        class extends Route {
+          activate() {
+            test.log.push('activate error');
+          }
+
+          deactivate() {
+            test.log.push('deactivate error');
+          }
+        }
+      );
+      this.add('template:error', precompileTemplate('error:{{@model.message}}'));
+    }
+
+    whereTheAppIs() {
+      return {
+        text: this.element.textContent,
+        route: this.routerService.currentRouteName,
+        url: this.routerService.currentURL,
+      };
+    }
+
+    // Makes a hook throw the first time it runs.
+    throwOnceIn(key) {
+      this.behaviours[key] = () => {
+        delete this.behaviours[key];
+        throw new Error('boom');
+      };
+    }
+
+    // Waits for a transition. Answers `'completed'`, or the message of the
+    // error that the transition rejected with.
+    async outcomeOf(transition) {
+      let outcome = await transition.then(
+        () => 'completed',
+        (error) => error.message
+      );
+      await runLoopSettled();
+      return outcome;
+    }
+
+    // Starts a transition and waits for it.
+    outcomeOfTransitionTo(routeName) {
+      return this.outcomeOf(this.routerService.transitionTo(routeName));
+    }
+
+    async ['@test cancel() in willExit stops the navigation before any route exits'](assert) {
+      await this.visit('/parent/child');
+      this.log.length = 0;
+      this.behaviours['willExit parent'] = (state) => state.cancel();
+
+      let outcome = await this.outcomeOfTransitionTo('other');
+
+      assert.deepEqual(
+        this.log,
+        ['willExit parent.child', 'willExit parent'],
+        'every route got willExit before any route exited, and none exited'
+      );
+      assert.strictEqual(outcome, 'TransitionAborted', 'the transition was aborted');
+      assert.strictEqual(this.routerService.currentRouteName, 'parent.child', 'the route is kept');
+      assert.strictEqual(this.element.textContent, 'app:parent:child', 'nothing was removed');
+    }
+
+    async ['@test a willExit that throws stops the navigation before any route exits'](assert) {
+      await this.visit('/parent/child');
+      this.log.length = 0;
+      this.throwOnceIn('willExit parent');
+
+      let outcome = await this.outcomeOfTransitionTo('other');
+
+      assert.deepEqual(this.log, ['willExit parent.child', 'willExit parent'], 'no route exited');
+      assert.strictEqual(outcome, 'boom', 'the transition rejected with the error');
+      assert.strictEqual(this.routerService.currentRouteName, 'parent.child', 'the route is kept');
+      assert.strictEqual(this.element.textContent, 'app:parent:child', 'nothing was removed');
+
+      assert.strictEqual(
+        await this.outcomeOfTransitionTo('other'),
+        'completed',
+        'the next navigation is not held up'
+      );
+    }
+
+    async ['@test a navigation started from willExit stops this one before any route exits'](
+      assert
+    ) {
+      await this.visit('/parent/child');
+      this.log.length = 0;
+      this.behaviours['willExit parent'] = () => {
+        delete this.behaviours['willExit parent'];
+        this.routerService.transitionTo('third');
+      };
+
+      let outcome = await this.outcomeOfTransitionTo('other');
+      await runLoopSettled();
+
+      assert.strictEqual(outcome, 'TransitionAborted', 'the first navigation was replaced');
+      assert.deepEqual(
+        this.log,
+        [
+          'willExit parent.child',
+          'willExit parent',
+          'willExit parent.child',
+          'willExit parent',
+          'exit parent.child',
+          'exit parent',
+          'didEnter third',
+          'didExit parent.child',
+          'didExit parent',
+        ],
+        'no route exited for the first navigation, and the routes exited once for the second'
+      );
+      assert.strictEqual(
+        this.routerService.currentRouteName,
+        'third',
+        'the second route is current'
+      );
+      assert.strictEqual(this.routerService.currentURL, '/third', 'the URL is the second one');
+      assert.strictEqual(this.element.textContent, 'app:third', 'the second route rendered');
+    }
+
+    async ['@test an exit that throws does not stop the navigation'](assert) {
+      await this.visit('/parent/child');
+      this.log.length = 0;
+      this.throwOnceIn('exit parent.child');
+
+      let outcome = await this.outcomeOfTransitionTo('other');
+
+      assert.deepEqual(
+        this.log,
+        [
+          'willExit parent.child',
+          'willExit parent',
+          'exit parent.child',
+          'exit parent',
+          'didEnter other',
+          'didExit parent.child',
+          'didExit parent',
+        ],
+        'every hook ran'
+      );
+      assert.strictEqual(outcome, 'boom', 'the transition rejected with the error');
+      assert.strictEqual(this.routerService.currentRouteName, 'other', 'the new route is current');
+      assert.strictEqual(this.routerService.currentURL, '/other', 'the URL was updated');
+      assert.strictEqual(this.element.textContent, 'app:other', 'the new route rendered');
+
+      this.log.length = 0;
+      await this.outcomeOfTransitionTo('third');
+
+      assert.deepEqual(
+        this.log,
+        ['willExit other', 'exit other', 'didEnter third', 'didExit other'],
+        'the routes that exited do not exit a second time'
+      );
+    }
+
+    async ['@test a didEnter that throws does not stop the navigation'](assert) {
+      await this.visit('/other');
+      this.log.length = 0;
+      this.throwOnceIn('didEnter parent');
+
+      let outcome = await this.outcomeOfTransitionTo('parent.child');
+
+      assert.deepEqual(
+        this.log,
+        [
+          'willExit other',
+          'exit other',
+          'didEnter parent',
+          'didEnter parent.child',
+          'didExit other',
+        ],
+        'every hook ran'
+      );
+      assert.strictEqual(outcome, 'boom', 'the transition rejected with the error');
+      assert.strictEqual(
+        this.routerService.currentRouteName,
+        'parent.child',
+        'the new route is current'
+      );
+      assert.strictEqual(this.element.textContent, 'app:parent:child', 'the new routes rendered');
+
+      this.log.length = 0;
+      await this.outcomeOfTransitionTo('other');
+
+      assert.deepEqual(
+        this.log,
+        [
+          'willExit parent.child',
+          'willExit parent',
+          'exit parent.child',
+          'exit parent',
+          'didEnter other',
+          'didExit parent.child',
+          'didExit parent',
+        ],
+        'the route whose didEnter threw exits once, like any route that was entered'
+      );
+    }
+
+    async ['@test a didExit that throws does not stop the navigation'](assert) {
+      await this.visit('/parent/child');
+      this.log.length = 0;
+      this.throwOnceIn('didExit parent.child');
+
+      let outcome = await this.outcomeOfTransitionTo('other');
+
+      assert.deepEqual(
+        this.log,
+        [
+          'willExit parent.child',
+          'willExit parent',
+          'exit parent.child',
+          'exit parent',
+          'didEnter other',
+          'didExit parent.child',
+          'didExit parent',
+        ],
+        'every hook ran'
+      );
+      assert.strictEqual(outcome, 'boom', 'the transition rejected with the error');
+      assert.strictEqual(this.routerService.currentRouteName, 'other', 'the new route is current');
+      assert.strictEqual(this.routerService.currentURL, '/other', 'the URL was updated');
+      assert.strictEqual(this.element.textContent, 'app:other', 'the new route rendered');
+    }
+
+    async ['@test a navigation started from didEnter waits for this one to run its hooks'](assert) {
+      await this.visit('/third');
+      this.log.length = 0;
+      this.behaviours['didEnter parent'] = () => {
+        delete this.behaviours['didEnter parent'];
+        this.routerService.transitionTo('other');
+      };
+
+      let outcome = await this.outcomeOfTransitionTo('parent.child');
+
+      assert.strictEqual(outcome, 'TransitionAborted', 'the first transition was aborted');
+      assert.deepEqual(
+        this.log,
+        [
+          'willExit third',
+          'exit third',
+          'didEnter parent',
+          'didEnter parent.child',
+          'didExit third',
+          'willExit parent.child',
+          'willExit parent',
+          'exit parent.child',
+          'exit parent',
+          'didEnter other',
+          'didExit parent.child',
+          'didExit parent',
+        ],
+        'the first navigation entered its routes, and the second one exited them'
+      );
+      assert.strictEqual(
+        this.routerService.currentRouteName,
+        'other',
+        'the second route is current'
+      );
+      assert.strictEqual(this.routerService.currentURL, '/other', 'the URL is the second one');
+      assert.strictEqual(this.element.textContent, 'app:other', 'the second route rendered');
+    }
+
+    async ['@test a classic route whose setupController throws does not stop the navigation'](
+      assert
+    ) {
+      this.addErrorAction();
+
+      await this.visit('/parent/child');
+      this.log.length = 0;
+      this.throwOnceIn('setupController classic');
+
+      let outcome = await this.outcomeOfTransitionTo('classic');
+
+      assert.deepEqual(
+        this.log,
+        [
+          'willExit parent.child',
+          'willExit parent',
+          'exit parent.child',
+          'exit parent',
+          'activate classic',
+          'setupController classic',
+          'didExit parent.child',
+          'didExit parent',
+          'error application (boom)',
+        ],
+        'the routes that were left exited once, then the error action was called'
+      );
+      assert.strictEqual(outcome, 'boom', 'nothing handled the error, so the transition rejected');
+      assert.deepEqual(
+        this.whereTheAppIs(),
+        { text: 'app:', route: 'classic', url: '/classic' },
+        'the classic route is current, where v7.4.2 would have gone back, and with no error substate it renders nothing'
+      );
+
+      this.log.length = 0;
+      await this.outcomeOfTransitionTo('other');
+
+      assert.deepEqual(
+        this.log,
+        ['resetController classic', 'deactivate classic', 'didEnter other'],
+        'the classic route exits once'
+      );
+    }
+
+    async ['@test a hook that throws after the first exit enters the error substate once the navigation has completed'](
+      assert
+    ) {
+      this.addErrorAction();
+      this.addErrorSubstate();
+
+      await this.visit('/parent/child');
+      this.log.length = 0;
+      this.throwOnceIn('setupController classic');
+
+      let outcome = await this.outcomeOfTransitionTo('classic');
+
+      assert.deepEqual(
+        this.log,
+        [
+          'willExit parent.child',
+          'willExit parent',
+          'exit parent.child',
+          'exit parent',
+          'activate classic',
+          'setupController classic',
+          'didExit parent.child',
+          'didExit parent',
+          'error application (boom)',
+          'resetController classic',
+          'deactivate classic',
+          'activate error',
+        ],
+        'the navigation completed, then the error substate replaced the classic route'
+      );
+      assert.strictEqual(outcome, 'completed', 'the error substate handled the error');
+      assert.deepEqual(
+        this.whereTheAppIs(),
+        { text: 'app:error:boom', route: 'error', url: '/classic' },
+        'the error substate is shown under the new URL'
+      );
+
+      this.log.length = 0;
+      await this.outcomeOfTransitionTo('other');
+
+      assert.deepEqual(
+        this.log,
+        ['deactivate error', 'didEnter other'],
+        'only the error substate exits when the app leaves'
+      );
+    }
+
+    async ['@test the error event reaches the classic routes when the new route is not classic'](
+      assert
+    ) {
+      this.addErrorAction();
+      this.addErrorSubstate();
+
+      await this.visit('/parent/child');
+      this.log.length = 0;
+      this.throwOnceIn('exit parent');
+
+      let outcome = await this.outcomeOfTransitionTo('other');
+
+      assert.deepEqual(
+        this.log,
+        [
+          'willExit parent.child',
+          'willExit parent',
+          'exit parent.child',
+          'exit parent',
+          'didEnter other',
+          'didExit parent.child',
+          'didExit parent',
+          'error application (boom)',
+          'willExit other',
+          'exit other',
+          'activate error',
+          'didExit other',
+        ],
+        'the navigation completed, then the error substate replaced the new route'
+      );
+      assert.strictEqual(outcome, 'completed', 'the error substate handled the error');
+      assert.deepEqual(
+        this.whereTheAppIs(),
+        { text: 'app:error:boom', route: 'error', url: '/other' },
+        'the error substate is shown under the new URL'
+      );
+
+      this.log.length = 0;
+      await this.outcomeOfTransitionTo('third');
+
+      assert.deepEqual(
+        this.log,
+        ['deactivate error', 'didEnter third'],
+        'the new route does not exit a second time'
+      );
+    }
+
+    async ['@test an error action that redirects after a hook throws takes the app to its route'](
+      assert
+    ) {
+      this.addErrorAction(() => {
+        this.log.push('redirect to third');
+        this.routerService.transitionTo('third');
+        return false;
+      });
+      this.addErrorSubstate();
+
+      await this.visit('/parent/child');
+      this.log.length = 0;
+      this.throwOnceIn('setupController classic');
+
+      let outcome = await this.outcomeOfTransitionTo('classic');
+
+      assert.deepEqual(
+        this.log,
+        [
+          'willExit parent.child',
+          'willExit parent',
+          'exit parent.child',
+          'exit parent',
+          'activate classic',
+          'setupController classic',
+          'didExit parent.child',
+          'didExit parent',
+          'error application (boom)',
+          'redirect to third',
+          'resetController classic',
+          'deactivate classic',
+          'didEnter third',
+        ],
+        'the error substate was not entered, and the classic route exited once'
+      );
+      assert.strictEqual(outcome, 'completed', 'the error action handled the error');
+      assert.deepEqual(
+        this.whereTheAppIs(),
+        { text: 'app:third', route: 'third', url: '/third' },
+        'the app is on the route the action went to'
+      );
+    }
+
+    async ['@test a route that is not classic whose enter rejects enters the classic error substate'](
+      assert
+    ) {
+      this.addErrorAction();
+      this.addErrorSubstate();
+
+      await this.visit('/third');
+      this.log.length = 0;
+      this.behaviours['enter other'] = () => reject(new Error('boom'));
+
+      let outcome = await this.outcomeOfTransitionTo('other');
+
+      assert.deepEqual(
+        this.log,
+        [
+          'error application (boom)',
+          'willExit third',
+          'exit third',
+          'activate error',
+          'didExit third',
+        ],
+        'the error action was called, and the error substate replaced the old route'
+      );
+      assert.strictEqual(outcome, 'completed', 'the error substate handled the error');
+      assert.deepEqual(
+        this.whereTheAppIs(),
+        { text: 'app:error:boom', route: 'error', url: '/third' },
+        'the error substate is shown under the old URL'
+      );
+    }
+
+    async ['@test the error substate of the nearest classic route above a route that is not classic is used'](
+      assert
+    ) {
+      this.addErrorAction();
+      this.addErrorSubstate();
+      this.add('template:holder.error', precompileTemplate('holder-error:{{@model.message}}'));
+
+      await this.visit('/third');
+      this.log.length = 0;
+      this.behaviours['enter holder.plain'] = () => reject(new Error('boom'));
+
+      let outcome = await this.outcomeOfTransitionTo('holder.plain');
+
+      assert.deepEqual(
+        this.log,
+        ['error application (boom)', 'willExit third', 'exit third', 'didExit third'],
+        'the error action was called, and the old route exited for the substate'
+      );
+      assert.strictEqual(outcome, 'completed', 'the error substate handled the error');
+      assert.deepEqual(
+        this.whereTheAppIs(),
+        { text: 'app:holder:holder-error:boom', route: 'holder.error', url: '/third' },
+        'the substate of the classic parent is shown'
+      );
+    }
+
+    async ['@test a didTransition action that throws does not stop the navigation'](assert) {
+      let test = this;
+      this.add(
+        'route:application',
+        class extends Route {
+          @action
+          didTransition() {
+            test.log.push('didTransition application');
+            test.behaviours['didTransition application']?.();
+            return true;
+          }
+
+          @action
+          error(error) {
+            test.log.push(`error application (${error.message})`);
+            return true;
+          }
+        }
+      );
+
+      await this.visit('/parent/child');
+      this.log.length = 0;
+      this.throwOnceIn('didTransition application');
+      let changed = [];
+      this.routerService.on('routeDidChange', (transition) => changed.push(transition.to?.name));
+
+      let outcome = await this.outcomeOfTransitionTo('other');
+
+      assert.deepEqual(
+        this.log,
+        [
+          'willExit parent.child',
+          'willExit parent',
+          'exit parent.child',
+          'exit parent',
+          'didEnter other',
+          'didExit parent.child',
+          'didExit parent',
+          'didTransition application',
+          'error application (boom)',
+        ],
+        'every hook ran, then the error action was called'
+      );
+      assert.strictEqual(outcome, 'boom', 'the transition rejected with the error');
+      assert.deepEqual(changed, ['other'], 'routeDidChange fired for the new route');
+      assert.strictEqual(this.routerService.currentRouteName, 'other', 'the new route is current');
+      assert.strictEqual(this.routerService.currentURL, '/other', 'the URL was updated');
+      assert.strictEqual(this.element.textContent, 'app:other', 'the new route rendered');
+    }
+
+    async ['@test an abort after routes have exited does not stop the navigation'](assert) {
+      await this.visit('/third');
+      this.log.length = 0;
+
+      let transition;
+      this.behaviours['didEnter parent'] = () => {
+        delete this.behaviours['didEnter parent'];
+        transition.abort();
+      };
+
+      transition = this.routerService.transitionTo('parent.child');
+      let outcome = await this.outcomeOf(transition);
+
+      assert.deepEqual(
+        this.log,
+        [
+          'willExit third',
+          'exit third',
+          'didEnter parent',
+          'didEnter parent.child',
+          'didExit third',
+        ],
+        'every hook ran'
+      );
+      assert.strictEqual(outcome, 'TransitionAborted', 'the transition rejected as aborted');
+      assert.strictEqual(
+        this.routerService.currentRouteName,
+        'parent.child',
+        'the new route is current'
+      );
+      assert.strictEqual(this.routerService.currentURL, '/parent/child', 'the URL was updated');
+      assert.strictEqual(this.element.textContent, 'app:parent:child', 'the new routes rendered');
+
+      this.log.length = 0;
+      await this.outcomeOfTransitionTo('other');
+
+      assert.deepEqual(
+        this.log,
+        [
+          'willExit parent.child',
+          'willExit parent',
+          'exit parent.child',
+          'exit parent',
+          'didEnter other',
+          'didExit parent.child',
+          'didExit parent',
+        ],
+        'the routes that were entered exit once'
+      );
+    }
+
+    async ['@test a classic route that aborts in setupController does not stop the navigation'](
+      assert
+    ) {
+      await this.visit('/parent/child');
+      this.log.length = 0;
+      this.behaviours['setupController classic'] = (transition) => {
+        delete this.behaviours['setupController classic'];
+        transition.abort();
+      };
+
+      let outcome = await this.outcomeOfTransitionTo('classic');
+
+      assert.deepEqual(
+        this.log,
+        [
+          'willExit parent.child',
+          'willExit parent',
+          'exit parent.child',
+          'exit parent',
+          'activate classic',
+          'setupController classic',
+          'didExit parent.child',
+          'didExit parent',
+        ],
+        'every hook ran'
+      );
+      assert.strictEqual(outcome, 'TransitionAborted', 'the transition rejected as aborted');
+      assert.strictEqual(this.routerService.currentRouteName, 'classic', 'the route is current');
+      assert.strictEqual(this.routerService.currentURL, '/classic', 'the URL was updated');
+      assert.strictEqual(this.element.textContent, 'app:classic', 'the route rendered');
+    }
+
+    async ['@test a classic route that redirects from activate is still set up'](assert) {
+      await this.visit('/parent/child');
+      this.log.length = 0;
+      this.behaviours['activate classic'] = () => {
+        delete this.behaviours['activate classic'];
+        this.routerService.transitionTo('other');
+      };
+
+      let outcome = await this.outcomeOfTransitionTo('classic');
+
+      assert.strictEqual(outcome, 'TransitionAborted', 'the first transition was aborted');
+      assert.deepEqual(
+        this.log,
+        [
+          'willExit parent.child',
+          'willExit parent',
+          'exit parent.child',
+          'exit parent',
+          'activate classic',
+          'setupController classic',
+          'didExit parent.child',
+          'didExit parent',
+          'resetController classic',
+          'deactivate classic',
+          'didEnter other',
+        ],
+        'the route was set up, and exited once when the redirect left it'
+      );
+      assert.strictEqual(this.routerService.currentRouteName, 'other', 'the redirect completed');
+      assert.strictEqual(this.element.textContent, 'app:other', 'its route rendered');
     }
   }
 );

@@ -1,5 +1,5 @@
 import type { RouteManagement, RouteManager, RouteStateBucket, Transition } from '../index';
-import Router from '../index';
+import Router, { STATE_SYMBOL } from '../index';
 import type { Dict } from '../lib/core';
 import type { IModel } from '../lib/route-info';
 import RouteInfo, { UnresolvedRouteInfoByParam } from '../lib/route-info';
@@ -375,23 +375,12 @@ export class TestRouter extends Router {
   }
 
   // The manager-driven lifecycle (onTransitionSettled and friends) is
-  // inherited from the base Router. The tests want one extra behaviour: when
-  // a didEnter hook throws, roll back to the pre-transition state so the
-  // next transition sees these routes as unentered and re-fires their enter
-  // hooks.
-  protected override handleDidEnterError(
-    error: unknown,
-    activeTransition: any,
-    newState: any,
-    preTransitionState: any
-  ): never {
-    this.state = preTransitionState;
-    // Copy routeInfos (don't alias) so later mutations don't corrupt the
-    // baseline used by partitionRoutes.
-    this.currentRouteInfos = preTransitionState
-      ? (preTransitionState.routeInfos.slice() as any)
-      : undefined;
-    return super.handleDidEnterError(error, activeTransition, newState, preTransitionState);
+  // inherited from the base Router. Like EmberRouter, the test router fires
+  // the `error` event before it aborts a transition whose setup hook threw.
+  protected override settleDidError(error: unknown, transition: any): void {
+    const routeInfos = transition[STATE_SYMBOL].routeInfos;
+    transition.trigger(true, 'error', error, transition, routeInfos[routeInfos.length - 1]?.bucket);
+    transition.abort();
   }
 }
 
