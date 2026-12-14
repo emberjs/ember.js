@@ -89,6 +89,24 @@ export function trackedMap<Key = any, Value = any>(
         };
       }
 
+      // These can insert, so they must not fall through to the generic path
+      // below, which only consumes the collection tag and would never dirty it.
+      if (prop === 'getOrInsert') {
+        return function (key: Key, value: Value): Value {
+          if (!target.has(key)) proxy.set(key, value);
+
+          return proxy.get(key) as Value;
+        };
+      }
+
+      if (prop === 'getOrInsertComputed') {
+        return function (key: Key, callbackfn: (key: Key) => Value): Value {
+          if (!target.has(key)) proxy.set(key, callbackfn(key));
+
+          return proxy.get(key) as Value;
+        };
+      }
+
       if (prop === 'size') {
         consumeTag(collection);
 
