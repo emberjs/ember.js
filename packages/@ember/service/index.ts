@@ -131,7 +131,7 @@ class PlainService {
     let owner = getOwner(props);
     assert('A service must be created by its owner', owner);
 
-    return new this(owner);
+    return Object.assign(new this(owner), props);
   }
 
   constructor(owner: Owner) {

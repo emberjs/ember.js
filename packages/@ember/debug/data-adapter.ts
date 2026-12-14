@@ -242,7 +242,7 @@ class PlainDataAdapterBase {
     let owner = getOwner(props);
     assert('A DataAdapter must be created by its owner', owner);
 
-    return new this(owner);
+    return Object.assign(new this(owner), props);
   }
 
   constructor(owner: Owner) {

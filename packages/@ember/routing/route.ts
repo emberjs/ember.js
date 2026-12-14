@@ -294,7 +294,7 @@ interface Route<Model = unknown> extends InternalActionHandler {
 class PlainRouteBase {
   /** The container creates instances only through `create`. */
   static create<T extends PlainRouteBase>(this: new (owner?: Owner) => T, props?: object): T {
-    return new this(props === undefined ? undefined : getOwner(props));
+    return Object.assign(new this(props === undefined ? undefined : getOwner(props)), props);
   }
 
   constructor(owner?: Owner) {
