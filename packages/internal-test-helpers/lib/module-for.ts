@@ -159,6 +159,11 @@ export function setupTestClass<T extends TestCase, G extends Generator>(
       QUnit.only(name.slice(5), function (this: TestContext<T>, assert) {
         return (this.instance![name] as any)(assert);
       });
+    } else if (name.indexOf('@todo ') === 0) {
+      // Expected to fail. QUnit fails the run once every assertion passes.
+      QUnit.todo(name.slice(5), function (this: TestContext<T>, assert) {
+        return (this.instance![name] as any)(assert);
+      });
     } else if (name.indexOf('@skip ') === 0) {
       QUnit.skip(name.slice(5), function (this: TestContext<T>, assert) {
         return (this.instance![name] as any)(assert);
