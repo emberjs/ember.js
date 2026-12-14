@@ -39,17 +39,19 @@ if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         assert.strictEqual(Router.reopen, undefined);
       }
 
-      ['@test create() with properties asserts'](assert) {
-        this.owner.register('router:main', class extends Router {});
-
-        expectAssertion(() => {
-          this.owner.factoryFor('router:main').create({ location: 'none' });
-        }, /Router.create\(\) ignores properties .* Set location in a subclass instead/);
-
-        assert.ok(
-          this.owner.factoryFor('router:main').create(),
-          'create() without properties works'
+      ['@test create() assigns its properties after the class fields'](assert) {
+        this.owner.register(
+          'router:main',
+          class extends Router {
+            location = 'none';
+            rootURL = '/field/';
+          }
         );
+
+        let router = this.owner.factoryFor('router:main').create({ rootURL: '/prop/' });
+
+        assert.strictEqual(router.rootURL, '/prop/', 'the property replaces the class field');
+        assert.strictEqual(router.location, 'none', 'a class field without a property stays');
       }
 
       ['@test the owner passes itself to the constructor'](assert) {
