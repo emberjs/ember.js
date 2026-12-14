@@ -21,21 +21,6 @@ const SYNC_DEFAULT = !ENV._DEFAULT_ASYNC_OBSERVERS;
 export const SYNC_OBSERVERS: Map<object, Map<string, ActiveObserver>> = new Map();
 export const ASYNC_OBSERVERS: Map<object, Map<string, ActiveObserver>> = new Map();
 
-/**
-@module @ember/object
-*/
-
-/**
-  @method addObserver
-  @static
-  @for @ember/object/observers
-  @param obj
-  @param {String} path
-  @param {Object|Function} target
-  @param {Function|String} [method]
-  @public
-  @deprecated Use tracked properties and getters instead. See https://deprecations.emberjs.com/id/deprecate-ember-object-observers
-*/
 export function addObserver(
   obj: any,
   path: string,
@@ -54,17 +39,6 @@ export function addObserver(
   }
 }
 
-/**
-  @method removeObserver
-  @static
-  @for @ember/object/observers
-  @param obj
-  @param {String} path
-  @param {Object|Function} target
-  @param {Function|String} [method]
-  @public
-  @deprecated Use tracked properties and getters instead. See https://deprecations.emberjs.com/id/deprecate-ember-object-observers
-*/
 export function removeObserver(
   obj: any,
   path: string,
