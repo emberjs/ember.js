@@ -1,6 +1,5 @@
 import Engine from '@ember/engine';
 import EngineInstance from '@ember/engine/instance';
-import EmberObject from '@ember/object/lib/ember-object';
 import { isDestroyed, registerDestructor } from '@ember/destroyable';
 import { run } from '@ember/runloop';
 import {
@@ -34,7 +33,6 @@ if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
 
         assert.strictEqual(Object.getPrototypeOf(base), Function.prototype);
         assert.strictEqual(Object.getPrototypeOf(base.prototype), Object.prototype);
-        assert.notOk(EngineInstance.prototype instanceof EmberObject);
         assert.strictEqual(EngineInstance.extend, undefined);
         assert.strictEqual(EngineInstance.reopen, undefined);
       }

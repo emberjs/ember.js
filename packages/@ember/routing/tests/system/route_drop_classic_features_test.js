@@ -1,6 +1,5 @@
 import Route from '@ember/routing/route';
 import Service, { service } from '@ember/service';
-import EmberObject from '@ember/object/lib/ember-object';
 import { getOwner } from '@ember/owner';
 import { isDestroyed, registerDestructor } from '@ember/destroyable';
 import { precompileTemplate } from '@ember/template-compilation';
@@ -20,11 +19,10 @@ if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
     'UNSTABLE_EMBER_DROP_CLASSIC_FEATURES build flag: Route',
     class extends AbstractTestCase {
-      ['@test Route does not extend EmberObject'](assert) {
+      ['@test Route extends no classic class'](assert) {
         let base = Object.getPrototypeOf(Route.prototype);
 
         assert.strictEqual(Object.getPrototypeOf(base), Object.prototype, 'one private base');
-        assert.notOk(Route.create() instanceof EmberObject);
         assert.strictEqual(Route.extend, undefined);
         assert.strictEqual(Route.reopen, undefined);
       }

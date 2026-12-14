@@ -1,7 +1,6 @@
 import Application from '@ember/application';
 import ApplicationInstance from '@ember/application/instance';
 import EngineInstance from '@ember/engine/instance';
-import EmberObject from '@ember/object/lib/ember-object';
 import { run } from '@ember/runloop';
 import {
   moduleFor,
@@ -35,7 +34,6 @@ if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
 
       ['@test ApplicationInstance extends EngineInstance and no classic class'](assert) {
         assert.strictEqual(Object.getPrototypeOf(ApplicationInstance), EngineInstance);
-        assert.notOk(ApplicationInstance.prototype instanceof EmberObject);
         assert.strictEqual(ApplicationInstance.extend, undefined);
       }
 

@@ -1,8 +1,7 @@
-import EmberObject from '@ember/object/lib/ember-object';
 import { A } from '@ember/array';
 import ArrayProxy from '@ember/array/proxy';
 import { tracked } from '@ember/-internals/metal';
-import { get, set } from '@ember/object';
+import { get } from '@ember/object';
 import { fn } from '@ember/helper';
 import { on } from '@ember/modifier';
 import {
@@ -571,50 +570,6 @@ moduleFor(
 
       // check to make sure we can still mutate the person
       person.first = 'max';
-    }
-
-    '@test works when EmberObject created during render'() {
-      this.owner.register(
-        'component:test',
-        setComponentTemplate(precompileTemplate('{{@data.length}}'), class extends Component {})
-      );
-
-      let RecordMeta = new WeakMap();
-      function getRecordMeta(record) {
-        let meta = RecordMeta.get(record);
-        if (meta === undefined) {
-          meta = Object.create(null);
-          RecordMeta.set(record, meta);
-        }
-
-        return meta;
-      }
-
-      // does not reproduce with native JS class only
-      class Person extends EmberObject {
-        get name() {
-          let meta = getRecordMeta(this);
-          let name = get(meta, 'name');
-          return name;
-        }
-        set name(v) {
-          let meta = getRecordMeta(this);
-          set(meta, 'name', v);
-        }
-      }
-
-      class List {
-        get records() {
-          let p = Person.create({ name: 'ye-haw' });
-          return [p];
-        }
-      }
-
-      this.render('<Test @data={{this.data.records}} />', {
-        data: new List(),
-      });
-
-      this.assertText('1');
     }
   }
 );

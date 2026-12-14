@@ -1,6 +1,5 @@
 import { EventDispatcher } from '@ember/-internals/views';
 import { getOwner } from '@ember/owner';
-import EmberObject from '@ember/object/lib/ember-object';
 import { isDestroyed, registerDestructor } from '@ember/destroyable';
 import { RenderingTestCase, moduleFor, runDestroy } from 'internal-test-helpers';
 
@@ -23,7 +22,6 @@ if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
 
         assert.strictEqual(Object.getPrototypeOf(base), Function.prototype);
         assert.strictEqual(Object.getPrototypeOf(base.prototype), Object.prototype);
-        assert.false(EventDispatcher.prototype instanceof EmberObject);
       }
 
       ['@test the owner passes itself to the constructor'](assert) {

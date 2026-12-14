@@ -10,12 +10,17 @@ import {
 import Component from '@glimmer/component';
 import { setModifierManager, modifierCapabilities, setComponentTemplate } from '@glimmer/manager';
 import { precompileTemplate } from '@ember/template-compilation';
-import EmberObject from '@ember/object/lib/ember-object';
 import { set } from '@ember/object';
 import { tracked } from '@ember/-internals/metal';
 import { backtrackingMessageFor } from '../utils/debug-stack';
 import templateOnly from '@ember/component/template-only';
 import { ENV } from '@ember/-internals/environment';
+
+class PlainModifier {
+  static create() {
+    return new this();
+  }
+}
 
 class ModifierManagerTest extends RenderingTestCase {
   '@test throws a useful error when missing capabilities'(assert) {
@@ -46,7 +51,7 @@ class ModifierManagerTest extends RenderingTestCase {
       (owner) => {
         return new this.CustomModifierManager(owner);
       },
-      class extends EmberObject {
+      class extends PlainModifier {
         didInsertElement() {}
         didUpdate() {}
         willDestroyElement() {}
@@ -71,7 +76,7 @@ class ModifierManagerTest extends RenderingTestCase {
       (owner) => {
         return new this.CustomModifierManager(owner);
       },
-      class extends EmberObject {
+      class extends PlainModifier {
         didInsertElement() {}
         didUpdate() {}
         willDestroyElement() {}
@@ -119,7 +124,7 @@ class ModifierManagerTest extends RenderingTestCase {
       (owner) => {
         return new this.CustomModifierManager(owner);
       },
-      class extends EmberObject {
+      class extends PlainModifier {
         didInsertElement() {
           assert.step('didInsertElement');
         }
@@ -149,7 +154,7 @@ class ModifierManagerTest extends RenderingTestCase {
       (owner) => {
         return new this.CustomModifierManager(owner);
       },
-      class extends EmberObject {
+      class extends PlainModifier {
         didInsertElement() {}
         didUpdate() {}
         willDestroyElement() {}
@@ -187,7 +192,7 @@ class ModifierManagerTest extends RenderingTestCase {
       (owner) => {
         return new this.CustomModifierManager(owner);
       },
-      class extends EmberObject {
+      class extends PlainModifier {
         didInsertElement() {}
         didUpdate() {}
         willDestroyElement() {}
@@ -203,7 +208,7 @@ class ModifierManagerTest extends RenderingTestCase {
           positional[0];
 
           assert.equal(this.element.tagName, 'H1');
-          this.set('savedElement', this.element);
+          this.savedElement = this.element;
         }
         didUpdate() {
           assert.equal(this.element, this.savedElement);
@@ -223,13 +228,13 @@ class ModifierManagerTest extends RenderingTestCase {
   }
 
   '@test lifecycle hooks are autotracked by default'(assert) {
-    let TrackedClass = class extends EmberObject {
+    let TrackedClass = class {
       @tracked
       count = 0;
     };
 
-    let trackedOne = TrackedClass.create();
-    let trackedTwo = TrackedClass.create();
+    let trackedOne = new TrackedClass();
+    let trackedTwo = new TrackedClass();
 
     let insertCount = 0;
     let updateCount = 0;
@@ -238,7 +243,7 @@ class ModifierManagerTest extends RenderingTestCase {
       (owner) => {
         return new this.CustomModifierManager(owner);
       },
-      class extends EmberObject {
+      class extends PlainModifier {
         didInsertElement() {}
         didUpdate() {}
         willDestroyElement() {}
@@ -290,7 +295,7 @@ class ModifierManagerTest extends RenderingTestCase {
       (owner) => {
         return new this.CustomModifierManager(owner);
       },
-      class extends EmberObject {
+      class {
         static create() {
           return new this();
         }
@@ -339,7 +344,7 @@ class ModifierManagerTest extends RenderingTestCase {
       (owner) => {
         return new OverrideCustomModifierManager(owner);
       },
-      class extends EmberObject {
+      class extends PlainModifier {
         didInsertElement() {
           assert.step('didInsertElement');
         }
@@ -366,7 +371,7 @@ class ModifierManagerTest extends RenderingTestCase {
       (owner) => {
         return new this.CustomModifierManager(owner);
       },
-      class extends EmberObject {
+      class {
         static create() {
           return new this();
         }
@@ -390,7 +395,7 @@ class ModifierManagerTest extends RenderingTestCase {
 
     this.registerModifier('foo-bar', Foo);
 
-    let expectedMessage = backtrackingMessageFor('foo', '<Foo:ember\\d+>', {
+    let expectedMessage = backtrackingMessageFor('foo', 'Foo', {
       renderTree: [],
       includeTopLevel: false,
     });
@@ -405,7 +410,7 @@ class ModifierManagerTest extends RenderingTestCase {
       (owner) => {
         return new this.CustomModifierManager(owner);
       },
-      class extends EmberObject {
+      class extends PlainModifier {
         didInsertElement() {}
         didUpdate() {}
         willDestroyElement() {}
@@ -489,7 +494,7 @@ moduleFor(
         (owner) => {
           return new this.CustomModifierManager(owner);
         },
-        class extends EmberObject {
+        class extends PlainModifier {
           didInsertElement() {}
           didUpdate() {}
           willDestroyElement() {}
@@ -545,7 +550,7 @@ moduleFor(
         (owner) => {
           return new this.CustomModifierManager(owner);
         },
-        class extends EmberObject {
+        class extends PlainModifier {
           didInsertElement() {}
           didUpdate() {}
           willDestroyElement() {}
@@ -715,7 +720,7 @@ moduleFor(
         (owner) => {
           return new CustomModifierManager(owner);
         },
-        class extends EmberObject {
+        class extends PlainModifier {
           didInsertElement() {
             assert.ok(false);
           }

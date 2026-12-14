@@ -11,7 +11,6 @@ import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
 import { Helper, htmlSafe } from '@ember/-internals/glimmer';
 import { get, set } from '@ember/object';
-import EmberObject from '@ember/object/lib/ember-object';
 import ObjectProxy from '@ember/object/proxy';
 import { A, removeAt } from '@ember/array';
 import ArrayProxy from '@ember/array/proxy';
@@ -278,12 +277,14 @@ export class BasicConditionalsTest extends AbstractConditionalsTest {
   }
 }
 
+class PlainObject {}
+
 // Testing behaviors related to ember objects, object proxies, etc
 export const ObjectTestCases = {
   [`${testUnless(OBJECT_PROXY_REMOVED)} @test it considers object proxies without content falsy`]() {
     this.renderValues(
       objectProxy({ content: {} }),
-      objectProxy({ content: EmberObject.create() }),
+      objectProxy({ content: new PlainObject() }),
       objectProxy({ content: null })
     );
 
@@ -301,7 +302,7 @@ export const ObjectTestCases = {
     this.assertText('F1F2F3');
 
     runTask(() => {
-      set(this.context, 'cond1.content', EmberObject.create());
+      set(this.context, 'cond1.content', new PlainObject());
       set(this.context, 'cond2.content', {});
       set(this.context, 'cond3.content', { foo: 'bar' });
     });
@@ -310,7 +311,7 @@ export const ObjectTestCases = {
 
     runTask(() => {
       set(this.context, 'cond1', objectProxy({ content: {} }));
-      set(this.context, 'cond2', objectProxy({ content: EmberObject.create() }));
+      set(this.context, 'cond2', objectProxy({ content: new PlainObject() }));
       set(this.context, 'cond3', objectProxy({ content: null }));
     });
 
@@ -454,8 +455,8 @@ const IfUnlessWithTestCases = [
     ...unlessRemoved(EMBER_A_REMOVED, () => [emberA(['hello'])]),
     {},
     { foo: 'bar' },
-    EmberObject.create(),
-    EmberObject.create({ foo: 'bar' }),
+    new PlainObject(),
+    Object.assign(new PlainObject(), { foo: 'bar' }),
     ...unlessRemoved(OBJECT_PROXY_REMOVED, () => [objectProxy({ content: true })]),
     Object,
     function () {},
@@ -496,8 +497,8 @@ const IfUnlessWithTestCases = [
     ]),
     {},
     { foo: 'bar' },
-    EmberObject.create(),
-    EmberObject.create({ foo: 'bar' }),
+    new PlainObject(),
+    Object.assign(new PlainObject(), { foo: 'bar' }),
     ...unlessRemoved(OBJECT_PROXY_REMOVED, () => [
       objectProxy({ content: true }),
       objectProxy({ content: undefined }),

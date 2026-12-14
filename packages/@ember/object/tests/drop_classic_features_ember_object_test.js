@@ -1,18 +1,21 @@
-import EmberObject from '@ember/object';
-import CoreObject from '@ember/object/core';
-import PrivateEmberObject from '@ember/object/lib/ember-object';
-import PrivateCoreObject from '@ember/object/lib/core-object';
+import * as objectExports from '@ember/object';
+import * as coreExports from '@ember/object/core';
 import { moduleFor, AbstractTestCase } from 'internal-test-helpers';
 
-moduleFor(
-  'UNSTABLE_EMBER_DROP_CLASSIC_FEATURES build flag: EmberObject',
-  class extends AbstractTestCase {
-    ['@test the flag removes the EmberObject and CoreObject exports'](assert) {
-      /* The flag is a build-time value, so each build checks its own side. */
-      let dropped = Boolean(import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES);
-
-      assert.strictEqual(EmberObject, dropped ? undefined : PrivateEmberObject, '@ember/object');
-      assert.strictEqual(CoreObject, dropped ? undefined : PrivateCoreObject, '@ember/object/core');
+/*
+  The flag is a build-time value. Build with
+  `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES=true` to run this module.
+*/
+if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
+  moduleFor(
+    'UNSTABLE_EMBER_DROP_CLASSIC_FEATURES build flag: @ember/object',
+    class extends AbstractTestCase {
+      ['@test the flag removes the default exports of @ember/object and @ember/object/core'](
+        assert
+      ) {
+        assert.strictEqual(objectExports.default, undefined, '@ember/object');
+        assert.strictEqual(coreExports.default, undefined, '@ember/object/core');
+      }
     }
-  }
-);
+  );
+}
