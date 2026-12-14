@@ -309,6 +309,7 @@
       "@ember/routing/history-location.js": "ember-source/@ember/routing/history-location.js",
       "@ember/routing/index.js": "ember-source/@ember/routing/index.js",
       "@ember/routing/lib/cache.js": "ember-source/@ember/routing/lib/cache.js",
+      "@ember/routing/lib/classic-dependent-key.js": "ember-source/@ember/routing/lib/classic-dependent-key.js",
       "@ember/routing/lib/controller_for.js": "ember-source/@ember/routing/lib/controller_for.js",
       "@ember/routing/lib/dsl.js": "ember-source/@ember/routing/lib/dsl.js",
       "@ember/routing/lib/generate_controller.js": "ember-source/@ember/routing/lib/generate_controller.js",

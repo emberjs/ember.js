@@ -3,7 +3,6 @@
  */
 import { getOwner } from '@ember/-internals/owner';
 import { assert } from '@ember/debug';
-import { dependentKeyCompat } from '@ember/object/compat';
 import Service from '@ember/service';
 import { consumeTag } from '@glimmer/validator/lib/tracking';
 import { tagFor } from '@glimmer/validator/lib/meta';
@@ -14,6 +13,7 @@ import EmberRouter from '@ember/routing/router';
 import type { RouteInfo, RouteInfoWithAttributes } from './lib/route-info';
 import type { RouteArgs, RouteOptions } from './lib/utils';
 import { extractRouteArgs, resemblesURL, shallowEqual } from './lib/utils';
+import { classicDependentKey } from './lib/classic-dependent-key';
 import {
   addListener,
   hasListeners,
@@ -32,16 +32,6 @@ function cleanURL(url: string, rootURL: string) {
 }
 
 type EventName = 'routeWillChange' | 'routeDidChange';
-
-/**
-  A `@computed` property can depend on these getters only through
-  `dependentKeyCompat`. With the flag, the getters stay plain.
-*/
-export const classicDependentKey = (
-  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES
-    ? (_target: unknown, _key: unknown, desc?: PropertyDescriptor) => desc
-    : dependentKeyCompat
-) as typeof dependentKeyCompat;
 
 /**
    The Router service is the public API that provides access to the router.

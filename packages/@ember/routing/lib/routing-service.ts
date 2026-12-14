@@ -9,7 +9,8 @@ import type Route from '@ember/routing/route';
 import type { ModelFor } from '@ember/routing/route';
 import EmberRouter from '@ember/routing/router';
 import type RouterState from './router_state';
-import { ROUTER, classicDependentKey } from '@ember/routing/router-service';
+import { ROUTER } from '@ember/routing/router-service';
+import { classicDependentKey } from './classic-dependent-key';
 
 /**
   The Routing service is used by LinkTo, and provides facilities for
