@@ -332,7 +332,11 @@ export class ClassicRouteManager implements RouteManagerWithClassicInterop<Class
 
   triggerLoadingEvent(bucket: ClassicRouteBucket, transition: Transition): void {
     const active = transition as ActiveTransition;
-    if (!active.isActive) {
+
+    // As in v7.4.2, the event fires only while the router has a transition
+    // under way. `recognizeAndLoad` resolves models through a transition that
+    // the router never makes its own, so it must not fire `loading`.
+    if (!bucket.route._router._routerMicrolib.activeTransition) {
       return;
     }
 
@@ -357,10 +361,28 @@ export class ClassicRouteManager implements RouteManagerWithClassicInterop<Class
     originBucket: RouteStateBucket | undefined
   ): void {
     const active = transition as ActiveTransition;
-    if (!active.isActive) {
-      return;
-    }
 
+    // V742-PARITY-BUG: a known bug, kept on purpose. Do not add a check here
+    // that the transition is still active.
+    //
+    // This removes
+    //
+    // if (!active.isActive) {
+    //  return;
+    // }
+    //
+    // When a route's `loading` action calls `transition.abort()` and then
+    // returns `true`, the event bubbles to this handler although the
+    // transition is over. v7.4.2 entered the loading substate anyway. The
+    // model that was loading no longer leads anywhere, so the app is stuck in
+    // the substate until something starts another transition. The same happens
+    // when the action redirects, except that the redirect's own transition
+    // then leaves the substate.
+    //
+    // Skipping an inactive transition here would be the correct behaviour. It
+    // is not done because classic routing matches v7.4.2 bug for bug until the
+    // router is replaced. The scenarios "abort from the loading action" and
+    // "redirect from the loading action" in classic_lifecycle_test.js pin it.
     const substateName = findSubstateName(originBucket, active, 'loading');
     if (substateName) {
       bucket.route._router.intermediateTransitionTo(substateName);
