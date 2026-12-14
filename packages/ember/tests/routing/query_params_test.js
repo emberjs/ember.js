@@ -1640,16 +1640,16 @@ moduleFor(
       try {
         await this.visit('/?foo=not-json');
         let controller = this.getController('index');
-        assert.deepEqual(controller.get('foo'), [], 'a value that is not JSON');
+        assert.deepEqual(controller.foo, [], 'a value that is not JSON');
 
         await this.transitionTo('/?foo=');
-        assert.deepEqual(controller.get('foo'), [], 'a value that is empty');
+        assert.deepEqual(controller.foo, [], 'a value that is empty');
 
         await this.transitionTo('/?foo=42');
-        assert.deepEqual(controller.get('foo'), [], 'JSON that is not an array');
+        assert.deepEqual(controller.foo, [], 'JSON that is not an array');
 
         await this.transitionTo('/?foo=%5B1%2C2%5D');
-        assert.deepEqual(controller.get('foo'), [1, 2], 'a serialized array still round-trips');
+        assert.deepEqual(controller.foo, [1, 2], 'a serialized array still round-trips');
       } finally {
         setDebugFunction('assert', originalAssert);
       }
