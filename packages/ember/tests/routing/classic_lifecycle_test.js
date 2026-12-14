@@ -470,6 +470,14 @@ class LifecycleApp extends ApplicationTestCase {
     });
   }
 
+  // A hook that a scenario made throw or redirect does nothing once the
+  // scenario has been checked. Otherwise a `deactivate` that throws would fail
+  // the test while the app is torn down.
+  afterEach() {
+    this.behaviours = {};
+    return super.afterEach();
+  }
+
   teardown() {
     setOnerror(this.previousOnerror);
     return super.teardown();
@@ -3157,30 +3165,6 @@ const ALL_SCENARIOS = { ...SCENARIOS, ...CLASSIC_FEATURE_SCENARIOS };
 // difference is listed under each of them. When a difference is fixed, its
 // list is deleted.
 const DIFFERENT_ON_MAIN = {
-  // A template that reads `currentRouteName` or `currentURL` from the router
-  // service renders again on main after a transition that changed neither. On
-  // v7.4.2 it does not. That includes a transition that fails while routes are
-  // exited or set up, and a substate that cannot be entered.
-  routerServiceRerender: [
-    'refresh from the application route',
-    'refresh from a parent route',
-    'refresh of the leaf route',
-    'refresh of a route with a dynamic segment',
-    'redirect back to the route the transition left',
-    'same error substate entered again with a new error',
-    "setupController throws for a parent's new model while a different child loads",
-    "setupController throws once for a parent's new model while a different child loads",
-    "setupController throws once for a parent's new model while the same child loads",
-    'resetController throws on a route that is left',
-    'deactivate throws on a route that is left',
-    "the error substate's setupController throws",
-    "the loading substate's setupController throws",
-    'transitionTo with the model object the route already has',
-    'Route#refresh on the leaf route',
-    'Route#refresh on a parent route',
-    'what routes can read on a refresh',
-  ],
-
   // Two routes share a template through `templateName`. Going from one to the
   // other, v7.4.2 keeps the template's elements and renders them again. Main
   // removes them and inserts new ones.
