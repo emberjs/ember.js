@@ -32,7 +32,7 @@ import EmberObject from '@ember/object';
 import Evented from '@ember/object/evented';
 import { queryParamArray } from '@ember/-internals/routing/route-managers/classic/query-params';
 import { assert, info } from '@ember/debug';
-import { once, run } from '@ember/runloop';
+import { once, run, schedule } from '@ember/runloop';
 import { associateDestroyableChild } from '@glimmer/destroyable';
 import { DEBUG } from '@glimmer/env';
 import {
@@ -856,7 +856,17 @@ class EmberRouter extends EmberObject {
       assert('[BUG] unexpectedly missing `-application-instance:main`', instance !== undefined);
 
       this._updatableRootOutletState = createRootOutletState(root);
-      instance.renderRootComponent(new RootOutlet(this._updatableRootOutletState));
+      let rootOutlet = new RootOutlet(this._updatableRootOutletState);
+
+      // The first render waits for the render queue, as every later render
+      // does and as it did in v7.4.2. So on a first visit `routeDidChange` has
+      // fired, and a redirect has replaced the URL, before anything renders.
+      schedule('render', () => {
+        if (this.isDestroying || this.isDestroyed) {
+          return;
+        }
+        instance.renderRootComponent(rootOutlet);
+      });
     }
   }
 
