@@ -1,4 +1,3 @@
-import EmberObject from '@ember/object';
 import { get, set, trySet, computed } from '../..';
 import { moduleFor, AbstractTestCase } from 'internal-test-helpers';
 
@@ -145,7 +144,7 @@ moduleFor(
     }
 
     ['@test should respect prototypical inheritance when subclasses override CPs'](assert) {
-      let ParentClass = class extends EmberObject {
+      let ParentClass = class {
         @computed
         get prop() {
           return this._val;
@@ -163,7 +162,7 @@ moduleFor(
         }
       };
 
-      let instance = SubClass.create();
+      let instance = new SubClass();
 
       instance.prop = 123;
     }
@@ -171,7 +170,7 @@ moduleFor(
     ['@test should respect prototypical inheritance when subclasses override CPs with native classes'](
       assert
     ) {
-      class ParentClass extends EmberObject {
+      class ParentClass {
         @computed
         set prop(val) {
           assert.ok(false, 'incorrect setter called');
@@ -186,7 +185,7 @@ moduleFor(
         }
       }
 
-      let instance = SubClass.create();
+      let instance = new SubClass();
 
       instance.prop = 123;
     }

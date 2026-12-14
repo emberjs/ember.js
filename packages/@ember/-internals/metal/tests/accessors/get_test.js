@@ -1,5 +1,5 @@
 import { ENV } from '@ember/-internals/environment';
-import EmberObject, { observer } from '@ember/object';
+import { observer } from '@ember/object';
 import { get } from '../..';
 import { mixin } from '@ember/object/mixin';
 import { moduleFor, AbstractTestCase } from 'internal-test-helpers';
@@ -102,8 +102,7 @@ moduleFor(
       let func = function () {};
       func.bar = 'awesome';
 
-      let destroyedObj = EmberObject.create({ bar: 'great' });
-      run(() => destroyedObj.destroy());
+      let destroyedObj = { bar: 'great', isDestroyed: true };
 
       assert.equal(get({ foo: null }, 'foo.bar'), undefined);
       assert.equal(get({ foo: { bar: 'hello' } }, 'foo.bar.length'), 5);

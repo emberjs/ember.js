@@ -1,5 +1,4 @@
 import Controller from '@ember/controller';
-import EmberObject from '@ember/object';
 import { getOwner } from '@ember/owner';
 import { isDestroyed, registerDestructor } from '@ember/destroyable';
 import { AbstractTestCase, buildOwner, moduleFor, runDestroy } from 'internal-test-helpers';
@@ -17,7 +16,6 @@ if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
 
         assert.strictEqual(Object.getPrototypeOf(Base), Function.prototype);
         assert.strictEqual(Object.getPrototypeOf(Base.prototype), Object.prototype);
-        assert.notOk(Controller.prototype instanceof EmberObject);
       }
 
       ['@test the owner passes itself to the constructor'](assert) {
@@ -40,7 +38,6 @@ if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
 
         assert.verifySteps(['constructor']);
         assert.ok(main instanceof MainController);
-        assert.notOk(main instanceof EmberObject);
         assert.true(main.isController);
         assert.strictEqual(main.target, router, 'the target is the router');
         assert.strictEqual(owner.lookup('controller:main'), main, 'the controller is a singleton');

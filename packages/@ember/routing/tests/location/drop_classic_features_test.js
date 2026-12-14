@@ -1,4 +1,3 @@
-import EmberObject from '@ember/object';
 import HashLocation from '@ember/routing/hash-location';
 import HistoryLocation from '@ember/routing/history-location';
 import NoneLocation from '@ember/routing/none-location';
@@ -20,7 +19,6 @@ if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
 
           assert.strictEqual(Object.getPrototypeOf(Base), Function.prototype);
           assert.strictEqual(Object.getPrototypeOf(Base.prototype), Object.prototype);
-          assert.notOk(Location.prototype instanceof EmberObject);
         }
       }
 

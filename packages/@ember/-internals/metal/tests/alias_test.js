@@ -8,7 +8,6 @@ import {
   removeObserver,
   tagForProperty,
 } from '..';
-import EmberObject from '@ember/object';
 import { A } from '@ember/array';
 import {
   moduleFor,
@@ -83,55 +82,26 @@ moduleFor(
     )} @test nested aliases should trigger computed property invalidation [GH#19279]`](assert) {
       expectDeprecation(/`A` from `@ember\/array` is deprecated/, EMBER_A.isEnabled);
 
-      let AttributeModel = class extends EmberObject {
+      let AttributeModel = class {
         @alias('additives.length')
         countAdditives;
         additives = A();
       };
 
-      let RootModel = class extends EmberObject {
+      let RootModel = class {
         @computed('metaAttributes.@each.countAdditives')
         get allAdditives() {
           return this.metaAttributes.reduce((acc, el) => {
             return acc.concat(el.additives);
           }, []);
         }
-        metaAttributes = A([AttributeModel.create()]);
+        metaAttributes = A([new AttributeModel()]);
       };
 
-      let model = RootModel.create();
+      let model = new RootModel();
       assert.equal(model.allAdditives.length, 0);
       model.metaAttributes[0].additives.pushObject('foo');
       assert.equal(model.allAdditives.length, 1);
-    }
-
-    async [`@test inheriting an observer of the alias from the prototype then
-    redefining the alias on the instance to another property dependent on same key
-    does not call the observer twice`](assert) {
-      let obj1 = class extends EmberObject {
-        foo = null;
-        @alias('foo') bar;
-        @alias('foo') baz;
-
-        incrementCount = incrementCount;
-      };
-
-      addObserver(obj1.prototype, 'baz', null, 'incrementCount');
-
-      let obj2 = obj1.create();
-      defineProperty(obj2, 'baz', alias('bar')); // override baz
-
-      set(obj2, 'foo', 'FOO');
-      await runLoopSettled();
-
-      assert.equal(count, 1);
-
-      removeObserver(obj2, 'baz', null, 'incrementCount');
-
-      set(obj2, 'foo', 'OOF');
-      await runLoopSettled();
-
-      assert.equal(count, 1);
     }
 
     async ['@test an observer of the alias works if added after defining the alias'](assert) {

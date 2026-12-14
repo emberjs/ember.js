@@ -1,5 +1,4 @@
 import Service, { inject, service } from '@ember/service';
-import EmberObject from '@ember/object';
 import {
   AbstractTestCase,
   buildOwner,
@@ -9,6 +8,12 @@ import {
   testUnless,
 } from 'internal-test-helpers';
 import { DEPRECATIONS } from '../../-internals/deprecations';
+
+class Base {
+  static create(props) {
+    return Object.assign(new this(), props);
+  }
+}
 
 moduleFor(
   'inject - decorator',
@@ -25,7 +30,7 @@ moduleFor(
 
       class MainService extends Service {}
 
-      class Foo extends EmberObject {
+      class Foo extends Base {
         @inject('main') main;
       }
 
@@ -50,7 +55,7 @@ moduleFor(
       let owner = buildOwner();
 
       class MainService extends Service {}
-      class Foo extends EmberObject {
+      class Foo extends Base {
         @inject main;
       }
 
@@ -74,7 +79,7 @@ moduleFor(
 
       class MainService extends Service {}
 
-      class Foo extends EmberObject {
+      class Foo extends Base {
         @service('main') main;
       }
 
@@ -93,7 +98,7 @@ moduleFor(
 
       class MainService extends Service {}
 
-      class Foo extends EmberObject {
+      class Foo extends Base {
         @service main;
       }
 
@@ -112,7 +117,7 @@ moduleFor(
 
       class MainService extends Service {}
 
-      class Foo extends EmberObject {
+      class Foo extends Base {
         @service main;
       }
 
@@ -133,7 +138,7 @@ moduleFor(
       if (import.meta.env.VITE_STABLE_DECORATORS) {
         assert.throws(() => {
           // eslint-disable-next-line no-unused-vars
-          class Foo extends EmberObject {
+          class Foo extends Base {
             @service main() {}
           }
         }, /The @service decorator does not support method main/);
@@ -141,7 +146,7 @@ moduleFor(
         assert.throws(() => {
           @service
           // eslint-disable-next-line no-unused-vars
-          class Foo extends EmberObject {}
+          class Foo extends Base {}
         }, /The @service decorator does not support class Foo/);
       } else {
         assert.expect(0);

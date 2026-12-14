@@ -1,5 +1,4 @@
 import Service, { inject, service } from '@ember/service';
-import EmberObject from '@ember/object';
 import {
   AbstractTestCase,
   buildOwner,
@@ -9,6 +8,12 @@ import {
   testUnless,
 } from 'internal-test-helpers';
 import { DEPRECATIONS } from '../../-internals/deprecations';
+
+class Base {
+  static create<T extends Base>(this: new () => T, props?: object): T {
+    return Object.assign(new this(), props);
+  }
+}
 
 moduleFor(
   'inject - decorator (TS)',
@@ -25,7 +30,7 @@ moduleFor(
 
       class MainService extends Service {}
 
-      class Foo extends EmberObject {
+      class Foo extends Base {
         @inject('main') main!: MainService;
       }
 
@@ -51,7 +56,7 @@ moduleFor(
 
       class MainService extends Service {}
 
-      class Foo extends EmberObject {
+      class Foo extends Base {
         @inject main!: MainService;
       }
 
@@ -75,7 +80,7 @@ moduleFor(
 
       class MainService extends Service {}
 
-      class Foo extends EmberObject {
+      class Foo extends Base {
         @service('main') main!: MainService;
       }
 
@@ -94,7 +99,7 @@ moduleFor(
 
       class MainService extends Service {}
 
-      class Foo extends EmberObject {
+      class Foo extends Base {
         @service main!: MainService;
       }
 
