@@ -119,19 +119,6 @@ moduleFor(
       runDestroy(owner);
     }
 
-    ['@test a bound class is a class key, not a thunk'](assert) {
-      let owner = buildOwner();
-
-      class Counter {}
-
-      let BoundCounter = Counter.bind(null);
-
-      assert.ok(service(owner, BoundCounter) instanceof Counter);
-      assert.strictEqual(service(owner, BoundCounter), service(owner, BoundCounter));
-
-      runDestroy(owner);
-    }
-
     ['@test a subclass of Service can inject in a field'](assert) {
       let owner = buildOwner();
 

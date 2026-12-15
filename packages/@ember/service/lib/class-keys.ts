@@ -33,31 +33,17 @@ export type KeyOrThunk<K extends Key> = K | (() => KeyOrThunk<K>);
 export type Context = Owner | object;
 
 /**
-  A function can be called with `new` only if it has the internal
-  `[[Construct]]` method. Classes, `function` declarations and bound
-  classes have it. Arrow functions, async functions and methods do not.
-
-  JavaScript has no direct check for `[[Construct]]`, and a bound class
-  has no own `prototype`. A `Proxy` of a function has `[[Construct]]`
-  only when its target has it. So `new` on the proxy calls the
-  `construct` trap for a constructor, and throws a `TypeError` for
-  anything else. The target itself never runs.
+  The RFC defines a class key as a function with a `prototype`. A bound class
+  has `[[Construct]]` but no `prototype`, so it is a thunk. A generator function
+  has a `prototype` but no `[[Construct]]`, so `new` on it throws. We do not
+  support either case.
 */
-function isConstructor(value: unknown): value is Function {
-  if (typeof value !== 'function') return false;
-  if (Object.prototype.hasOwnProperty.call(value, 'prototype')) return true;
-
-  try {
-    new (new Proxy(value, { construct: () => ({}) }) as new () => object)();
-
-    return true;
-  } catch {
-    return false;
-  }
+function isNewableForService(value: unknown): value is abstract new (owner: Owner) => object {
+  return typeof value === 'function' && Object.prototype.hasOwnProperty.call(value, 'prototype');
 }
 
 /**
-  Checked before the constructor test, so an arrow function with a `create` method
+  Checked before the `prototype` test, so an arrow function with a `create` method
   is a factory and not a thunk.
 */
 function isFactory(value: unknown): value is Factory {
@@ -66,16 +52,12 @@ function isFactory(value: unknown): value is Factory {
   return typeof (value as Partial<Factory>).create === 'function';
 }
 
-function isClassKey(value: unknown): value is abstract new (owner: Owner) => object {
-  return isConstructor(value);
-}
-
 function isThunk(value: unknown): value is () => unknown {
-  return typeof value === 'function' && !isFactory(value) && !isConstructor(value);
+  return typeof value === 'function' && !isFactory(value) && !isNewableForService(value);
 }
 
 function isKey(value: unknown): value is Key {
-  return isFactory(value) || isClassKey(value);
+  return isFactory(value) || isNewableForService(value);
 }
 
 /**
@@ -191,10 +173,10 @@ function canHoldOwner(value: unknown): value is object {
   A constructor function that only sets `B.prototype` needs the second check.
 */
 function isSubstitute(key: Key, impl: Key): boolean {
-  if (!isClassKey(key)) return true;
+  if (!isNewableForService(key)) return true;
   if (impl === key || Object.prototype.isPrototypeOf.call(key, impl)) return true;
 
-  return isClassKey(impl) && impl.prototype instanceof key;
+  return isNewableForService(impl) && impl.prototype instanceof key;
 }
 
 function instantiate(key: Key, impl: Key, owner: Owner): object {
@@ -217,7 +199,7 @@ function instantiate(key: Key, impl: Key, owner: Owner): object {
     assert(
       `${nameOf(impl)}.create() must return an instance of ${nameOf(key)}, ` +
         `because ${nameOf(impl)} overrides ${nameOf(key)}.`,
-      impl === key || !isClassKey(key) || instance instanceof key
+      impl === key || !isNewableForService(key) || instance instanceof key
     );
 
     if (!getOwner(instance)) setOwner(instance, owner);
