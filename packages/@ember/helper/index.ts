@@ -1830,7 +1830,16 @@ export interface NotHelper extends Opaque<'helper:not'> {}
  *
  * Read `value` while rendering: in a template, in a helper,
  * or in a component constructor or getter.
- * It throws outside of rendering, and when no `Provide` of the context encloses the read.
+ * It throws outside of rendering, and when no `Provide` of the context encloses the read
+ * and the context has no default value.
+ *
+ * A default value is what `value` returns when no `Provide` encloses the read.
+ * A `Provide` always wins over it, also one without `@value`, which provides `undefined`.
+ * Passing `undefined` is the same as passing nothing, so use `null` for a default that means "none".
+ *
+ * ```js
+ * const locale = createContext('en-US');
+ * ```
  *
  * The provided value is reactive.
  * When `@value` changes, everything that read it renders again.
@@ -1840,7 +1849,8 @@ export interface NotHelper extends Opaque<'helper:not'> {}
  * @static
  * @public
  * @exampleimport import { createContext } from '@ember/helper';
+ * @param {any} [defaultValue] The value to read when no `Provide` encloses the read
  * @returns {Object} An object with `Provide` (a component that takes `@value`)
- *   and `value` (the value of the nearest enclosing `Provide`)
+ *   and `value` (the value of the nearest enclosing `Provide`, or the default value)
  */
 export { createContext, type Context } from '@ember/-internals/glimmer/lib/create-context';

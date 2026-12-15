@@ -26,7 +26,7 @@ import type Owner from '@ember/owner';
  *
  * Most scenarios come from the test suite of ember-provide-consume-context.
  * Where the APIs differ on purpose, the tests assert the RFC behavior:
- * a read without a provider throws, it does not return `undefined`.
+ * a read without a provider or a default value throws, it does not return `undefined`.
  */
 
 class CreateContextTestCase extends AbstractStrictTestCase {
@@ -153,6 +153,175 @@ moduleFor(
       this.renderComponent(Root);
       assertHTML('dark-dark');
       assert.ok(true);
+    }
+  }
+);
+
+moduleFor(
+  'RFC #1200 -- createContext: default value',
+  class extends CreateContextTestCase {
+    '@test value returns the default when no <Provide> encloses the read'(assert: QUnit['assert']) {
+      const ctx = createContext('fallback');
+
+      let Root = setComponentTemplate(
+        precompileTemplate('<div id="content">{{ctx.value}}</div>', {
+          strictMode: true,
+          scope: () => ({ ctx }),
+        }),
+        templateOnly()
+      );
+
+      this.renderComponent(Root);
+      assert.strictEqual(this.element.querySelector('#content')?.textContent, 'fallback');
+    }
+
+    '@test a <Provide> overrides the default'(assert: QUnit['assert']) {
+      const ctx = createContext('fallback');
+
+      let Root = setComponentTemplate(
+        precompileTemplate(
+          `<div id="outside">{{ctx.value}}</div>
+           <ctx.Provide @value="provided"><div id="inside">{{ctx.value}}</div></ctx.Provide>`,
+          { strictMode: true, scope: () => ({ ctx }) }
+        ),
+        templateOnly()
+      );
+
+      this.renderComponent(Root);
+      assert.strictEqual(this.element.querySelector('#outside')?.textContent, 'fallback');
+      assert.strictEqual(this.element.querySelector('#inside')?.textContent, 'provided');
+    }
+
+    '@test a <Provide> of undefined wins over the default'(assert: QUnit['assert']) {
+      const ctx = createContext<string | undefined>('fallback');
+      const describe = () => String(ctx.value);
+
+      let Root = setComponentTemplate(
+        precompileTemplate(
+          `<ctx.Provide @value={{undefined}}><div id="explicit">{{(describe)}}</div></ctx.Provide>
+           <ctx.Provide><div id="omitted">{{(describe)}}</div></ctx.Provide>`,
+          { strictMode: true, scope: () => ({ ctx, describe }) }
+        ),
+        templateOnly()
+      );
+
+      this.renderComponent(Root);
+      assert.strictEqual(this.element.querySelector('#explicit')?.textContent, 'undefined');
+      assert.strictEqual(this.element.querySelector('#omitted')?.textContent, 'undefined');
+    }
+
+    '@test an undefined default is no default'(assert: QUnit['assert']) {
+      const ctx = createContext<string | undefined>(undefined);
+      const describe = () => {
+        try {
+          return String(ctx.value);
+        } catch (e) {
+          return (e as Error).message.slice(0, 27);
+        }
+      };
+
+      let Root = setComponentTemplate(
+        precompileTemplate('<div id="content">{{(describe)}}</div>', {
+          strictMode: true,
+          scope: () => ({ describe }),
+        }),
+        templateOnly()
+      );
+
+      this.renderComponent(Root);
+      assert.strictEqual(
+        this.element.querySelector('#content')?.textContent,
+        'No matching `<Provide>` was'
+      );
+    }
+
+    '@test a reader moves between the default and a provider that comes and goes'(
+      assert: QUnit['assert']
+    ) {
+      class State {
+        @tracked provided = false;
+      }
+      const state = new State();
+      const ctx = createContext('fallback');
+
+      let Reader = setComponentTemplate(
+        precompileTemplate('<div id="content">{{ctx.value}}</div>', {
+          strictMode: true,
+          scope: () => ({ ctx }),
+        }),
+        templateOnly()
+      );
+
+      let Root = setComponentTemplate(
+        precompileTemplate(
+          '{{#if state.provided}}<ctx.Provide @value="provided"><Reader/></ctx.Provide>{{else}}<Reader/>{{/if}}',
+          { strictMode: true, scope: () => ({ ctx, Reader, state }) }
+        ),
+        templateOnly()
+      );
+
+      this.renderComponent(Root);
+      assert.strictEqual(this.element.querySelector('#content')?.textContent, 'fallback');
+
+      run(() => {
+        state.provided = true;
+      });
+      assert.strictEqual(this.element.querySelector('#content')?.textContent, 'provided');
+
+      run(() => {
+        state.provided = false;
+      });
+      assert.strictEqual(this.element.querySelector('#content')?.textContent, 'fallback');
+    }
+
+    '@test tracked state on a default value is reactive'(assert: QUnit['assert']) {
+      class Locale {
+        @tracked code = 'en-US';
+      }
+      const fallback = new Locale();
+      const ctx = createContext(fallback);
+
+      let Root = setComponentTemplate(
+        precompileTemplate('<div id="content">{{ctx.value.code}}</div>', {
+          strictMode: true,
+          scope: () => ({ ctx }),
+        }),
+        templateOnly()
+      );
+
+      this.renderComponent(Root);
+      assert.strictEqual(this.element.querySelector('#content')?.textContent, 'en-US');
+
+      run(() => {
+        fallback.code = 'de-DE';
+      });
+      assert.strictEqual(this.element.querySelector('#content')?.textContent, 'de-DE');
+    }
+
+    '@test value still throws outside of rendering'(assert: QUnit['assert']) {
+      const ctx = createContext('fallback');
+
+      assert.throws(
+        () => ctx.value,
+        /outside of rendering/,
+        'a default does not make a read outside a render valid'
+      );
+    }
+
+    "@test an outermost provider's @value reads the default"(assert: QUnit['assert']) {
+      const ctx = createContext('fallback');
+      const inner = (value: string) => `inner/${value}`;
+
+      let Root = setComponentTemplate(
+        precompileTemplate(
+          '<ctx.Provide @value={{inner ctx.value}}><div id="content">{{ctx.value}}</div></ctx.Provide>',
+          { strictMode: true, scope: () => ({ ctx, inner }) }
+        ),
+        templateOnly()
+      );
+
+      this.renderComponent(Root);
+      assert.strictEqual(this.element.querySelector('#content')?.textContent, 'inner/fallback');
     }
   }
 );
@@ -1092,6 +1261,37 @@ moduleFor(
         state.count = 2;
       });
       assert.verifySteps(['count 2: No matching `<Provide>` was']);
+    }
+
+    '@test a read in an update outside of every provider returns the default'(
+      assert: QUnit['assert']
+    ) {
+      class State {
+        @tracked count = 1;
+      }
+      const state = new State();
+      const ctx = createContext('fallback');
+
+      const readContext = defineSimpleHelper((count) => {
+        assert.step(`count ${String(count)}: ${ctx.value}`);
+        return ctx.value;
+      });
+
+      let Root = setComponentTemplate(
+        precompileTemplate(
+          '<ctx.Provide @value="a"></ctx.Provide><div id="content">{{readContext state.count}}</div>',
+          { strictMode: true, scope: () => ({ ctx, readContext, state }) }
+        ),
+        templateOnly()
+      );
+
+      this.renderComponent(Root);
+      assert.verifySteps(['count 1: fallback']);
+
+      run(() => {
+        state.count = 2;
+      });
+      assert.verifySteps(['count 2: fallback']);
     }
 
     '@test new {{#each}} items inside a provider see it'(assert: QUnit['assert']) {
