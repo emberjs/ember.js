@@ -6,11 +6,8 @@
 // and it will blow up in JS in exactly the same way, so it is safe to assume
 // that properties within the getter have the correct type in TS.
 
-import type { UpdatableTag } from '@glimmer/interfaces';
-
 import { consumeTag } from '../tracking';
 import { createUpdatableTag, DIRTY_TAG } from '../validators';
-import { consumeKeyTag, dirtyKeyTag } from './key-tags';
 
 const ARRAY_GETTER_METHODS = new Set<string | symbol | number>([
   Symbol.iterator,
@@ -78,7 +75,8 @@ class TrackedArray<T = unknown> {
         const index = convertToInt(prop);
 
         if (index !== null) {
-          consumeKeyTag(self.#storages, index);
+          // There is no tag for each index: every write dirties the collection
+          // tag, so a tag for an index would never be dirty on its own.
           consumeTag(self.#collection);
 
           return target[index];
@@ -137,12 +135,7 @@ class TrackedArray<T = unknown> {
         // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access
         (target as any)[prop] = value;
 
-        const index = convertToInt(prop);
-
-        if (index !== null) {
-          dirtyKeyTag(self.#storages, index);
-          self.#dirtyCollection();
-        } else if (prop === 'length') {
+        if (prop === 'length' || convertToInt(prop) !== null) {
           self.#dirtyCollection();
         }
 
@@ -157,11 +150,8 @@ class TrackedArray<T = unknown> {
 
   #collection = createUpdatableTag();
 
-  #storages = new Map<number, UpdatableTag>();
-
   #dirtyCollection() {
     DIRTY_TAG(this.#collection);
-    this.#storages.clear();
   }
 }
 
