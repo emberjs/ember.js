@@ -1,6 +1,7 @@
 import type Controller from '@ember/controller';
 import { getOwner } from '@ember/-internals/owner';
 import type { InternalOwner } from '@ember/-internals/owner';
+import { tracked } from '@ember/-internals/metal/lib/tracked';
 import { assert } from '@ember/debug';
 import type Route from '@ember/routing/route';
 import type { scheduleOnce } from '@ember/runloop';
@@ -20,6 +21,14 @@ export class ClassicRouteBucket {
     assert('Route is unexpectedly missing an owner', owner);
     return owner;
   }
+
+  // Whether the route's template may render. It stands in for the render state
+  // that a route had up to v7.4.2, which the router checked when it built the
+  // outlets. As there, it is set once the route has been set up, and cleared
+  // when the route is entered and when it exits. The wrapper in
+  // outlet-component.ts reads it. See the V742-PARITY-BUG note in
+  // `ClassicRouteManager#exit` for why a current route can have none.
+  @tracked hasRenderState = false;
 
   // Runloop timer for the pending loading-event dispatch scheduled during
   // willEnter. Per-bucket so concurrent routes track their own timers and

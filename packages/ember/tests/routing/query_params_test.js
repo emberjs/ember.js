@@ -2283,5 +2283,79 @@ moduleFor(
       assert.equal(parentController.bar, 'NEW_BAR');
       this.assertCurrentPath('/grandparent/1/parent/child?bar=NEW_BAR&foo=NEW_FOO');
     }
+
+    // V742-PARITY-BUG: pins a known bug, kept on purpose. See the note on the
+    // abort in `onTransitionSettled` in router_js.
+    async ['@test a transition aborted while its query params are finalised keeps the old route, as in v7.4.2'](
+      assert
+    ) {
+      let events = [];
+      let settling;
+
+      this.router.map(function () {
+        this.route('list');
+      });
+      this.add('template:application', precompileTemplate('app:{{outlet}}'));
+      this.add('template:list', precompileTemplate('list'));
+      this.add(
+        'controller:list',
+        class extends Controller {
+          queryParams = ['sort'];
+          sort = 'asc';
+        }
+      );
+      this.add(
+        'route:list',
+        class extends Route {
+          setupController(controller, model, transition) {
+            super.setupController(controller, model, transition);
+            settling = transition;
+          }
+
+          serializeQueryParam(value, urlKey, type) {
+            if (settling !== undefined) {
+              events.push('serializeQueryParam aborts');
+              settling.abort();
+              settling = undefined;
+            }
+            return super.serializeQueryParam(value, urlKey, type);
+          }
+
+          @action
+          didTransition() {
+            events.push('didTransition list');
+            return true;
+          }
+        }
+      );
+
+      await this.visit('/');
+      let router = this.applicationInstance.lookup('service:router');
+      router.on('routeDidChange', (transition) =>
+        events.push(
+          `routeDidChange ${transition.to?.name}${transition.isAborted ? ' (aborted)' : ''}`
+        )
+      );
+
+      let outcome = await router.transitionTo('list', { queryParams: { sort: 'desc' } }).then(
+        () => 'completed',
+        (error) => error.name
+      );
+      await runLoopSettled();
+
+      assert.strictEqual(outcome, 'TransitionAborted', 'the transition rejected as aborted');
+      assert.deepEqual(
+        events,
+        ['serializeQueryParam aborts', 'routeDidChange index (aborted)'],
+        'routeDidChange fired once, naming the old route, and didTransition did not fire'
+      );
+      assert.strictEqual(
+        router.currentRouteName,
+        'index',
+        'the router service names the old route'
+      );
+      assert.strictEqual(router.currentURL, '/', 'the URL is the old one');
+      assert.strictEqual(this.element.textContent, 'app:list', 'the new route is on screen');
+    }
   }
 );

@@ -246,6 +246,13 @@ export type ClassicDidEnterState = DidEnterState &
       "update").
      */
     enter: boolean;
+    /**
+      `true` if the navigation follows the v7.4.2 rules, by which a route is
+      not set up once its transition has been aborted. `false` if it follows
+      the new rules, by which a route that is entered is always set up.
+      See "Two sets of rules" in router.ts.
+     */
+    stopIfAborted: boolean;
   };
 
 export type ClassicWillExitState = WillExitState &
@@ -479,7 +486,7 @@ export interface RouteManagerWithClassicInterop<
   triggerErrorEvent(
     bucket: Bucket,
     transition: Transition,
-    error: Error,
+    error: unknown,
     originBucket: RouteStateBucket | undefined
   ): void;
 

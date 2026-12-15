@@ -1604,6 +1604,11 @@ moduleFor(
       events.length = 0;
       await this.visit('/grandma/puppies').catch(() => {});
 
+      // The routes exit twice, as they did in v7.4.2. They exit for the
+      // transition. When the hook throws, the router makes them its current
+      // routes again without entering them, so entering the error substate
+      // exits them a second time. See the V742-PARITY-BUG note on putting the
+      // old state back in `settleRoutes` in router_js.
       assert.equal(this.appRouter.currentPath, 'grandma.error', 'in the error substate');
       assert.deepEqual(
         events,
@@ -1612,16 +1617,22 @@ moduleFor(
           'mom.sally deactivate',
           'mom resetController isExiting=true',
           'mom deactivate',
+          'mom.sally resetController isExiting=true',
+          'mom.sally deactivate',
+          'mom resetController isExiting=true',
+          'mom deactivate',
         ],
-        'the routes left behind exit once, leaf-first'
+        'the routes left behind exit twice, leaf-first'
       );
     }
 
-    async ['@test Routes left for a route whose activate throws exit once'](assert) {
+    async ['@test Routes left for a route whose activate throws exit twice, as in v7.4.2'](assert) {
       await this.leaveForARouteThatThrowsIn('activate', assert);
     }
 
-    async ['@test Routes left for a route whose setupController throws exit once'](assert) {
+    async ['@test Routes left for a route whose setupController throws exit twice, as in v7.4.2'](
+      assert
+    ) {
       await this.leaveForARouteThatThrowsIn('setupController', assert);
     }
 

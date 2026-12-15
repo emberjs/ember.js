@@ -588,13 +588,7 @@ class EmberRouter extends EmberObject {
         } else {
           // Otherwise trigger the "error" event to attempt an intermediate
           // transition into an error substate
-          let dispatch = dispatchRouteInfoFor(transition[STATE_SYMBOL]?.routeInfos);
-          let manager = dispatch?.manager;
-          let bucket = dispatch?.bucket;
-
-          if (manager && bucket && hasClassicInterop(manager)) {
-            manager.triggerErrorEvent(bucket, transition, error.error, error.bucket);
-          }
+          triggerClassicErrorEvent(transition, error.error, error.bucket);
           if (router._isErrorHandled(error.error)) {
             // If we handled the error with a substate just roll the state back on
             // the transition and send the "routeDidChange" event for landing on
@@ -633,6 +627,22 @@ class EmberRouter extends EmberObject {
 
       protected override scheduleOutletUpdate(): void {
         once(router as any, '_setOutlets');
+      }
+
+      // As in v7.4.2, a hook that throws while classic routes are exited and
+      // set up fires the `error` event, with the transition's leaf route as
+      // the route the error came from, and the transition is then aborted.
+      protected override settleDidError(error: unknown, transition: Transition): void {
+        let routeInfos = transition[STATE_SYMBOL]?.routeInfos;
+        triggerClassicErrorEvent(transition, error, routeInfos?.[routeInfos.length - 1]?.bucket);
+        transition.abort();
+      }
+
+      // By the new rules the navigation has completed, so the `error`
+      // event fires from the new routes and nothing is aborted.
+      protected override completedNavigationDidError(error: unknown, transition: Transition): void {
+        let routeInfos = transition[STATE_SYMBOL]?.routeInfos;
+        triggerClassicErrorEvent(transition, error, routeInfos?.[routeInfos.length - 1]?.bucket);
       }
 
       protected override reportSubstateInvokableError(
@@ -1648,7 +1658,7 @@ let defaultActionHandlers = {
     // falls to the deepest route with a classic manager, and the manager
     // walks from the transition's leaf.
     let originBucket = routeInfos[routeInfos.length - 1]?.bucket;
-    let dispatch = dispatchRouteInfoFor(routeInfos);
+    let dispatch = findDeepestClassicRouteInfo(routeInfos);
     let manager = dispatch?.manager;
     let bucket = dispatch?.bucket;
 
@@ -1675,6 +1685,47 @@ function dispatchRouteInfoFor(
   }
 
   return routeInfos[i];
+}
+
+// The deepest route whose manager has loaded and is classic. The classic
+// `error` event skips a route of another manager here, as its bubbling does in
+// `triggerEvent`, so that an error in a mixed hierarchy reaches the classic
+// routes above it and their error substates.
+function findDeepestClassicRouteInfo(
+  routeInfos: InternalRouteInfo[] | undefined
+): InternalRouteInfo | undefined {
+  if (routeInfos === undefined) {
+    return undefined;
+  }
+
+  for (let i = routeInfos.length - 1; i >= 0; i--) {
+    let routeInfo = routeInfos[i];
+    if (
+      routeInfo?.hasResolvedManagement &&
+      routeInfo.manager !== undefined &&
+      hasClassicInterop(routeInfo.manager)
+    ) {
+      return routeInfo;
+    }
+  }
+
+  return undefined;
+}
+
+// Fires the classic `error` event for a transition. Error substates are
+// classic machinery, so the event goes through the classic-interop contract.
+function triggerClassicErrorEvent(
+  transition: Transition,
+  error: unknown,
+  originBucket: object | undefined
+) {
+  let dispatch = findDeepestClassicRouteInfo(transition[STATE_SYMBOL]?.routeInfos);
+  let manager = dispatch?.manager;
+  let bucket = dispatch?.bucket;
+
+  if (manager && bucket && hasClassicInterop(manager)) {
+    manager.triggerErrorEvent(bucket, transition, error, originBucket);
+  }
 }
 
 function logError(_error: any, initialMessage: string) {

@@ -195,8 +195,22 @@ export class ClassicRouteManager implements RouteManagerWithClassicInterop<Class
     const context = state.internalRouteInfo.context;
 
     if (state.enter) {
+      bucket.hasRenderState = false;
       route.activate(transition);
       sendEvent(route, 'activate', [transition]);
+    }
+
+    // Stop if the transition has been aborted, which happens when a hook
+    // starts another transition. That hook can be this route's `activate`,
+    // which has just run, or an exit hook that ran before it. v7.4.2 checked
+    // at this point too, so `setupController` does not run for a transition
+    // that is already over.
+    //
+    // The router asks for this only when every route of the navigation is
+    // classic. In a navigation with a route of another manager, a route that
+    // is entered is always set up, so that it can be exited like any other.
+    if (state.stopIfAborted) {
+      throwIfAborted(transition);
     }
 
     route.context = context;
@@ -207,19 +221,66 @@ export class ClassicRouteManager implements RouteManagerWithClassicInterop<Class
     if (route.setup !== undefined) {
       route.setup(context, transition);
     }
+
+    bucket.hasRenderState = true;
   }
 
   willExit(bucket: ClassicRouteBucket, state: ClassicWillExitState): void {
-    // Classic _internalReset resets the QP delegate on the controller.
-    bucket.route._internalReset(state.isExiting, state.transition);
+    // For a route that is being left, this does nothing. That route is reset
+    // in `exit`, next to `deactivate`.
+    //
+    // The router also calls this hook, with `isExiting: false`, on a route
+    // that is not being left: one that stays active and gets a new model. A
+    // classic route calls `resetController` then, with `isExiting` false, and
+    // `setupController` again afterwards. It does not call `deactivate`. That
+    // is documented behaviour of `resetController`, not a bug kept for parity.
+    //
+    // The name does not fit that call. The route manager RFC has no hook for a
+    // route that stays with new data, and leaves that to the manager. The
+    // router is what works out which routes those are, so it tells a classic
+    // manager through `willExit` and a classic-only flag.
+    //
+    // The reset cannot move into `didEnter`, which the router calls once per
+    // route, parent first. When a parent and its child both get a new model,
+    // every such route is reset first, leaf first, and only then is each one
+    // set up, parent first.
+    if (!state.isExiting) {
+      bucket.route._internalReset(false, state.transition);
+    }
   }
 
   exit(bucket: ClassicRouteBucket, state: ClassicExitState = {}): void {
     const route = bucket.route;
+    const transition = state.transition;
     delete route.context;
-    route.deactivate(state.transition);
-    sendEvent(route, 'deactivate', [state.transition]);
+    // There is no transition when the router is torn down, and a route is not
+    // reset then.
+    if (transition !== undefined) {
+      route._internalReset(true, transition);
+    }
+    route.deactivate(transition);
+    sendEvent(route, 'deactivate', [transition]);
     route.teardownViews();
+
+    // V742-PARITY-BUG: a known bug, kept on purpose. A route that has exited
+    // renders nothing until it is set up again, even while the router has it
+    // as a current route.
+    //
+    // The router puts its previous routes back when a setup hook throws or
+    // starts another transition, although those routes have exited (see
+    // `settleRoutes` in router_js). In v7.4.2 an exited route had lost its
+    // render state, so its template and the templates below it were removed
+    // and the outlet above stayed empty. If nothing replaces the routes, for
+    // example because `setupController` aborted the transition, the app shows
+    // only the routes above them while the URL and the router service still
+    // name the exited route.
+    //
+    // Not exiting routes that will stay current would be the correct
+    // behaviour. It is not done because classic routing matches v7.4.2 bug for
+    // bug until the router is replaced. The scenarios "abort from
+    // setupController" and "setupController throws with no error substate" in
+    // classic_lifecycle_test.js pin it.
+    bucket.hasRenderState = false;
   }
 
   didExit(_bucket: ClassicRouteBucket, _state: ClassicDidExitState): void {
@@ -358,7 +419,7 @@ export class ClassicRouteManager implements RouteManagerWithClassicInterop<Class
   triggerErrorEvent(
     _bucket: ClassicRouteBucket,
     transition: Transition,
-    error: Error,
+    error: unknown,
     originBucket: RouteStateBucket | undefined
   ): void {
     const active = transition as ActiveTransition;
