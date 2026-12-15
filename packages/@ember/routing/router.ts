@@ -85,9 +85,7 @@ import {
 function defaultDidTransition(this: EmberRouter, infos: InternalRouteInfo[]) {
   updatePaths(this);
 
-  if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
-    notifyPropertyChange(this, 'url');
-  }
+  notifyPropertyChange(this, 'url');
   this.currentState = this.targetState;
 
   if (DEBUG) {
@@ -1686,15 +1684,10 @@ class EmberRouter extends RouterBase {
   */
   get url(): string | undefined {
     /**
-      The location is not reactive. The router sets the tracked `currentURL`
-      when the location URL changes. The classic build also reports a change
-      of `url` in `didTransition`.
+      The location is not reactive, so `didTransition` reports a change of
+      this property.
     */
-    if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
-      consumeTag(tagFor(this, 'currentURL'));
-    } else {
-      consumeTag(tagFor(this, 'url'));
-    }
+    consumeTag(tagFor(this, 'url'));
 
     let location = this.location;
 
