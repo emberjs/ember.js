@@ -27,6 +27,11 @@ import V742 from './classic_lifecycle_v742_logs';
 // v7.4.2, the last release before the route manager, logged for the same
 // scenario. This file uses public classic APIs only, so it runs unchanged
 // against the v7.4.2 tag, which is how those logs were captured.
+//
+// Some of what v7.4.2 did is a bug, and classic routing reproduces it on
+// purpose until the router is replaced. The code that reproduces such a bug
+// has a comment tagged V742-PARITY-BUG, so that a search finds every one of
+// them when the time comes to correct them.
 
 // The route templates. Each one logs when it renders, when its element is
 // inserted and when it is removed.
@@ -3243,14 +3248,6 @@ const DIFFERENT_ON_MAIN = {
   // never entered.
   redirectWhileExiting: ['redirect from resetController', 'redirect from deactivate'],
 
-  // The `loading` action aborts the transition. v7.4.2 enters the loading
-  // substate anyway and stays in it. Main stays on the route.
-  loadingActionAborts: ['abort from the loading action'],
-
-  // The `loading` action redirects. v7.4.2 enters the loading substate before
-  // the new transition runs. Main does not enter it.
-  loadingActionRedirects: ['redirect from the loading action'],
-
   // `activate` or `setupController` throws as a transition settles. v7.4.2 exits
   // the routes that were left a second time and never exits the route that
   // threw. Main exits the route that threw. The router service events name
@@ -3321,16 +3318,10 @@ const DIFFERENT_ON_MAIN = {
   // removes them and inserts new ones.
   sharedTemplateRebuilt: ['two routes that share a template and a controller'],
 
-  // `recognizeAndLoad` runs the model hooks of the routes for a URL without
-  // going there. On main it also fires the `loading` action, and the app enters
-  // the loading substate and stays in it.
-  recognizeAndLoadEntersLoading: [
-    'recognizeAndLoad',
-    'recognizeAndLoad for a route with a slow model',
-  ],
-
   // A route redirects while `recognizeAndLoad` is loading it. The hooks of the
-  // new transition and the rest of the load run in a different order.
+  // new transition and the rest of the load run in a different order. This is
+  // about how many steps the promise chain of a route's model hooks has, like
+  // `rejectionTiming`, and not about the `loading` event.
   recognizeAndLoadInterleaving: ['recognizeAndLoad for a route that redirects'],
 };
 
