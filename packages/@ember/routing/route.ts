@@ -990,37 +990,25 @@ class Route<Model = unknown> extends RouteBase {
   }
 
   /**
-    Resolve and assign this route's controller. Used by the route
-    manager during `willEnter` so the controller is available when the
-    route template renders, before `setup` runs
-
-    @method _initController
-    @private
-   */
-  _initController(): Controller {
-    if (this.controller) {
-      return this.controller;
-    }
-    let controllerName = this.controllerName || this.routeName;
-    let definedController = this.controllerFor(controllerName, true);
-    let controller = definedController ?? this.generateController(controllerName);
-    let queryParams = get(this, '_qp') as Route<Model>['_qp'];
-    watchQueryParams(controller, queryParams.propertyNames);
-    this.controller = controller;
-    return controller;
-  }
-
-  /**
     This hook is the entry point for router.js
 
     @private
     @method setup
   */
   setup(context: Model | undefined, transition: Transition) {
-    let controller = this._initController();
+    let controllerName = this.controllerName || this.routeName;
+    let definedController = this.controllerFor(controllerName, true);
+    let controller = definedController ?? this.generateController(controllerName);
 
     // SAFETY: Since `_qp` is protected we can't infer the type
     let queryParams = get(this, '_qp') as Route<Model>['_qp'];
+
+    // Assign the route's controller so that it can more easily be
+    // referenced in action handlers. Side effects. Side effects everywhere.
+    if (!this.controller) {
+      watchQueryParams(controller, queryParams.propertyNames);
+      this.controller = controller;
+    }
 
     let states = queryParams.states;
 

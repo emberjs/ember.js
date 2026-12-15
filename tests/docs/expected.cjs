@@ -25,7 +25,6 @@ module.exports = {
     '_getObjectsOnNamespaces',
     '_getQPMeta',
     '_hydrateUnsuppliedQueryParams',
-    '_initController',
     '_initializersRan',
     '_internalReset',
     '_lazyInjections',

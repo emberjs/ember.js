@@ -13,7 +13,7 @@ import { get } from '@ember/-internals/metal/lib/property_get';
 import { sendEvent } from '@ember/-internals/metal/lib/events';
 import { makeRouteTemplate } from '@ember/-internals/glimmer/lib/component-managers/route-template';
 import { precompileTemplate } from '@ember/template-compilation';
-import { createConstRef } from '@glimmer/reference/lib/reference';
+import { createComputeRef } from '@glimmer/reference/lib/reference';
 import { CLASSIC_OUTLET } from './outlet-component';
 import { Promise as RSVPPromise } from 'rsvp';
 import { cancel, scheduleOnce } from '@ember/runloop';
@@ -93,10 +93,6 @@ export class ClassicRouteManager implements RouteManagerWithClassicInterop<Class
   }
 
   willEnter(bucket: ClassicRouteBucket, state: ClassicWillEnterState): void {
-    // Ensure the controller exists (idempotent) so the wrapper can forward
-    // @controller as soon as the route renders.
-    bucket.route._initController();
-
     const transition = state.transition as Transition & { isActive: boolean };
     if (!transition.isActive) {
       return;
@@ -255,7 +251,12 @@ export class ClassicRouteManager implements RouteManagerWithClassicInterop<Class
     delete route.context;
     // There is no transition when the router is torn down, and a route is not
     // reset then.
-    if (transition !== undefined) {
+    //
+    // Nor is a route that has no controller, because it was never set up. That
+    // can only be a route whose `activate` threw in a navigation with a route
+    // of another manager, where a route counts as entered all the same. When
+    // every route is classic, a route that was not set up is never exited.
+    if (transition !== undefined && bucket.controller !== undefined) {
       route._internalReset(true, transition);
     }
     route.deactivate(transition);
@@ -510,7 +511,19 @@ function buildClassicInvokable(bucket: ClassicRouteBucket): object {
   // The route template renders with the controller as its `self` (`this`).
   // This is the routing layer deciding what `self` is; the route template
   // manager itself is controller-agnostic.
-  const self = createConstRef(bucket.controller, 'this');
+  //
+  // The invokable is built when the route starts to enter and is kept for the
+  // route's later visits. The controller is created later, in `setup`, so a
+  // constant reference made here would hold `undefined`. This reference reads
+  // `bucket.controller` when the template first renders.
+  //
+  // It reads it only once. `route.controller` is not tracked, so that read
+  // depends on nothing and the reference keeps the value, as a constant
+  // reference would. That is enough, because `setup` assigns the controller
+  // only once. The first read must come after `setup`. The wrapper template in
+  // `outlet-component.ts` makes sure of that: it renders the route template
+  // only once `hasRenderState` is true, and `didEnter` sets it after `setup`.
+  const self = createComputeRef(() => bucket.controller, null, 'this');
 
   let invokable: object;
 
