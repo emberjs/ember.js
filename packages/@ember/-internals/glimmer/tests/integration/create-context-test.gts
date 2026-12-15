@@ -9,9 +9,6 @@ import {
   runTask,
 } from 'internal-test-helpers';
 
-import { precompileTemplate } from '@ember/template-compilation';
-import { setComponentTemplate } from '@glimmer/manager';
-import templateOnly from '@ember/component/template-only';
 import GlimmerishComponent from '@glimmer/component';
 
 import { run } from '@ember/runloop';
@@ -65,16 +62,11 @@ moduleFor(
       const theme = createContext<Theme>();
       const value = new Theme();
 
-      let Root = setComponentTemplate(
-        precompileTemplate(
-          '<theme.Provide @value={{value}}>{{#let theme.value as |t|}}<div id="content">{{t.color}}</div>{{/let}}</theme.Provide>',
-          {
-            strictMode: true,
-            scope: () => ({ theme, value }),
-          }
-        ),
-        templateOnly()
-      );
+      const Root = <template>
+        <theme.Provide @value={{value}}>
+          {{#let theme.value as |t|}}<div id="content">{{t.color}}</div>{{/let}}
+        </theme.Provide>
+      </template>;
 
       this.renderComponent(Root);
       assert.strictEqual(
@@ -112,16 +104,11 @@ moduleFor(
             error = e as Error;
           }
         }
-      }
-      setComponentTemplate(precompileTemplate(''), Reader);
 
-      let Root = setComponentTemplate(
-        precompileTemplate('<Reader/>', {
-          strictMode: true,
-          scope: () => ({ Reader }),
-        }),
-        templateOnly()
-      );
+        <template></template>
+      }
+
+      const Root = <template><Reader /></template>;
 
       this.renderComponent(Root);
 
@@ -139,16 +126,7 @@ moduleFor(
       /**
        * `value` works in a path and through a `{{#let}}` binding.
        */
-      let Root = setComponentTemplate(
-        precompileTemplate(
-          '<theme.Provide @value={{value}}>{{theme.value.color}}-{{#let theme.value as |t|}}{{t.color}}{{/let}}</theme.Provide>',
-          {
-            strictMode: true,
-            scope: () => ({ theme, value }),
-          }
-        ),
-        templateOnly()
-      );
+      const Root = <template><theme.Provide @value={{value}}>{{theme.value.color}}-{{#let theme.value as |t|}}{{t.color}}{{/let}}</theme.Provide></template>;
 
       this.renderComponent(Root);
       assertHTML('dark-dark');
@@ -163,13 +141,7 @@ moduleFor(
     '@test value returns the default when no <Provide> encloses the read'(assert: QUnit['assert']) {
       const ctx = createContext('fallback');
 
-      let Root = setComponentTemplate(
-        precompileTemplate('<div id="content">{{ctx.value}}</div>', {
-          strictMode: true,
-          scope: () => ({ ctx }),
-        }),
-        templateOnly()
-      );
+      const Root = <template><div id="content">{{ctx.value}}</div></template>;
 
       this.renderComponent(Root);
       assert.strictEqual(this.element.querySelector('#content')?.textContent, 'fallback');
@@ -178,14 +150,10 @@ moduleFor(
     '@test a <Provide> overrides the default'(assert: QUnit['assert']) {
       const ctx = createContext('fallback');
 
-      let Root = setComponentTemplate(
-        precompileTemplate(
-          `<div id="outside">{{ctx.value}}</div>
-           <ctx.Provide @value="provided"><div id="inside">{{ctx.value}}</div></ctx.Provide>`,
-          { strictMode: true, scope: () => ({ ctx }) }
-        ),
-        templateOnly()
-      );
+      const Root = <template>
+        <div id="outside">{{ctx.value}}</div>
+        <ctx.Provide @value="provided"><div id="inside">{{ctx.value}}</div></ctx.Provide>
+      </template>;
 
       this.renderComponent(Root);
       assert.strictEqual(this.element.querySelector('#outside')?.textContent, 'fallback');
@@ -196,14 +164,10 @@ moduleFor(
       const ctx = createContext<string | undefined>('fallback');
       const describe = () => String(ctx.value);
 
-      let Root = setComponentTemplate(
-        precompileTemplate(
-          `<ctx.Provide @value={{undefined}}><div id="explicit">{{(describe)}}</div></ctx.Provide>
-           <ctx.Provide><div id="omitted">{{(describe)}}</div></ctx.Provide>`,
-          { strictMode: true, scope: () => ({ ctx, describe }) }
-        ),
-        templateOnly()
-      );
+      const Root = <template>
+        <ctx.Provide @value={{undefined}}><div id="explicit">{{(describe)}}</div></ctx.Provide>
+        <ctx.Provide><div id="omitted">{{(describe)}}</div></ctx.Provide>
+      </template>;
 
       this.renderComponent(Root);
       assert.strictEqual(this.element.querySelector('#explicit')?.textContent, 'undefined');
@@ -220,13 +184,7 @@ moduleFor(
         }
       };
 
-      let Root = setComponentTemplate(
-        precompileTemplate('<div id="content">{{(describe)}}</div>', {
-          strictMode: true,
-          scope: () => ({ describe }),
-        }),
-        templateOnly()
-      );
+      const Root = <template><div id="content">{{(describe)}}</div></template>;
 
       this.renderComponent(Root);
       assert.strictEqual(
@@ -244,21 +202,15 @@ moduleFor(
       const state = new State();
       const ctx = createContext('fallback');
 
-      let Reader = setComponentTemplate(
-        precompileTemplate('<div id="content">{{ctx.value}}</div>', {
-          strictMode: true,
-          scope: () => ({ ctx }),
-        }),
-        templateOnly()
-      );
+      const Reader = <template><div id="content">{{ctx.value}}</div></template>;
 
-      let Root = setComponentTemplate(
-        precompileTemplate(
-          '{{#if state.provided}}<ctx.Provide @value="provided"><Reader/></ctx.Provide>{{else}}<Reader/>{{/if}}',
-          { strictMode: true, scope: () => ({ ctx, Reader, state }) }
-        ),
-        templateOnly()
-      );
+      const Root = <template>
+        {{#if state.provided}}
+          <ctx.Provide @value="provided"><Reader /></ctx.Provide>
+        {{else}}
+          <Reader />
+        {{/if}}
+      </template>;
 
       this.renderComponent(Root);
       assert.strictEqual(this.element.querySelector('#content')?.textContent, 'fallback');
@@ -281,13 +233,7 @@ moduleFor(
       const fallback = new Locale();
       const ctx = createContext(fallback);
 
-      let Root = setComponentTemplate(
-        precompileTemplate('<div id="content">{{ctx.value.code}}</div>', {
-          strictMode: true,
-          scope: () => ({ ctx }),
-        }),
-        templateOnly()
-      );
+      const Root = <template><div id="content">{{ctx.value.code}}</div></template>;
 
       this.renderComponent(Root);
       assert.strictEqual(this.element.querySelector('#content')?.textContent, 'en-US');
@@ -312,13 +258,9 @@ moduleFor(
       const ctx = createContext('fallback');
       const inner = (value: string) => `inner/${value}`;
 
-      let Root = setComponentTemplate(
-        precompileTemplate(
-          '<ctx.Provide @value={{inner ctx.value}}><div id="content">{{ctx.value}}</div></ctx.Provide>',
-          { strictMode: true, scope: () => ({ ctx, inner }) }
-        ),
-        templateOnly()
-      );
+      const Root = <template>
+        <ctx.Provide @value={{inner ctx.value}}><div id="content">{{ctx.value}}</div></ctx.Provide>
+      </template>;
 
       this.renderComponent(Root);
       assert.strictEqual(this.element.querySelector('#content')?.textContent, 'inner/fallback');
@@ -336,13 +278,9 @@ moduleFor(
     '@test a consumer can read context'(assert: QUnit['assert']) {
       const ctx = createContext<string>();
 
-      let Root = setComponentTemplate(
-        precompileTemplate(
-          '<ctx.Provide @value="5">{{#let ctx.value as |v|}}<div id="content">{{v}}</div>{{/let}}</ctx.Provide>',
-          { strictMode: true, scope: () => ({ ctx }) }
-        ),
-        templateOnly()
-      );
+      const Root = <template>
+        <ctx.Provide @value="5">{{#let ctx.value as |v|}}<div id="content">{{v}}</div>{{/let}}</ctx.Provide>
+      </template>;
 
       this.renderComponent(Root);
       assert.strictEqual(this.element.querySelector('#content')?.textContent, '5');
@@ -351,18 +289,14 @@ moduleFor(
     '@test a consumer reads from the closest provider'(assert: QUnit['assert']) {
       const ctx = createContext<string>();
 
-      let Root = setComponentTemplate(
-        precompileTemplate(
-          `<ctx.Provide @value="1">
-             {{#let ctx.value as |v|}}<div id="content-1">{{v}}</div>{{/let}}
-             <ctx.Provide @value="2">
-               {{#let ctx.value as |v|}}<div id="content-2">{{v}}</div>{{/let}}
-             </ctx.Provide>
-           </ctx.Provide>`,
-          { strictMode: true, scope: () => ({ ctx }) }
-        ),
-        templateOnly()
-      );
+      const Root = <template>
+        <ctx.Provide @value="1">
+          {{#let ctx.value as |v|}}<div id="content-1">{{v}}</div>{{/let}}
+          <ctx.Provide @value="2">
+            {{#let ctx.value as |v|}}<div id="content-2">{{v}}</div>{{/let}}
+          </ctx.Provide>
+        </ctx.Provide>
+      </template>;
 
       this.renderComponent(Root);
       assert.strictEqual(this.element.querySelector('#content-1')?.textContent, '1');
@@ -376,13 +310,11 @@ moduleFor(
       const state = new State();
       const ctx = createContext<number>();
 
-      let Root = setComponentTemplate(
-        precompileTemplate(
-          '<ctx.Provide @value={{state.count}}>{{#let ctx.value as |v|}}<div id="content">{{v}}</div>{{/let}}</ctx.Provide>',
-          { strictMode: true, scope: () => ({ ctx, state }) }
-        ),
-        templateOnly()
-      );
+      const Root = <template>
+        <ctx.Provide @value={{state.count}}>
+          {{#let ctx.value as |v|}}<div id="content">{{v}}</div>{{/let}}
+        </ctx.Provide>
+      </template>;
 
       this.renderComponent(Root);
       assert.strictEqual(this.element.querySelector('#content')?.textContent, '1');
@@ -401,18 +333,14 @@ moduleFor(
       const ctx = createContext<string>();
       const inner = (value: string) => `inner/${value}`;
 
-      let Root = setComponentTemplate(
-        precompileTemplate(
-          `<ctx.Provide @value={{state.theme}}>
-             {{#let ctx.value as |v|}}<div id="content-1">{{v}}</div>{{/let}}
-             <ctx.Provide @value={{inner ctx.value}}>
-               {{#let ctx.value as |v|}}<div id="content-2">{{v}}</div>{{/let}}
-             </ctx.Provide>
-           </ctx.Provide>`,
-          { strictMode: true, scope: () => ({ ctx, inner, state }) }
-        ),
-        templateOnly()
-      );
+      const Root = <template>
+        <ctx.Provide @value={{state.theme}}>
+          {{#let ctx.value as |v|}}<div id="content-1">{{v}}</div>{{/let}}
+          <ctx.Provide @value={{inner ctx.value}}>
+            {{#let ctx.value as |v|}}<div id="content-2">{{v}}</div>{{/let}}
+          </ctx.Provide>
+        </ctx.Provide>
+      </template>;
 
       this.renderComponent(Root);
       assert.strictEqual(this.element.querySelector('#content-1')?.textContent, 'light');
@@ -440,16 +368,13 @@ moduleFor(
             error = e as Error;
           }
         }
-      }
-      setComponentTemplate(precompileTemplate(''), Reader);
 
-      let Root = setComponentTemplate(
-        precompileTemplate('<ctx.Provide @value={{ctx.value}}><Reader/></ctx.Provide>', {
-          strictMode: true,
-          scope: () => ({ ctx, Reader }),
-        }),
-        templateOnly()
-      );
+        <template></template>
+      }
+
+      const Root = <template>
+        <ctx.Provide @value={{ctx.value}}><Reader /></ctx.Provide>
+      </template>;
 
       this.renderComponent(Root);
 
@@ -465,19 +390,15 @@ moduleFor(
       const outer = createContext<string>();
       const derived = createContext<string>();
 
-      let Root = setComponentTemplate(
-        precompileTemplate(
-          `<outer.Provide @value="1">
-             <derived.Provide @value={{outer.value}}>
-               <outer.Provide @value="2">
-                 {{#let derived.value as |v|}}<div id="content">{{v}}</div>{{/let}}
-               </outer.Provide>
-             </derived.Provide>
-           </outer.Provide>`,
-          { strictMode: true, scope: () => ({ derived, outer }) }
-        ),
-        templateOnly()
-      );
+      const Root = <template>
+        <outer.Provide @value="1">
+          <derived.Provide @value={{outer.value}}>
+            <outer.Provide @value="2">
+              {{#let derived.value as |v|}}<div id="content">{{v}}</div>{{/let}}
+            </outer.Provide>
+          </derived.Provide>
+        </outer.Provide>
+      </template>;
 
       this.renderComponent(Root);
       assert.strictEqual(this.element.querySelector('#content')?.textContent, '1');
@@ -497,21 +418,18 @@ moduleFor(
             error = e as Error;
           }
         }
+
+        <template>done</template>
       }
-      setComponentTemplate(precompileTemplate('done'), Reader);
 
       /**
        * Reader is under ctxB only.
        *
        * The ctxA provider is a sibling, so a read of ctxA throws.
        */
-      let Root = setComponentTemplate(
-        precompileTemplate(
-          '<ctxA.Provide @value="A"></ctxA.Provide><ctxB.Provide @value="B"><Reader/></ctxB.Provide>',
-          { strictMode: true, scope: () => ({ ctxA, ctxB, Reader }) }
-        ),
-        templateOnly()
-      );
+      const Root = <template>
+        <ctxA.Provide @value="A" /><ctxB.Provide @value="B"><Reader /></ctxB.Provide>
+      </template>;
 
       this.renderComponent(Root);
 
@@ -525,14 +443,10 @@ moduleFor(
     '@test sibling Provides with the same context do not bleed'(assert: QUnit['assert']) {
       const ctx = createContext<string>();
 
-      let Root = setComponentTemplate(
-        precompileTemplate(
-          `<ctx.Provide @value="1">{{#let ctx.value as |v|}}<div id="content-1">{{v}}</div>{{/let}}</ctx.Provide>
-           <ctx.Provide @value="2">{{#let ctx.value as |v|}}<div id="content-2">{{v}}</div>{{/let}}</ctx.Provide>`,
-          { strictMode: true, scope: () => ({ ctx }) }
-        ),
-        templateOnly()
-      );
+      const Root = <template>
+        <ctx.Provide @value="1">{{#let ctx.value as |v|}}<div id="content-1">{{v}}</div>{{/let}}</ctx.Provide>
+        <ctx.Provide @value="2">{{#let ctx.value as |v|}}<div id="content-2">{{v}}</div>{{/let}}</ctx.Provide>
+      </template>;
 
       this.renderComponent(Root);
       assert.strictEqual(this.element.querySelector('#content-1')?.textContent, '1');
@@ -549,17 +463,13 @@ moduleFor(
       const state = new State();
       const ctx = createContext<number>();
 
-      let Root = setComponentTemplate(
-        precompileTemplate(
-          `<ctx.Provide @value={{state.count}}>
-             {{#unless state.hidden}}
-               {{#let ctx.value as |v|}}<div id="content">{{v}}</div>{{/let}}
-             {{/unless}}
-           </ctx.Provide>`,
-          { strictMode: true, scope: () => ({ ctx, state }) }
-        ),
-        templateOnly()
-      );
+      const Root = <template>
+        <ctx.Provide @value={{state.count}}>
+          {{#unless state.hidden}}
+            {{#let ctx.value as |v|}}<div id="content">{{v}}</div>{{/let}}
+          {{/unless}}
+        </ctx.Provide>
+      </template>;
 
       this.renderComponent(Root);
       assert.strictEqual(this.element.querySelector('#content')?.textContent, '1', 'initial');
@@ -597,15 +507,11 @@ moduleFor(
       const state = new State();
       const ctx = createContext<string>();
 
-      let Root = setComponentTemplate(
-        precompileTemplate(
-          `{{#unless state.hidden}}
-             <ctx.Provide @value="1">{{#let ctx.value as |v|}}<div id="content">{{v}}</div>{{/let}}</ctx.Provide>
-           {{/unless}}`,
-          { strictMode: true, scope: () => ({ ctx, state }) }
-        ),
-        templateOnly()
-      );
+      const Root = <template>
+        {{#unless state.hidden}}
+          <ctx.Provide @value="1">{{#let ctx.value as |v|}}<div id="content">{{v}}</div>{{/let}}</ctx.Provide>
+        {{/unless}}
+      </template>;
 
       this.renderComponent(Root);
       assert.strictEqual(this.element.querySelector('#content')?.textContent, '1');
@@ -635,18 +541,14 @@ moduleFor(
        *
        * It never overrides the outer "1".
        */
-      let Root = setComponentTemplate(
-        precompileTemplate(
-          `<ctx.Provide @value="1">
-             {{#unless state.hidden}}
-               <ctx.Provide @value="2"></ctx.Provide>
-             {{/unless}}
-             {{#let ctx.value as |v|}}<div id="content">{{v}}</div>{{/let}}
-           </ctx.Provide>`,
-          { strictMode: true, scope: () => ({ ctx, state }) }
-        ),
-        templateOnly()
-      );
+      const Root = <template>
+        <ctx.Provide @value="1">
+          {{#unless state.hidden}}
+            <ctx.Provide @value="2" />
+          {{/unless}}
+          {{#let ctx.value as |v|}}<div id="content">{{v}}</div>{{/let}}
+        </ctx.Provide>
+      </template>;
 
       this.renderComponent(Root);
       assert.strictEqual(this.element.querySelector('#content')?.textContent, '1');
@@ -670,18 +572,14 @@ moduleFor(
       const ctxOne = createContext<string>();
       const ctxTwo = createContext<string>();
 
-      let Root = setComponentTemplate(
-        precompileTemplate(
-          `<ctxOne.Provide @value="1">
-             <ctxTwo.Provide @value="2">
-               {{#let ctxOne.value as |a|}}<div id="content-1">{{a}}</div>{{/let}}
-               {{#let ctxTwo.value as |b|}}<div id="content-2">{{b}}</div>{{/let}}
-             </ctxTwo.Provide>
-           </ctxOne.Provide>`,
-          { strictMode: true, scope: () => ({ ctxOne, ctxTwo }) }
-        ),
-        templateOnly()
-      );
+      const Root = <template>
+        <ctxOne.Provide @value="1">
+          <ctxTwo.Provide @value="2">
+            {{#let ctxOne.value as |a|}}<div id="content-1">{{a}}</div>{{/let}}
+            {{#let ctxTwo.value as |b|}}<div id="content-2">{{b}}</div>{{/let}}
+          </ctxTwo.Provide>
+        </ctxOne.Provide>
+      </template>;
 
       this.renderComponent(Root);
       assert.strictEqual(this.element.querySelector('#content-1')?.textContent, '1');
@@ -695,13 +593,11 @@ moduleFor(
       const counter = createContext<Counter>();
       const instance = new Counter();
 
-      let Root = setComponentTemplate(
-        precompileTemplate(
-          '<counter.Provide @value={{instance}}>{{#let counter.value as |c|}}<div id="content">{{c.count}}</div>{{/let}}</counter.Provide>',
-          { strictMode: true, scope: () => ({ counter, instance }) }
-        ),
-        templateOnly()
-      );
+      const Root = <template>
+        <counter.Provide @value={{instance}}>
+          {{#let counter.value as |c|}}<div id="content">{{c.count}}</div>{{/let}}
+        </counter.Provide>
+      </template>;
 
       this.renderComponent(Root);
       assert.strictEqual(this.element.querySelector('#content')?.textContent, '0');
@@ -727,16 +623,13 @@ moduleFor(
           super(owner, args);
           observed = ctx.value;
         }
-      }
-      setComponentTemplate(precompileTemplate('done'), Reader);
 
-      let Root = setComponentTemplate(
-        precompileTemplate('<ctx.Provide @value="provided"><Reader/></ctx.Provide>', {
-          strictMode: true,
-          scope: () => ({ ctx, Reader }),
-        }),
-        templateOnly()
-      );
+        <template>done</template>
+      }
+
+      const Root = <template>
+        <ctx.Provide @value="provided"><Reader /></ctx.Provide>
+      </template>;
 
       this.renderComponent(Root);
       assert.strictEqual(observed, 'provided');
@@ -764,20 +657,17 @@ moduleFor(
           super(owner, args);
           observed.push(ctx.value);
         }
-      }
-      setComponentTemplate(precompileTemplate(''), Reader);
 
-      let Root = setComponentTemplate(
-        precompileTemplate(
-          /**
-           * The bare {{state.tick}} consumes the tracked tag so toggling it
-           * forces the surrounding region to re-render.
-           */
-          '<ctx.Provide @value={{value}}>{{state.tick}}<Reader/></ctx.Provide>',
-          { strictMode: true, scope: () => ({ ctx, state, value, Reader }) }
-        ),
-        templateOnly()
-      );
+        <template></template>
+      }
+
+      /**
+       * The bare {{state.tick}} consumes the tracked tag so toggling it
+       * forces the surrounding region to re-render.
+       */
+      const Root = <template>
+        <ctx.Provide @value={{value}}>{{state.tick}}<Reader /></ctx.Provide>
+      </template>;
 
       this.renderComponent(Root);
       const first = observed[0];
@@ -817,13 +707,9 @@ moduleFor(
        */
       const readContext = defineSimpleHelper(() => ctx.value);
 
-      let Root = setComponentTemplate(
-        precompileTemplate(
-          '<ctx.Provide @value="from-helper"><div id="content">{{(readContext)}}</div></ctx.Provide>',
-          { strictMode: true, scope: () => ({ ctx, readContext }) }
-        ),
-        templateOnly()
-      );
+      const Root = <template>
+        <ctx.Provide @value="from-helper"><div id="content">{{(readContext)}}</div></ctx.Provide>
+      </template>;
 
       this.renderComponent(Root);
       assert.strictEqual(this.element.querySelector('#content')?.textContent, 'from-helper');
@@ -848,13 +734,9 @@ moduleFor(
         }
       });
 
-      let Root = setComponentTemplate(
-        precompileTemplate(
-          '<ctx.Provide @value="from-modifier"><div {{stash}}>x</div></ctx.Provide>',
-          { strictMode: true, scope: () => ({ ctx, stash }) }
-        ),
-        templateOnly()
-      );
+      const Root = <template>
+        <ctx.Provide @value="from-modifier"><div {{stash}}>x</div></ctx.Provide>
+      </template>;
 
       this.renderComponent(Root);
       assert.ok(caught, 'the value read in modifier install threw');
@@ -875,21 +757,18 @@ moduleFor(
           super(owner, args);
           observed = ctx.value;
         }
+
+        <template></template>
       }
-      setComponentTemplate(precompileTemplate(''), Reader);
 
       /**
        * The provider is in the tree and provides `undefined`.
        *
        * That is not the "no provider" error.
        */
-      let Root = setComponentTemplate(
-        precompileTemplate('<ctx.Provide @value={{undefined}}><Reader/></ctx.Provide>', {
-          strictMode: true,
-          scope: () => ({ ctx, Reader }),
-        }),
-        templateOnly()
-      );
+      const Root = <template>
+        <ctx.Provide @value={{undefined}}><Reader /></ctx.Provide>
+      </template>;
 
       this.renderComponent(Root);
       assert.strictEqual(observed, undefined, 'consumer saw the explicit undefined value');
@@ -904,20 +783,15 @@ moduleFor(
           super(owner, args);
           observed = ctx.value;
         }
+
+        <template></template>
       }
-      setComponentTemplate(precompileTemplate(''), Reader);
 
       /**
        * No @value at all -- the Provide is still in the tree, so value
        * is undefined rather than throwing.
        */
-      let Root = setComponentTemplate(
-        precompileTemplate('<ctx.Provide><Reader/></ctx.Provide>', {
-          strictMode: true,
-          scope: () => ({ ctx, Reader }),
-        }),
-        templateOnly()
-      );
+      const Root = <template><ctx.Provide><Reader /></ctx.Provide></template>;
 
       this.renderComponent(Root);
       assert.strictEqual(observed, undefined, 'consumer saw undefined when @value omitted');
@@ -932,16 +806,13 @@ moduleFor(
           super(owner, args);
           observed = ctx.value;
         }
-      }
-      setComponentTemplate(precompileTemplate(''), Reader);
 
-      let Root = setComponentTemplate(
-        precompileTemplate('<ctx.Provide @value={{null}}><Reader/></ctx.Provide>', {
-          strictMode: true,
-          scope: () => ({ ctx, Reader }),
-        }),
-        templateOnly()
-      );
+        <template></template>
+      }
+
+      const Root = <template>
+        <ctx.Provide @value={{null}}><Reader /></ctx.Provide>
+      </template>;
 
       this.renderComponent(Root);
       assert.strictEqual(observed, null, 'consumer saw the explicit null value');
@@ -967,26 +838,21 @@ moduleFor(
           super(owner, args);
           firstSeen = ctx.value;
         }
+
+        <template></template>
       }
       class SecondReader extends GlimmerishComponent {
         constructor(owner: Owner, args: Record<string, unknown>) {
           super(owner, args);
           secondSeen = ctx.value;
         }
-      }
-      setComponentTemplate(precompileTemplate(''), FirstReader);
-      setComponentTemplate(precompileTemplate(''), SecondReader);
 
-      let Root = setComponentTemplate(
-        precompileTemplate(
-          '<ctx.Provide @value={{instance}}><FirstReader/><SecondReader/></ctx.Provide>',
-          {
-            strictMode: true,
-            scope: () => ({ ctx, instance, FirstReader, SecondReader }),
-          }
-        ),
-        templateOnly()
-      );
+        <template></template>
+      }
+
+      const Root = <template>
+        <ctx.Provide @value={{instance}}><FirstReader /><SecondReader /></ctx.Provide>
+      </template>;
 
       this.renderComponent(Root);
       assert.ok(firstSeen, 'first reader observed');
@@ -1009,24 +875,21 @@ moduleFor(
           super(owner, args);
           observedInConstructor = ctx.value;
         }
+
+        <template></template>
       }
-      setComponentTemplate(precompileTemplate(''), Reader);
 
       const findPortal = defineSimpleHelper(() => document.querySelector('#portal-target'));
 
-      let Root = setComponentTemplate(
-        precompileTemplate(
-          `<div id="portal-target"></div>
-           <ctx.Provide @value="through-the-portal">
-             {{#in-element (findPortal)}}
-               {{#let ctx.value as |v|}}<div id="content">{{v}}</div>{{/let}}
-               <Reader/>
-             {{/in-element}}
-           </ctx.Provide>`,
-          { strictMode: true, scope: () => ({ ctx, findPortal, Reader }) }
-        ),
-        templateOnly()
-      );
+      const Root = <template>
+        <div id="portal-target"></div>
+        <ctx.Provide @value="through-the-portal">
+          {{#in-element (findPortal)}}
+            {{#let ctx.value as |v|}}<div id="content">{{v}}</div>{{/let}}
+            <Reader />
+          {{/in-element}}
+        </ctx.Provide>
+      </template>;
 
       this.renderComponent(Root);
       assert.strictEqual(
@@ -1064,8 +927,9 @@ moduleFor(
             bareError = e as Error;
           }
         }
+
+        <template></template>
       }
-      setComponentTemplate(precompileTemplate(''), BareReader);
 
       let providedSeen: string | undefined;
       class ProvidedReader extends GlimmerishComponent {
@@ -1073,8 +937,9 @@ moduleFor(
           super(owner, args);
           providedSeen = ctx.value;
         }
+
+        <template></template>
       }
-      setComponentTemplate(precompileTemplate(''), ProvidedReader);
 
       /**
        * Tree A has no provider.
@@ -1087,20 +952,10 @@ moduleFor(
       fixture.appendChild(slotA);
       fixture.appendChild(slotB);
 
-      let TreeA = setComponentTemplate(
-        precompileTemplate('<BareReader/>', {
-          strictMode: true,
-          scope: () => ({ BareReader }),
-        }),
-        templateOnly()
-      );
-      let TreeB = setComponentTemplate(
-        precompileTemplate('<ctx.Provide @value="B"><ProvidedReader/></ctx.Provide>', {
-          strictMode: true,
-          scope: () => ({ ctx, ProvidedReader }),
-        }),
-        templateOnly()
-      );
+      const TreeA = <template><BareReader /></template>;
+      const TreeB = <template>
+        <ctx.Provide @value="B"><ProvidedReader /></ctx.Provide>
+      </template>;
 
       run(() => {
         const { owner } = this;
@@ -1151,19 +1006,13 @@ moduleFor(
           assert.step(`label reads ctx and count ${state.count}`);
           return `${ctx.value}-${state.count}`;
         }
-      }
-      setComponentTemplate(
-        precompileTemplate('<div id="content">{{this.label}}</div>', { strictMode: true }),
-        Reader
-      );
 
-      let Root = setComponentTemplate(
-        precompileTemplate('<ctx.Provide @value="a"><Reader/></ctx.Provide>', {
-          strictMode: true,
-          scope: () => ({ ctx, Reader }),
-        }),
-        templateOnly()
-      );
+        <template><div id="content">{{this.label}}</div></template>
+      }
+
+      const Root = <template>
+        <ctx.Provide @value="a"><Reader /></ctx.Provide>
+      </template>;
 
       this.renderComponent(Root);
       assert.strictEqual(this.element.querySelector('#content')?.textContent, 'a-1');
@@ -1190,19 +1039,15 @@ moduleFor(
         return `${ctx.value}-${String(count)}`;
       });
 
-      let Root = setComponentTemplate(
-        precompileTemplate(
-          `<ctx.Provide @value="outer">
-             <div id="before">{{readContext "before" state.count}}</div>
-             <ctx.Provide @value="inner">
-               <div id="inner">{{readContext "inner" state.count}}</div>
-             </ctx.Provide>
-             <div id="after">{{readContext "after" state.count}}</div>
-           </ctx.Provide>`,
-          { strictMode: true, scope: () => ({ ctx, readContext, state }) }
-        ),
-        templateOnly()
-      );
+      const Root = <template>
+        <ctx.Provide @value="outer">
+          <div id="before">{{readContext "before" state.count}}</div>
+          <ctx.Provide @value="inner">
+            <div id="inner">{{readContext "inner" state.count}}</div>
+          </ctx.Provide>
+          <div id="after">{{readContext "after" state.count}}</div>
+        </ctx.Provide>
+      </template>;
 
       this.renderComponent(Root);
       assert.verifySteps([
@@ -1246,13 +1091,9 @@ moduleFor(
         }
       });
 
-      let Root = setComponentTemplate(
-        precompileTemplate(
-          '<ctx.Provide @value="a"></ctx.Provide><div id="content">{{readContext state.count}}</div>',
-          { strictMode: true, scope: () => ({ ctx, readContext, state }) }
-        ),
-        templateOnly()
-      );
+      const Root = <template>
+        <ctx.Provide @value="a" /><div id="content">{{readContext state.count}}</div>
+      </template>;
 
       this.renderComponent(Root);
       assert.verifySteps(['count 1: No matching `<Provide>` was']);
@@ -1277,13 +1118,9 @@ moduleFor(
         return ctx.value;
       });
 
-      let Root = setComponentTemplate(
-        precompileTemplate(
-          '<ctx.Provide @value="a"></ctx.Provide><div id="content">{{readContext state.count}}</div>',
-          { strictMode: true, scope: () => ({ ctx, readContext, state }) }
-        ),
-        templateOnly()
-      );
+      const Root = <template>
+        <ctx.Provide @value="a" /><div id="content">{{readContext state.count}}</div>
+      </template>;
 
       this.renderComponent(Root);
       assert.verifySteps(['count 1: fallback']);
@@ -1306,13 +1143,7 @@ moduleFor(
         return `${String(item)}:${ctx.value}`;
       });
 
-      let Root = setComponentTemplate(
-        precompileTemplate(
-          `<ctx.Provide @value="p">{{#each state.items as |item|}}<span>{{readContext item}}</span>{{/each}}</ctx.Provide>`,
-          { strictMode: true, scope: () => ({ ctx, readContext, state }) }
-        ),
-        templateOnly()
-      );
+      const Root = <template><ctx.Provide @value="p">{{#each state.items as |item|}}<span>{{readContext item}}</span>{{/each}}</ctx.Provide></template>;
 
       this.renderComponent(Root);
       assert.verifySteps(['a reads ctx']);
@@ -1326,6 +1157,10 @@ moduleFor(
   }
 );
 
+/**
+ * A classic root renders a loose-mode string template,
+ * so this test cannot use `<template>`.
+ */
 moduleFor(
   'RFC #1200 -- createContext: classic root',
   class extends RenderingTestCase {
