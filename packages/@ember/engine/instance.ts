@@ -82,7 +82,7 @@ class PlainEngineInstanceBase {
     this: new (props: PlainEngineInstanceProps) => T,
     props: PlainEngineInstanceProps
   ): T {
-    return new this(props);
+    return Object.assign(new this(props), props);
   }
 
   declare base: Engine;

@@ -46,6 +46,25 @@ if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         runDestroy(owner);
       }
 
+      ['@test create() assigns its properties after the class fields'](assert) {
+        let owner = buildOwner();
+
+        owner.register(
+          'service:main',
+          class extends Service {
+            name = 'field';
+            other = 'field';
+          }
+        );
+
+        let main = owner.factoryFor('service:main').create({ name: 'prop' });
+
+        assert.strictEqual(main.name, 'prop', 'the property replaces the class field');
+        assert.strictEqual(main.other, 'field', 'a class field without a property stays');
+
+        runDestroy(owner);
+      }
+
       ['@test services inject other services'](assert) {
         let owner = buildOwner();
 

@@ -49,6 +49,21 @@ if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         assert.strictEqual(getOwner(instance), owner);
       }
 
+      ['@test create() assigns its properties after the class fields'](assert) {
+        this.owner.register(
+          'helper:main',
+          class extends Helper {
+            name = 'field';
+            other = 'field';
+          }
+        );
+
+        let helper = this.owner.factoryFor('helper:main').create({ name: 'prop' });
+
+        assert.strictEqual(helper.name, 'prop', 'the property replaces the class field');
+        assert.strictEqual(helper.other, 'field', 'a class field without a property stays');
+      }
+
       ['@test compute runs again when the arguments change'](assert) {
         this.registerCustomHelper(
           'hello-world',

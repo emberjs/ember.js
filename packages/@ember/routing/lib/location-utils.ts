@@ -66,7 +66,7 @@ export function getFullPath(location: Location): string {
 class PlainLocation {
   /** The container creates instances only through `create`. */
   static create<T extends PlainLocation>(this: new (owner?: Owner) => T, props?: object): T {
-    return new this(props === undefined ? undefined : getOwner(props));
+    return Object.assign(new this(props === undefined ? undefined : getOwner(props)), props);
   }
 
   constructor(owner?: Owner) {

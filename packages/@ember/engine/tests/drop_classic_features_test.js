@@ -39,16 +39,18 @@ if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         assert.strictEqual(EngineInstance.reopen, undefined);
       }
 
-      ['@test create passes its properties to the constructor'](assert) {
+      ['@test create passes its properties to the constructor and assigns them'](assert) {
         let instance = EngineInstance.create({
           base: engine,
           mountPoint: 'foo.bar',
           routable: true,
+          extra: 'prop',
         });
 
         assert.strictEqual(instance.base, engine);
         assert.strictEqual(instance.mountPoint, 'foo.bar');
         assert.true(instance.routable);
+        assert.strictEqual(instance.extra, 'prop');
 
         run(instance, 'destroy');
       }

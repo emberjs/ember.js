@@ -205,7 +205,7 @@ class PlainHelper {
     this: new (owner: InternalOwner | undefined) => T,
     props: object
   ): T {
-    return new this(getOwner(props));
+    return Object.assign(new this(getOwner(props)), props);
   }
 
   [RECOMPUTE_TAG]: DirtyableTag = createTag();

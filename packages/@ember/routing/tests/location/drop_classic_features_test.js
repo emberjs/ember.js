@@ -58,6 +58,13 @@ if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         assert.strictEqual(location.formatURL('/foo'), '/app/foo');
       }
 
+      ['@test create() assigns its properties after the class fields'](assert) {
+        let location = NoneLocation.create({ path: '/prop' });
+
+        assert.strictEqual(location.path, '/prop', 'the property replaces the class field');
+        assert.strictEqual(location.rootURL, '/', 'a class field without a property stays');
+      }
+
       ['@test a destructor runs once when the owner is destroyed'](assert) {
         let owner = buildOwner();
 

@@ -85,6 +85,46 @@ if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         runDestroy(owner);
       }
 
+      ['@test create() assigns its properties after the class fields'](assert) {
+        let owner = buildOwner();
+
+        owner.register(
+          'data-adapter:main',
+          class extends DataAdapter {
+            name = 'field';
+            other = 'field';
+          }
+        );
+        owner.register(
+          'container-debug-adapter:main',
+          class extends ContainerDebugAdapter {
+            name = 'field';
+            other = 'field';
+          }
+        );
+
+        let dataAdapter = owner.factoryFor('data-adapter:main').create({ name: 'prop' });
+        let containerDebugAdapter = owner
+          .factoryFor('container-debug-adapter:main')
+          .create({ name: 'prop' });
+
+        assert.strictEqual(dataAdapter.name, 'prop', 'the property replaces the class field');
+        assert.strictEqual(dataAdapter.other, 'field', 'a class field without a property stays');
+
+        assert.strictEqual(
+          containerDebugAdapter.name,
+          'prop',
+          'the property replaces the class field'
+        );
+        assert.strictEqual(
+          containerDebugAdapter.other,
+          'field',
+          'a class field without a property stays'
+        );
+
+        runDestroy(owner);
+      }
+
       ['@test destroying the owner releases the DataAdapter watchers'](assert) {
         let { owner } = buildDebugOwner();
         let records = [{ name: 'Tomster' }];

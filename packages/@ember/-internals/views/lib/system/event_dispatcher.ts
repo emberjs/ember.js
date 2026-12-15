@@ -26,7 +26,7 @@ class PlainEventDispatcherBase {
     this: new (owner?: Owner) => T,
     props?: object
   ): T {
-    return new this(props === undefined ? undefined : getOwner(props));
+    return Object.assign(new this(props === undefined ? undefined : getOwner(props)), props);
   }
 
   constructor(owner?: Owner) {
