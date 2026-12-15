@@ -20,7 +20,7 @@ export interface Context<T> {
 
 const PROVIDE_TEMPLATE = precompileTemplate('{{yield}}', { strictMode: true });
 
-export function createContext<T>(): Context<T> {
+export function createContext<T>(defaultValue?: T): Context<T> {
   /**
    * The identity of this context.
    *
@@ -62,8 +62,12 @@ export function createContext<T>(): Context<T> {
       }
 
       if (read === null) {
+        if (defaultValue !== undefined) {
+          return defaultValue;
+        }
+
         throw new Error(
-          'No matching `<Provide>` was found in the render tree. Wrap consumers in `<context.Provide @value={{...}}>...</context.Provide>`, or provide a value at the application root.'
+          'No matching `<Provide>` was found in the render tree. Wrap consumers in `<context.Provide @value={{...}}>...</context.Provide>`, provide a value at the application root, or pass a default value to `createContext`.'
         );
       }
 

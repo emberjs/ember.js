@@ -35,8 +35,11 @@ const theme = createContext<Theme>();
 expectTypeOf(theme).toEqualTypeOf<Context<Theme>>();
 expectTypeOf(theme.value).toEqualTypeOf<Theme>();
 
-// @ts-expect-error createContext takes no value; `<Provide @value>` supplies it
-createContext(Theme);
+expectTypeOf(createContext(new Theme())).toEqualTypeOf<Context<Theme>>();
+expectTypeOf(createContext('en-US')).toEqualTypeOf<Context<string>>();
+
+// @ts-expect-error the default value must be a `T`
+createContext<Theme>('dark');
 
 // @ts-expect-error value is read-only
 theme.value = new Theme();
