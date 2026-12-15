@@ -192,9 +192,15 @@ class EmberRouter extends EmberObject {
   _didSetupRouter = false;
   _initialTransitionStarted = false;
 
-  @tracked currentURL: string | null = null;
-  @tracked currentRouteName: string | null = null;
-  @tracked currentPath: string | null = null;
+  // These three change only when they get a new value. A tracked property
+  // otherwise counts as changed every time it is assigned, and the router
+  // assigns them at the end of every transition. Up to v7.4.2 they were written
+  // with `set`, which reports a change only for a new value. So a template that
+  // reads the current route or URL does not render again when a transition ends
+  // on the route and URL it started from.
+  @tracked({ equals: Object.is }) currentURL: string | null = null;
+  @tracked({ equals: Object.is }) currentRouteName: string | null = null;
+  @tracked({ equals: Object.is }) currentPath: string | null = null;
   @tracked currentRoute: RouteInfo | RouteInfoWithAttributes | null = null;
 
   _qpCache: Record<string, { qps: QueryParam[]; map: QueryParamMeta['map'] }> = Object.create(null);
