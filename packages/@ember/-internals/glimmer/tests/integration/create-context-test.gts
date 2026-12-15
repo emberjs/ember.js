@@ -16,6 +16,7 @@ import { associateDestroyableChild, registerDestructor } from '@glimmer/destroya
 import { renderComponent } from '../../lib/renderer';
 import { createContext } from '../../lib/create-context';
 import { tracked } from '@glimmer/tracking';
+import type Owner from '@ember/owner';
 
 /**
  * RFC #1200: `createContext` returns `{ Provide, value }`.
@@ -26,17 +27,19 @@ import { tracked } from '@glimmer/tracking';
  */
 
 class CreateContextTestCase extends AbstractStrictTestCase {
-  constructor(assert) {
+  owner: Owner;
+
+  constructor(assert: QUnit['assert']) {
     super(assert);
     this.owner = buildOwner({});
     associateDestroyableChild(this, this.owner);
   }
 
   get element() {
-    return document.querySelector('#qunit-fixture');
+    return document.querySelector('#qunit-fixture')!;
   }
 
-  renderComponent(component) {
+  renderComponent(component: object) {
     let { owner } = this;
     run(() => {
       const result = renderComponent(component, {
@@ -52,11 +55,11 @@ class CreateContextTestCase extends AbstractStrictTestCase {
 moduleFor(
   'RFC #1200 -- createContext: smoke test',
   class extends CreateContextTestCase {
-    '@test provide a value, consume it, and it renders'(assert) {
+    '@test provide a value, consume it, and it renders'(assert: QUnit['assert']) {
       class Theme {
         color = 'dark';
       }
-      const theme = createContext();
+      const theme = createContext<Theme>();
       const value = new Theme();
 
       const Root = <template>
@@ -78,8 +81,8 @@ moduleFor(
 moduleFor(
   'RFC #1200 -- createContext: API surface',
   class extends CreateContextTestCase {
-    '@test value throws if read outside of rendering'(assert) {
-      const theme = createContext();
+    '@test value throws if read outside of rendering'(assert: QUnit['assert']) {
+      const theme = createContext<{ color: string }>();
 
       assert.throws(
         () => theme.value,
@@ -88,17 +91,17 @@ moduleFor(
       );
     }
 
-    '@test value throws when no <Provide> exists in the tree'(assert) {
-      const theme = createContext();
+    '@test value throws when no <Provide> exists in the tree'(assert: QUnit['assert']) {
+      const theme = createContext<{ color: string }>();
 
-      let error;
+      let error: Error | undefined;
       class Reader extends GlimmerishComponent {
-        constructor(owner, args) {
+        constructor(owner: Owner, args: Record<string, unknown>) {
           super(owner, args);
           try {
             void theme.value;
           } catch (e) {
-            error = e;
+            error = e as Error;
           }
         }
 
@@ -116,8 +119,8 @@ moduleFor(
       );
     }
 
-    '@test context.value is usable as a template path'(assert) {
-      const theme = createContext();
+    '@test context.value is usable as a template path'(assert: QUnit['assert']) {
+      const theme = createContext<{ color: string }>();
       const value = { color: 'dark' };
 
       /**
@@ -135,7 +138,7 @@ moduleFor(
 moduleFor(
   'RFC #1200 -- createContext: default value',
   class extends CreateContextTestCase {
-    '@test value returns the default when no <Provide> encloses the read'(assert) {
+    '@test value returns the default when no <Provide> encloses the read'(assert: QUnit['assert']) {
       const ctx = createContext('fallback');
 
       const Root = <template><div id="content">{{ctx.value}}</div></template>;
@@ -144,7 +147,7 @@ moduleFor(
       assert.strictEqual(this.element.querySelector('#content')?.textContent, 'fallback');
     }
 
-    '@test a <Provide> overrides the default'(assert) {
+    '@test a <Provide> overrides the default'(assert: QUnit['assert']) {
       const ctx = createContext('fallback');
 
       const Root = <template>
@@ -157,8 +160,8 @@ moduleFor(
       assert.strictEqual(this.element.querySelector('#inside')?.textContent, 'provided');
     }
 
-    '@test a <Provide> of undefined wins over the default'(assert) {
-      const ctx = createContext('fallback');
+    '@test a <Provide> of undefined wins over the default'(assert: QUnit['assert']) {
+      const ctx = createContext<string | undefined>('fallback');
       const describe = () => String(ctx.value);
 
       const Root = <template>
@@ -171,13 +174,13 @@ moduleFor(
       assert.strictEqual(this.element.querySelector('#omitted')?.textContent, 'undefined');
     }
 
-    '@test an undefined default is no default'(assert) {
-      const ctx = createContext(undefined);
+    '@test an undefined default is no default'(assert: QUnit['assert']) {
+      const ctx = createContext<string | undefined>(undefined);
       const describe = () => {
         try {
           return String(ctx.value);
         } catch (e) {
-          return e.message.slice(0, 27);
+          return (e as Error).message.slice(0, 27);
         }
       };
 
@@ -190,7 +193,9 @@ moduleFor(
       );
     }
 
-    '@test a reader moves between the default and a provider that comes and goes'(assert) {
+    '@test a reader moves between the default and a provider that comes and goes'(
+      assert: QUnit['assert']
+    ) {
       class State {
         @tracked provided = false;
       }
@@ -221,7 +226,7 @@ moduleFor(
       assert.strictEqual(this.element.querySelector('#content')?.textContent, 'fallback');
     }
 
-    '@test tracked state on a default value is reactive'(assert) {
+    '@test tracked state on a default value is reactive'(assert: QUnit['assert']) {
       class Locale {
         @tracked code = 'en-US';
       }
@@ -239,7 +244,7 @@ moduleFor(
       assert.strictEqual(this.element.querySelector('#content')?.textContent, 'de-DE');
     }
 
-    '@test value still throws outside of rendering'(assert) {
+    '@test value still throws outside of rendering'(assert: QUnit['assert']) {
       const ctx = createContext('fallback');
 
       assert.throws(
@@ -249,9 +254,9 @@ moduleFor(
       );
     }
 
-    "@test an outermost provider's @value reads the default"(assert) {
+    "@test an outermost provider's @value reads the default"(assert: QUnit['assert']) {
       const ctx = createContext('fallback');
-      const inner = (value) => `inner/${value}`;
+      const inner = (value: string) => `inner/${value}`;
 
       const Root = <template>
         <ctx.Provide @value={{inner ctx.value}}><div id="content">{{ctx.value}}</div></ctx.Provide>
@@ -270,8 +275,8 @@ moduleFor(
 moduleFor(
   'RFC #1200 -- createContext: behavior ported from ember-provide-consume-context',
   class extends CreateContextTestCase {
-    '@test a consumer can read context'(assert) {
-      const ctx = createContext();
+    '@test a consumer can read context'(assert: QUnit['assert']) {
+      const ctx = createContext<string>();
 
       const Root = <template>
         <ctx.Provide @value="5">{{#let ctx.value as |v|}}<div id="content">{{v}}</div>{{/let}}</ctx.Provide>
@@ -281,8 +286,8 @@ moduleFor(
       assert.strictEqual(this.element.querySelector('#content')?.textContent, '5');
     }
 
-    '@test a consumer reads from the closest provider'(assert) {
-      const ctx = createContext();
+    '@test a consumer reads from the closest provider'(assert: QUnit['assert']) {
+      const ctx = createContext<string>();
 
       const Root = <template>
         <ctx.Provide @value="1">
@@ -298,12 +303,12 @@ moduleFor(
       assert.strictEqual(this.element.querySelector('#content-2')?.textContent, '2');
     }
 
-    "@test consumer's value updates when @value changes"(assert) {
+    "@test consumer's value updates when @value changes"(assert: QUnit['assert']) {
       class State {
         @tracked count = 1;
       }
       const state = new State();
-      const ctx = createContext();
+      const ctx = createContext<number>();
 
       const Root = <template>
         <ctx.Provide @value={{state.count}}>
@@ -320,13 +325,13 @@ moduleFor(
       assert.strictEqual(this.element.querySelector('#content')?.textContent, '2');
     }
 
-    '@test a nested provider can derive its value from the outer one'(assert) {
+    '@test a nested provider can derive its value from the outer one'(assert: QUnit['assert']) {
       class State {
         @tracked theme = 'light';
       }
       const state = new State();
-      const ctx = createContext();
-      const inner = (value) => `inner/${value}`;
+      const ctx = createContext<string>();
+      const inner = (value: string) => `inner/${value}`;
 
       const Root = <template>
         <ctx.Provide @value={{state.theme}}>
@@ -348,17 +353,19 @@ moduleFor(
       assert.strictEqual(this.element.querySelector('#content-2')?.textContent, 'inner/dark');
     }
 
-    '@test an outermost provider that reads its own context has no provider'(assert) {
-      const ctx = createContext();
+    '@test an outermost provider that reads its own context has no provider'(
+      assert: QUnit['assert']
+    ) {
+      const ctx = createContext<string>();
 
-      let error;
+      let error: Error | undefined;
       class Reader extends GlimmerishComponent {
-        constructor(owner, args) {
+        constructor(owner: Owner, args: Record<string, unknown>) {
           super(owner, args);
           try {
             void ctx.value;
           } catch (e) {
-            error = e;
+            error = e as Error;
           }
         }
 
@@ -377,9 +384,11 @@ moduleFor(
       );
     }
 
-    "@test a provider's @value reads other contexts from where it is provided"(assert) {
-      const outer = createContext();
-      const derived = createContext();
+    "@test a provider's @value reads other contexts from where it is provided"(
+      assert: QUnit['assert']
+    ) {
+      const outer = createContext<string>();
+      const derived = createContext<string>();
 
       const Root = <template>
         <outer.Provide @value="1">
@@ -395,18 +404,18 @@ moduleFor(
       assert.strictEqual(this.element.querySelector('#content')?.textContent, '1');
     }
 
-    "@test a consumer can't access a context it isn't nested in"(assert) {
-      const ctxA = createContext();
-      const ctxB = createContext();
+    "@test a consumer can't access a context it isn't nested in"(assert: QUnit['assert']) {
+      const ctxA = createContext<string>();
+      const ctxB = createContext<string>();
 
-      let error;
+      let error: Error | undefined;
       class Reader extends GlimmerishComponent {
-        constructor(owner, args) {
+        constructor(owner: Owner, args: Record<string, unknown>) {
           super(owner, args);
           try {
             void ctxA.value;
           } catch (e) {
-            error = e;
+            error = e as Error;
           }
         }
 
@@ -431,8 +440,8 @@ moduleFor(
       );
     }
 
-    '@test sibling Provides with the same context do not bleed'(assert) {
-      const ctx = createContext();
+    '@test sibling Provides with the same context do not bleed'(assert: QUnit['assert']) {
+      const ctx = createContext<string>();
 
       const Root = <template>
         <ctx.Provide @value="1">{{#let ctx.value as |v|}}<div id="content-1">{{v}}</div>{{/let}}</ctx.Provide>
@@ -444,13 +453,15 @@ moduleFor(
       assert.strictEqual(this.element.querySelector('#content-2')?.textContent, '2');
     }
 
-    '@test consumer is reactive across an {{#if}} that toggles it on and off'(assert) {
+    '@test consumer is reactive across an {{#if}} that toggles it on and off'(
+      assert: QUnit['assert']
+    ) {
       class State {
         @tracked count = 1;
         @tracked hidden = false;
       }
       const state = new State();
-      const ctx = createContext();
+      const ctx = createContext<number>();
 
       const Root = <template>
         <ctx.Provide @value={{state.count}}>
@@ -489,12 +500,12 @@ moduleFor(
       );
     }
 
-    '@test a conditional <Provide> tears down and re-instates correctly'(assert) {
+    '@test a conditional <Provide> tears down and re-instates correctly'(assert: QUnit['assert']) {
       class State {
         @tracked hidden = false;
       }
       const state = new State();
-      const ctx = createContext();
+      const ctx = createContext<string>();
 
       const Root = <template>
         {{#unless state.hidden}}
@@ -516,12 +527,14 @@ moduleFor(
       assert.strictEqual(this.element.querySelector('#content')?.textContent, '1');
     }
 
-    '@test a conditional sibling <Provide> does not override an outer one'(assert) {
+    '@test a conditional sibling <Provide> does not override an outer one'(
+      assert: QUnit['assert']
+    ) {
       class State {
         @tracked hidden = true;
       }
       const state = new State();
-      const ctx = createContext();
+      const ctx = createContext<string>();
 
       /**
        * The provider of "2" is a sibling of the reader.
@@ -555,9 +568,9 @@ moduleFor(
       assert.strictEqual(this.element.querySelector('#content')?.textContent, '1');
     }
 
-    '@test multiple distinct contexts can be nested'(assert) {
-      const ctxOne = createContext();
-      const ctxTwo = createContext();
+    '@test multiple distinct contexts can be nested'(assert: QUnit['assert']) {
+      const ctxOne = createContext<string>();
+      const ctxTwo = createContext<string>();
 
       const Root = <template>
         <ctxOne.Provide @value="1">
@@ -573,11 +586,11 @@ moduleFor(
       assert.strictEqual(this.element.querySelector('#content-2')?.textContent, '2');
     }
 
-    '@test @tracked state on a provided class instance is reactive'(assert) {
+    '@test @tracked state on a provided class instance is reactive'(assert: QUnit['assert']) {
       class Counter {
         @tracked count = 0;
       }
-      const counter = createContext();
+      const counter = createContext<Counter>();
       const instance = new Counter();
 
       const Root = <template>
@@ -595,16 +608,18 @@ moduleFor(
       assert.strictEqual(this.element.querySelector('#content')?.textContent, '5');
     }
 
-    '@test consumer at component-instance init time sees the nearest provider'(assert) {
+    '@test consumer at component-instance init time sees the nearest provider'(
+      assert: QUnit['assert']
+    ) {
       /**
        * From ember-provide-consume-context:
        * "a consumer can read context during initialization".
        */
-      const ctx = createContext();
+      const ctx = createContext<string>();
 
-      let observed;
+      let observed: string | undefined;
       class Reader extends GlimmerishComponent {
-        constructor(owner, args) {
+        constructor(owner: Owner, args: Record<string, unknown>) {
           super(owner, args);
           observed = ctx.value;
         }
@@ -620,7 +635,9 @@ moduleFor(
       assert.strictEqual(observed, 'provided');
     }
 
-    '@test a provided object identity is stable across the same Provide re-render'(assert) {
+    '@test a provided object identity is stable across the same Provide re-render'(
+      assert: QUnit['assert']
+    ) {
       /**
        * A re-render next to the reader keeps the provided object.
        *
@@ -632,11 +649,11 @@ moduleFor(
       const state = new State();
 
       const value = { id: 1 };
-      const ctx = createContext();
+      const ctx = createContext<{ id: number }>();
 
-      let observed = [];
+      let observed: object[] = [];
       class Reader extends GlimmerishComponent {
-        constructor(owner, args) {
+        constructor(owner: Owner, args: Record<string, unknown>) {
           super(owner, args);
           observed.push(ctx.value);
         }
@@ -682,8 +699,8 @@ moduleFor(
 moduleFor(
   'RFC #1200 -- createContext: extra coverage',
   class extends CreateContextTestCase {
-    '@test value works inside a plain function helper'(assert) {
-      const ctx = createContext();
+    '@test value works inside a plain function helper'(assert: QUnit['assert']) {
+      const ctx = createContext<string>();
 
       /**
        * The RFC allows a read in the body of a plain function helper.
@@ -698,20 +715,22 @@ moduleFor(
       assert.strictEqual(this.element.querySelector('#content')?.textContent, 'from-helper');
     }
 
-    '@test KNOWN LIMITATION: a value read inside a modifier install throws'(assert) {
+    '@test KNOWN LIMITATION: a value read inside a modifier install throws'(
+      assert: QUnit['assert']
+    ) {
       /**
        * Modifiers install when the transaction commits, after the VM is done.
        *
        * RFC #1200 documents this limitation.
        */
-      const ctx = createContext();
+      const ctx = createContext<string>();
 
-      let caught;
-      const stash = defineSimpleModifier(() => {
+      let caught: Error | undefined;
+      const stash = defineSimpleModifier((_element: Element) => {
         try {
           void ctx.value;
         } catch (e) {
-          caught = e;
+          caught = e as Error;
         }
       });
 
@@ -727,12 +746,14 @@ moduleFor(
       );
     }
 
-    '@test explicit @value={{undefined}} provides undefined (not "no provider")'(assert) {
-      const ctx = createContext();
+    '@test explicit @value={{undefined}} provides undefined (not "no provider")'(
+      assert: QUnit['assert']
+    ) {
+      const ctx = createContext<string | undefined>();
 
-      let observed = 'NOT_SET';
+      let observed: unknown = 'NOT_SET';
       class Reader extends GlimmerishComponent {
-        constructor(owner, args) {
+        constructor(owner: Owner, args: Record<string, unknown>) {
           super(owner, args);
           observed = ctx.value;
         }
@@ -753,12 +774,12 @@ moduleFor(
       assert.strictEqual(observed, undefined, 'consumer saw the explicit undefined value');
     }
 
-    '@test omitting @value provides undefined (not "no provider")'(assert) {
-      const ctx = createContext();
+    '@test omitting @value provides undefined (not "no provider")'(assert: QUnit['assert']) {
+      const ctx = createContext<string | undefined>();
 
-      let observed = 'NOT_SET';
+      let observed: unknown = 'NOT_SET';
       class Reader extends GlimmerishComponent {
-        constructor(owner, args) {
+        constructor(owner: Owner, args: Record<string, unknown>) {
           super(owner, args);
           observed = ctx.value;
         }
@@ -776,12 +797,12 @@ moduleFor(
       assert.strictEqual(observed, undefined, 'consumer saw undefined when @value omitted');
     }
 
-    '@test explicit @value={{null}} provides null'(assert) {
-      const ctx = createContext();
+    '@test explicit @value={{null}} provides null'(assert: QUnit['assert']) {
+      const ctx = createContext<string | null>();
 
-      let observed = 'NOT_SET';
+      let observed: unknown = 'NOT_SET';
       class Reader extends GlimmerishComponent {
-        constructor(owner, args) {
+        constructor(owner: Owner, args: Record<string, unknown>) {
           super(owner, args);
           observed = ctx.value;
         }
@@ -797,7 +818,9 @@ moduleFor(
       assert.strictEqual(observed, null, 'consumer saw the explicit null value');
     }
 
-    '@test multiple value reads in the same template return the same identity'(assert) {
+    '@test multiple value reads in the same template return the same identity'(
+      assert: QUnit['assert']
+    ) {
       /**
        * Two reads find the same provider,
        * so they return the same object.
@@ -805,13 +828,13 @@ moduleFor(
       class State {
         marker = Symbol('state');
       }
-      const ctx = createContext();
+      const ctx = createContext<State>();
       const instance = new State();
 
-      let firstSeen;
-      let secondSeen;
+      let firstSeen: State | undefined;
+      let secondSeen: State | undefined;
       class FirstReader extends GlimmerishComponent {
-        constructor(owner, args) {
+        constructor(owner: Owner, args: Record<string, unknown>) {
           super(owner, args);
           firstSeen = ctx.value;
         }
@@ -819,7 +842,7 @@ moduleFor(
         <template></template>
       }
       class SecondReader extends GlimmerishComponent {
-        constructor(owner, args) {
+        constructor(owner: Owner, args: Record<string, unknown>) {
           super(owner, args);
           secondSeen = ctx.value;
         }
@@ -837,18 +860,18 @@ moduleFor(
       assert.strictEqual(firstSeen, secondSeen, 'both consumers see the same instance');
     }
 
-    '@test a value read works across {{#in-element}}'(assert) {
+    '@test a value read works across {{#in-element}}'(assert: QUnit['assert']) {
       /**
        * `{{#in-element}}` moves the DOM, not the block in the render tree.
        *
        * The output lands in the div above the provider,
        * but the reads still see the provider.
        */
-      const ctx = createContext();
+      const ctx = createContext<string>();
 
-      let observedInConstructor;
+      let observedInConstructor: string | undefined;
       class Reader extends GlimmerishComponent {
-        constructor(owner, args) {
+        constructor(owner: Owner, args: Record<string, unknown>) {
           super(owner, args);
           observedInConstructor = ctx.value;
         }
@@ -889,26 +912,28 @@ moduleFor(
 moduleFor(
   'RFC #1200 -- createContext: cross-renderComponent isolation',
   class extends CreateContextTestCase {
-    "@test separate renderComponent calls do not see each other's providers"(assert) {
-      const ctx = createContext();
+    "@test separate renderComponent calls do not see each other's providers"(
+      assert: QUnit['assert']
+    ) {
+      const ctx = createContext<string>();
 
-      let bareError;
+      let bareError: Error | undefined;
       class BareReader extends GlimmerishComponent {
-        constructor(owner, args) {
+        constructor(owner: Owner, args: Record<string, unknown>) {
           super(owner, args);
           try {
             void ctx.value;
           } catch (e) {
-            bareError = e;
+            bareError = e as Error;
           }
         }
 
         <template></template>
       }
 
-      let providedSeen;
+      let providedSeen: string | undefined;
       class ProvidedReader extends GlimmerishComponent {
-        constructor(owner, args) {
+        constructor(owner: Owner, args: Record<string, unknown>) {
           super(owner, args);
           providedSeen = ctx.value;
         }
@@ -969,12 +994,12 @@ moduleFor(
 moduleFor(
   'RFC #1200 -- createContext: updates',
   class extends CreateContextTestCase {
-    '@test a getter that recomputes in an update sees the provider'(assert) {
+    '@test a getter that recomputes in an update sees the provider'(assert: QUnit['assert']) {
       class State {
         @tracked count = 1;
       }
       const state = new State();
-      const ctx = createContext();
+      const ctx = createContext<string>();
 
       class Reader extends GlimmerishComponent {
         get label() {
@@ -1000,12 +1025,14 @@ moduleFor(
       assert.verifySteps(['label reads ctx and count 2']);
     }
 
-    '@test helpers that recompute in an update see their nearest provider'(assert) {
+    '@test helpers that recompute in an update see their nearest provider'(
+      assert: QUnit['assert']
+    ) {
       class State {
         @tracked count = 1;
       }
       const state = new State();
-      const ctx = createContext();
+      const ctx = createContext<string>();
 
       const readContext = defineSimpleHelper((name, count) => {
         assert.step(`${String(name)} reads ctx and count ${String(count)}`);
@@ -1046,18 +1073,20 @@ moduleFor(
       );
     }
 
-    '@test a read in an update outside of every provider throws "no provider"'(assert) {
+    '@test a read in an update outside of every provider throws "no provider"'(
+      assert: QUnit['assert']
+    ) {
       class State {
         @tracked count = 1;
       }
       const state = new State();
-      const ctx = createContext();
+      const ctx = createContext<string>();
 
       const readContext = defineSimpleHelper((count) => {
         try {
           return ctx.value;
         } catch (e) {
-          assert.step(`count ${String(count)}: ${e.message.slice(0, 27)}`);
+          assert.step(`count ${String(count)}: ${(e as Error).message.slice(0, 27)}`);
           return 'none';
         }
       });
@@ -1075,7 +1104,9 @@ moduleFor(
       assert.verifySteps(['count 2: No matching `<Provide>` was']);
     }
 
-    '@test a read in an update outside of every provider returns the default'(assert) {
+    '@test a read in an update outside of every provider returns the default'(
+      assert: QUnit['assert']
+    ) {
       class State {
         @tracked count = 1;
       }
@@ -1100,12 +1131,12 @@ moduleFor(
       assert.verifySteps(['count 2: fallback']);
     }
 
-    '@test new {{#each}} items inside a provider see it'(assert) {
+    '@test new {{#each}} items inside a provider see it'(assert: QUnit['assert']) {
       class State {
         @tracked items = ['a'];
       }
       const state = new State();
-      const ctx = createContext();
+      const ctx = createContext<string>();
 
       const readContext = defineSimpleHelper((item) => {
         assert.step(`${String(item)} reads ctx`);
@@ -1134,7 +1165,7 @@ moduleFor(
   'RFC #1200 -- createContext: classic root',
   class extends RenderingTestCase {
     '@test Provide and value work under a classic root'() {
-      let ctx = createContext();
+      let ctx = createContext<string>();
 
       this.render('<this.ctx.Provide @value={{this.name}}>{{this.ctx.value}}</this.ctx.Provide>', {
         ctx,
