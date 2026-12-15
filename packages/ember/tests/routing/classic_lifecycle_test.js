@@ -3157,38 +3157,11 @@ const ALL_SCENARIOS = { ...SCENARIOS, ...CLASSIC_FEATURE_SCENARIOS };
 // difference is listed under each of them. When a difference is fixed, its
 // list is deleted.
 const DIFFERENT_ON_MAIN = {
-  // On a first visit v7.4.2 fires `routeDidChange`, and `replaceURL` after a
-  // redirect, before the first render. Main renders first.
-  firstRender: [
-    'first visit',
-    'first visit to the index route',
-    "first visit to a parent's index route",
-    'first visit with dynamic segments at three levels',
-    'first visit with a query param in the URL',
-    'first visit redirected from beforeModel',
-    'first visit redirected from the redirect hook',
-    'first visit redirected from afterModel',
-    'first visit with a slow application model',
-    'wildcard route on the first visit',
-    'redirect from setupController on the first visit',
-    'links on the first visit',
-    'first visit to a route of an engine',
-    'route info metadata on the first visit',
-    'what routes can read on the first visit',
-    'first visit with async model hooks',
-    'work scheduled from hooks on the first visit',
-    'links without a model on the first visit',
-    'first visit to a route with templateName and controllerName',
-  ],
-
   // A template that reads `currentRouteName` or `currentURL` from the router
   // service renders again on main after a transition that changed neither. On
   // v7.4.2 it does not. That includes a transition that fails while routes are
   // exited or set up, and a substate that cannot be entered.
   routerServiceRerender: [
-    'first visit redirected from beforeModel',
-    'first visit redirected from the redirect hook',
-    'first visit redirected from afterModel',
     'refresh from the application route',
     'refresh from a parent route',
     'refresh of the leaf route',
@@ -3203,7 +3176,6 @@ const DIFFERENT_ON_MAIN = {
     "the error substate's setupController throws",
     "the loading substate's setupController throws",
     'transitionTo with the model object the route already has',
-    'redirect from setupController on the first visit',
     'Route#refresh on the leaf route',
     'Route#refresh on a parent route',
     'what routes can read on a refresh',
