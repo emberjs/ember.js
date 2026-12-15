@@ -3164,12 +3164,7 @@ const ALL_SCENARIOS = { ...SCENARIOS, ...CLASSIC_FEATURE_SCENARIOS };
 // hold main to v7.4.2 in the meantime. A scenario with more than one
 // difference is listed under each of them. When a difference is fixed, its
 // list is deleted.
-const DIFFERENT_ON_MAIN = {
-  // Two routes share a template through `templateName`. Going from one to the
-  // other, v7.4.2 keeps the template's elements and renders them again. Main
-  // removes them and inserts new ones.
-  sharedTemplateRebuilt: ['two routes that share a template and a controller'],
-};
+const DIFFERENT_ON_MAIN = {};
 
 const EXPECTED_TO_DIFFER = new Set(Object.values(DIFFERENT_ON_MAIN).flat());
 

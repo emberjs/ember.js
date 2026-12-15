@@ -20,6 +20,7 @@ import { precompileTemplate } from '@ember/template-compilation';
 import type { Reference } from '@glimmer/reference/lib/reference';
 import { UNDEFINED_REFERENCE, valueForRef } from '@glimmer/reference/lib/reference';
 import { EMPTY_ARGS } from '@glimmer/runtime/lib/vm/arguments';
+import { array } from '@glimmer/runtime/lib/helpers/array';
 
 import type { ClassicRouteBucket } from './bucket';
 
@@ -62,12 +63,21 @@ import type { ClassicRouteBucket } from './bucket';
   Classic renames them to what a classic route template expects.
 
   A route renders only while it has render state. See `ClassicRouteManager#exit`.
+  Render state also means the route has been set up, so its controller exists
+  when the route template reads it.
+
+  Routes that share a template share one invokable, so the outlet keeps this
+  level when the app goes from one of them to another. The `each` renders the
+  route template again when the controller changes, as v7.4.2 did, so its
+  `this` is always the route's controller. Routes that share both the template
+  and the controller keep their DOM.
 */
 const CLASSIC_TEMPLATE = precompileTemplate(
-  `{{#if @bucket.hasRenderState}}<@Component @model={{@context}} @controller={{@bucket.controller}} @outlet={{@outlet}}/>{{/if}}`,
+  `{{#if @bucket.hasRenderState}}{{#each (array @bucket.controller)}}<@Component @model={{@context}} @controller={{@bucket.controller}} @outlet={{@outlet}}/>{{/each}}{{/if}}`,
   {
     moduleName: 'packages/@ember/-internals/routing/route-managers/classic/route-template.hbs',
     strictMode: true,
+    scope: () => ({ array }),
   }
 );
 

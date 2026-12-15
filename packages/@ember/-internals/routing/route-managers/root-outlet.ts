@@ -135,7 +135,7 @@ const asReference = internalHelper(
  It's role is to enforce the shape of outlet.
 */
 const PROVIDER_TEMPLATE = precompileTemplate(
-  '<this.component @Component={{this.state.invokable}} @bucket={{this.bucket}} @context={{this.state.context}} @outlet={{asReference this.childOutletRef}} />',
+  '<this.component @Component={{this.state.invokable}} @bucket={{this.state.bucket}} @context={{this.state.context}} @outlet={{asReference this.childOutletRef}} />',
   {
     moduleName: 'packages/@ember/-internals/routing/route-managers/outlet-arg-provider.hbs',
     strictMode: true,
@@ -165,7 +165,6 @@ export class OutletArgProvider {
 
   constructor(
     readonly component: object,
-    readonly bucket: object,
     readonly outletRef: Reference<OutletState | undefined>
   ) {
     this.childOutletRef = childOutletRefFor(outletRef);
@@ -179,11 +178,31 @@ export class OutletArgProvider {
   private get state(): OutletState {
     let state = valueForRef(this.outletRef);
 
-    if (state?.bucket === this.bucket) {
+    if (state !== undefined && this.canRender(state)) {
       this.lastState = state;
     }
 
     return this.lastState;
+  }
+
+  /**
+    Whether this level can go on to render `state`, and keep its DOM. It can
+    for the route it renders, and for a route whose manager has the same
+    wrapper and gives the same invokable. A manager that wants a level rebuilt
+    for some other change keys its wrapper's content on it.
+  */
+  canRender(state: OutletState): boolean {
+    let last = this.lastState;
+
+    if (state.bucket === last.bucket) {
+      return true;
+    }
+
+    return (
+      state.invokable !== undefined &&
+      state.invokable === last.invokable &&
+      state.manager.getRouteWrapper() === this.component
+    );
   }
 }
 
@@ -246,38 +265,30 @@ class OutletArgProviderManager
 setInternalComponentManager(new OutletArgProviderManager(), OutletArgProvider.prototype);
 setComponentTemplate(PROVIDER_TEMPLATE, OutletArgProvider.prototype);
 
-// bucket -> the provider wrapping its manager's wrapper
-const managerOutlets = new WeakMap<object, OutletArgProvider>();
-
-/** One outlet level, or `null`. */
-function outletFor(outletStateRef: Reference<OutletState | undefined>): OutletArgProvider | null {
-  let state = valueForRef(outletStateRef);
-
-  if (state === undefined) {
-    return null;
-  }
-
-  let { bucket, manager } = state;
-
-  let outlet = managerOutlets.get(bucket);
-
-  if (outlet !== undefined) {
-    return outlet;
-  }
-
-  let provider = new OutletArgProvider(manager.getRouteWrapper(), bucket, outletStateRef);
-
-  managerOutlets.set(bucket, provider);
-
-  return provider;
-}
-
 function childOutletRefFor(
   parentRef: Reference<OutletParent | undefined>
 ): Reference<OutletArgProvider | null> {
   let outletStateRef = createComputeRef(() => valueForRef(parentRef)?.outlets?.main);
 
-  let ref = createComputeRef(() => outletFor(outletStateRef));
+  // `{{outlet}}` rebuilds the level, and its DOM, when the provider changes.
+  // So the level keeps its provider for as long as it can render each new
+  // route.
+  let last: OutletArgProvider | null = null;
+
+  let ref = createComputeRef(() => {
+    let state = valueForRef(outletStateRef);
+
+    if (state === undefined) {
+      last = null;
+      return null;
+    }
+
+    if (last === null || !last.canRender(state)) {
+      last = new OutletArgProvider(state.manager.getRouteWrapper(), outletStateRef);
+    }
+
+    return last;
+  });
 
   if (DEBUG) {
     // A truthy label shadows `getDebugName()`.
