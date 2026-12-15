@@ -122,21 +122,28 @@ export class ClassicRouteManager implements RouteManagerWithClassicInterop<Class
     const transition = state.transition as TransitionLike;
     const routeInfo = state.internalRouteInfo;
 
-    // Classic event, fired before beforeModel (matching the pre-manager
-    // router): observable via route `actions.willResolveModel` handlers.
-    transition.trigger?.(true, 'willResolveModel', transition, route);
-
     const ancestorPromises: unknown[] = [];
     ancestorRouteInfos(transition as ActiveTransition, bucket, (routeInfo) => {
       ancestorPromises.push(routeInfo.enterPromise);
       return false;
     });
 
+    // This chain has the same links, in the same order, as `resolve` of a route
+    // info had in v7.4.2: check, beforeModel, check, model, check, afterModel.
+    // Each `then` is one turn of the promise queue. While two transitions are
+    // under way, as after a redirect, their hooks take turns, so the number of
+    // links decides which hook of one runs before which hook of the other. Do
+    // not merge two links into one, or add one, without running
+    // classic_lifecycle_test.js.
     return RSVPPromise.all(ancestorPromises)
       .then(() => {
         throwIfAborted(transition);
       })
       .then(() => {
+        // Classic event, fired before beforeModel: observable via route
+        // `actions.willResolveModel` handlers.
+        transition.trigger?.(true, 'willResolveModel', transition, route);
+
         let result: unknown;
         if (route.beforeModel !== undefined) {
           result = route.beforeModel(transition);
@@ -148,12 +155,17 @@ export class ClassicRouteManager implements RouteManagerWithClassicInterop<Class
       })
       .then(() => {
         throwIfAborted(transition);
+      })
+      .then(() => {
         // We use the `getModel` on the routeInfo, as the routeInfo will be the correct
         // subclass (e.g. ResolvedRouteInfo vs InternalRouteInfo).
         return routeInfo.getModel(transition);
       })
       .then((resolvedModel) => {
         throwIfAborted(transition);
+        return resolvedModel;
+      })
+      .then((resolvedModel) => {
         transition.resolvedModels = transition.resolvedModels || {};
         transition.resolvedModels[routeInfo.name] = resolvedModel;
 

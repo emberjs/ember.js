@@ -196,20 +196,32 @@ class TestRouteManager implements RouteManagerLike {
     const routeInfo = args.internalRouteInfo ?? args.to;
     const route = bucket.route;
 
-    if (transition && typeof transition.trigger === 'function') {
-      transition.trigger(true, 'willResolveModel', transition, route);
-    }
-
     const name: string = routeInfo?.name ?? bucket.args.name;
 
-    const beforeModelResult = route?.beforeModel?.(transition);
-    return Promise.resolve(isTransitionLike(beforeModelResult) ? null : beforeModelResult)
+    // The same links, in the same order, as `ClassicRouteManager#enter`, so
+    // that these tests see the hooks of two transitions take turns the way an
+    // app does.
+    return Promise.resolve()
       .then(() => {
         throwIfAborted(transition);
-        return routeInfo.getModel(transition);
       })
+      .then(() => {
+        if (transition && typeof transition.trigger === 'function') {
+          transition.trigger(true, 'willResolveModel', transition, route);
+        }
+
+        const beforeModelResult = route?.beforeModel?.(transition);
+        return isTransitionLike(beforeModelResult) ? null : beforeModelResult;
+      })
+      .then(() => {
+        throwIfAborted(transition);
+      })
+      .then(() => routeInfo.getModel(transition))
       .then((model: unknown) => {
         throwIfAborted(transition);
+        return model;
+      })
+      .then((model: unknown) => {
         // Stash the model BEFORE afterModel so afterModel can swap it out.
         if (transition) {
           transition.resolvedModels = transition.resolvedModels || {};
