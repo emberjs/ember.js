@@ -580,10 +580,23 @@ function isPackageEntrypoint(name) {
   return name.split('/').length === packageDepth + 1;
 }
 
+/**
+ * Private modules that addons import by name, mapped to the addons that import
+ * them. These stay in `renamed-modules` so that those addons keep working.
+ * Each one needs an RFC to deprecate the import. When an app fails with
+ * "Could not find module" for a private module, add it here.
+ */
+const privateModulesInUse = {
+  'ember-testing/lib/test/adapter': ['ember-qunit'],
+};
+
 function publicEntrypoints() {
   let entrypoints = new Set(['packages/ember-template-compiler/index.js']);
   for (let name of Object.keys(exposedDependencies())) {
     entrypoints.add(`packages/${name}/index.js`);
+  }
+  for (let name of Object.keys(privateModulesInUse)) {
+    entrypoints.add(`packages/${name}.js`);
   }
   for (let name of Object.keys(packages())) {
     if (isPackageEntrypoint(name)) {
