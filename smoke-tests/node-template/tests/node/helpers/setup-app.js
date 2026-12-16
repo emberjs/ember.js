@@ -11,7 +11,7 @@ import Route from 'ember-source/@ember/routing/route.js';
 import EmberObject from 'ember-source/@ember/object/index.js';
 import { service } from 'ember-source/@ember/service/index.js';
 import { run } from 'ember-source/@ember/runloop/index.js';
-import RSVP from 'ember-source/@ember/-internals/runtime/lib/ext/rsvp.js';
+import { RSVP } from 'ember-source/@ember/-internals/runtime/index.js';
 import { precompile } from 'ember-source/ember-template-compiler/index.js';
 import { createTemplateFactory } from 'ember-source/@ember/template-factory/index.js';
 
