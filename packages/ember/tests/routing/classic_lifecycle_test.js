@@ -637,6 +637,11 @@ class LifecycleApp extends ApplicationTestCase {
     this.engineLoading.resolve();
   }
 
+  failEngine(message) {
+    this.log.push('--- the engine fails to load ---');
+    this.engineLoading.reject({ message });
+  }
+
   // Makes a hook or action of a route do something after it logs. The behaviour
   // gets `{ route, transition, model, error, value }`, whichever of them the
   // hook has. `times` limits how often it applies.
@@ -3069,6 +3074,166 @@ const SCENARIOS = {
     await app.settle();
   },
 };
+
+// An engine that loads lazily
+//
+// A route of an engine that has not loaded holds its transition up until the
+// engine loads. In v7.4.2 the hooks of such a route ran in the same order,
+// among the hooks of another transition, as those of a route that did not
+// have to load. These scenarios redirect, abort or start a second transition
+// around the moment the engine loads, which is where that order shows.
+
+// Logs how the first visit's own transition ends. The promise that `visit`
+// returns follows redirects, so it does not show that.
+function trackFirstTransition(app) {
+  app.when(
+    'service',
+    'routeWillChange',
+    ({ test, transition }) => {
+      test.track('the first transition', transition);
+    },
+    1
+  );
+}
+
+// Starts at /a/b with the engine not loaded, runs `start`, waits until
+// nothing but the engine is missing, and then lets the engine load.
+async function whileEngineLoads(app, start) {
+  app.holdEngine();
+  await app.startAt('/a/b');
+  start();
+  await app.settle();
+  app.releaseEngine();
+  await app.settle();
+}
+
+// The same for a first visit.
+async function firstVisitWhileEngineLoads(app, url) {
+  app.holdEngine();
+  trackFirstTransition(app);
+  await app.boot();
+  let visit = app.beginVisit(url);
+  await app.settle();
+  app.releaseEngine();
+  await visit;
+  await app.settle();
+}
+
+// The ways into the route blog.post of an engine that loads lazily.
+const WAYS_INTO_A_LAZY_ENGINE = {
+  'into an engine that loads lazily': (app) =>
+    whileEngineLoads(app, () => app.begin('blog.post', '1')),
+
+  'by URL into an engine that loads lazily': (app) =>
+    whileEngineLoads(app, () => app.begin('/blog/post/1')),
+
+  'first visit to a route of an engine that loads lazily': (app) =>
+    firstVisitWhileEngineLoads(app, '/blog/post/1'),
+};
+
+for (let [way, enter] of Object.entries(WAYS_INTO_A_LAZY_ENGINE)) {
+  for (let route of ['blog', 'blog.post']) {
+    for (let hook of ['beforeModel', 'afterModel']) {
+      SCENARIOS[`${way}, ${route} redirects from ${hook}`] = async (app) => {
+        app.when(route, hook, redirectTo('x.y'));
+        await enter(app);
+      };
+    }
+  }
+}
+
+Object.assign(SCENARIOS, {
+  'by URL into an engine that loads lazily':
+    WAYS_INTO_A_LAZY_ENGINE['by URL into an engine that loads lazily'],
+
+  'slow model in an engine that loads lazily and has a loading substate': async (app) => {
+    app.define('blog.loading');
+    app.hold('blog.post', 'model');
+    await whileEngineLoads(app, () => app.begin('blog.post', '1'));
+    app.release('blog.post', 'model');
+    await app.settle();
+  },
+
+  'model rejects in an engine that loads lazily and has an error substate': async (app) => {
+    app.define('blog.error');
+    app.when('blog.post', 'model', rejectWith('broken'));
+    await whileEngineLoads(app, () => app.begin('blog.post', '1'));
+  },
+
+  "redirect to another route of an engine that loads lazily, from the engine's beforeModel": async (
+    app
+  ) => {
+    app.when('blog', 'beforeModel', redirectTo('blog.post', '2'), 1);
+    await whileEngineLoads(app, () => app.begin('blog.post', '1'));
+  },
+
+  "redirect to another route of an engine that loads lazily, from the engine's afterModel": async (
+    app
+  ) => {
+    app.when('blog', 'afterModel', redirectTo('blog.post', '2'), 1);
+    await whileEngineLoads(app, () => app.begin('blog.post', '1'));
+  },
+
+  'the caller aborts a transition into an engine that is loading': async (app) => {
+    app.holdEngine();
+    await app.startAt('/a/b');
+    let transition = app.begin('blog.post', '1');
+    await app.settle();
+    app.abort(transition);
+    await app.settle();
+    app.releaseEngine();
+    await app.settle();
+  },
+
+  'a second transition into an engine that is loading': async (app) => {
+    app.holdEngine();
+    await app.startAt('/a/b');
+    app.begin('blog.post', '1');
+    await app.settle();
+    app.begin('blog.post', '2');
+    await app.settle();
+    app.releaseEngine();
+    await app.settle();
+  },
+
+  'an engine fails to load': async (app) => {
+    app.holdEngine();
+    await app.startAt('/a/b');
+    app.begin('blog.post', '1');
+    await app.settle();
+    app.failEngine('offline');
+    await app.settle();
+  },
+
+  'an engine fails to load on the first visit': async (app) => {
+    app.holdEngine();
+    trackFirstTransition(app);
+    await app.boot();
+    app.beginVisit('/blog/post/1');
+    await app.settle();
+    app.failEngine('offline');
+    await app.settle();
+  },
+
+  'the engine loads while the application model is slow, on the first visit, and blog redirects from beforeModel':
+    async (app) => {
+      app.holdEngine();
+      app.hold('application', 'model');
+      app.when('blog', 'beforeModel', redirectTo('x.y'));
+      trackFirstTransition(app);
+      await app.boot();
+      let visit = app.beginVisit('/blog/post/1');
+      await app.settle();
+      app.releaseEngine();
+      await app.settle();
+      app.release('application', 'model');
+      await visit;
+      await app.settle();
+    },
+
+  'recognizeAndLoad for a route of an engine that loads lazily': (app) =>
+    whileEngineLoads(app, () => app.beginRecognizeAndLoad('/blog/post/1')),
+});
 
 // `Route#send`, `templateName` and `controllerName` do not exist in a build
 // with UNSTABLE_EMBER_DROP_CLASSIC_FEATURES, so these scenarios do not run
