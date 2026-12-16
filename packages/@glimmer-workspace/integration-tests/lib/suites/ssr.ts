@@ -223,6 +223,32 @@ export class ServerSideSuite extends AbstractNodeTest {
       '<svg><a><set attributeName="href" to="unsafe:javascript:foo()"></set></a></svg>'
     );
   }
+
+  @test
+  'MathML href inside foreignObject is marked unsafe'() {
+    // created in the HTML namespace, but the browser parses the output as MathML
+    this.render(
+      '<svg><foreignObject><math><mtext href={{this.foo}}>x</mtext></math></foreignObject></svg>',
+      { foo: 'javascript:foo()' }
+    );
+    this.assertHTML(
+      '<svg><foreignObject><math><mtext href="unsafe:javascript:foo()">x</mtext></math></foreignObject></svg>'
+    );
+  }
+
+  @test
+  'SVG set[to] inside foreignObject is marked unsafe'() {
+    // created in the HTML namespace, but the browser parses the output as SVG
+    this.render(
+      '<svg><foreignObject><svg><set to={{this.foo}}></set></svg></foreignObject></svg>',
+      {
+        foo: 'javascript:foo()',
+      }
+    );
+    this.assertHTML(
+      '<svg><foreignObject><svg><set to="unsafe:javascript:foo()"></set></svg></foreignObject></svg>'
+    );
+  }
 }
 
 export class InteractiveServerSideSuite extends AbstractNodeTest {

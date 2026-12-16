@@ -651,7 +651,7 @@ export class AttributesTests extends RenderTest {
 
   @test
   'set[to] outside svg marks javascript: protocol as unsafe'() {
-    // created in the HTML namespace, but it still animates if moved into an svg
+    // does nothing in the HTML namespace, but the check goes by tag name (see sanitized-values.ts)
     this.render('<set attributeName="href" to={{this.foo}} />', { foo: 'javascript:foo()' });
     this.assert.strictEqual(this.readDOMAttr('to'), 'unsafe:javascript:foo()');
   }

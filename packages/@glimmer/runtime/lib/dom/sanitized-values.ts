@@ -13,9 +13,10 @@ const badAttributes = ['href', 'src', 'background', 'action', 'formaction', 'xli
 const badAttributesForDataURI = ['src'];
 const badAttributesForDataProtocol = ['src', 'data'];
 
-// Any MathML element can be a link (Firefox follows `href` on them). Server
-// rendering creates every element in the HTML namespace, so the tag names are
-// checked too.
+// Any MathML element can be a link (Firefox follows `href` on them). The tag
+// names are checked too because a `<math>` inside an SVG `<foreignObject>`,
+// `<desc>` or `<title>` is created in the HTML namespace, and after server
+// rendering the browser parses it as MathML.
 const badAttributesForMathML = ['href', 'xlink:href'];
 // prettier-ignore
 const mathMLTags = [
@@ -25,7 +26,9 @@ const mathMLTags = [
   'mtable', 'mtd', 'mtext', 'mtr', 'munder', 'munderover', 'none', 'semantics',
 ];
 
-// `<animate>` and `<set>` can animate an `href`, so the URL is in these values.
+// SVG `<animate>` and `<set>` can animate an `href`, so the URL is in these values.
+// Matched by tag name for the same reason: an `<svg>` inside `<foreignObject>` is
+// created in the HTML namespace, and one inside `<mtext>` in the MathML namespace.
 const badTagsForAnimation = ['ANIMATE', 'SET'];
 const badAttributesForAnimation = ['to', 'from', 'values'];
 
