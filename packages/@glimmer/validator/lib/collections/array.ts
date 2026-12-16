@@ -6,8 +6,11 @@
 // and it will blow up in JS in exactly the same way, so it is safe to assume
 // that properties within the getter have the correct type in TS.
 
+import type { UpdatableTag } from '@glimmer/interfaces';
+
 import { consumeTag } from '../tracking';
 import { createUpdatableTag, DIRTY_TAG } from '../validators';
+import { consumeKeyTag, deleteKeyTag, dirtyKeyTag } from './key-tags';
 
 const ARRAY_GETTER_METHODS = new Set<string | symbol | number>([
   Symbol.iterator,
@@ -37,14 +40,19 @@ const ARRAY_GETTER_METHODS = new Set<string | symbol | number>([
 // after invoking them.
 const ARRAY_WRITE_THEN_READ_METHODS = new Set<string | symbol>(['fill', 'push', 'unshift']);
 
-function convertToInt(prop: number | string | symbol): number | null {
+/**
+ * The index that `prop` names, or `null` when it is not an array index.
+ *
+ * As on a native array, only the canonical form is an index: `'1'` is index 1,
+ * while `'1.0'`, `'01'`, `' 1'`, `'-1'` and `''` are plain properties.
+ */
+function convertToInt(prop: string | symbol): number | null {
   if (typeof prop === 'symbol') return null;
 
-  const num = Number(prop);
+  const index = Number(prop) >>> 0;
 
-  if (isNaN(num)) return null;
-
-  return num % 1 === 0 ? num : null;
+  // 2 ** 32 - 1 is the largest length, so it is not an index.
+  return String(index) === prop && index !== 4294967295 ? index : null;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
@@ -75,9 +83,9 @@ class TrackedArray<T = unknown> {
         const index = convertToInt(prop);
 
         if (index !== null) {
-          // There is no tag for each index: every write dirties the collection
-          // tag, so a tag for an index would never be dirty on its own.
-          consumeTag(self.#collection);
+          // Only this index: a write to another index doesn't invalidate the
+          // read. `length` and the iteration methods consume the collection tag.
+          consumeKeyTag(self.#storages, index);
 
           return target[index];
         }
@@ -132,14 +140,41 @@ class TrackedArray<T = unknown> {
         let isUnchanged = self.#options.equals((target as any)[prop], value);
         if (isUnchanged) return true;
 
+        const length = target.length;
+
         // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access
         (target as any)[prop] = value;
 
-        if (prop === 'length' || convertToInt(prop) !== null) {
-          self.#dirtyCollection();
+        const index = convertToInt(prop);
+
+        if (index !== null) {
+          dirtyKeyTag(self.#storages, index);
+          DIRTY_TAG(self.#collection);
+        } else if (prop === 'length') {
+          self.#dirtyRemovedIndexes(target.length, length);
+          DIRTY_TAG(self.#collection);
         }
 
         return true;
+      },
+
+      deleteProperty(target, prop) {
+        const index = convertToInt(prop);
+
+        // Deleting a hole changes nothing.
+        if (index === null || !(index in target)) {
+          return Reflect.deleteProperty(target, prop);
+        }
+
+        const deleted = Reflect.deleteProperty(target, prop);
+
+        if (deleted) {
+          // The index now reads `undefined`, and iteration skips it.
+          deleteKeyTag(self.#storages, index);
+          DIRTY_TAG(self.#collection);
+        }
+
+        return deleted;
       },
 
       getPrototypeOf() {
@@ -150,8 +185,27 @@ class TrackedArray<T = unknown> {
 
   #collection = createUpdatableTag();
 
-  #dirtyCollection() {
-    DIRTY_TAG(this.#collection);
+  #storages = new Map<number, UpdatableTag>();
+
+  /**
+   * A shorter `length` removes the indexes from `start` up to `end` without
+   * a `set` or `deleteProperty` for each, so their tags are dirtied here.
+   * Walks the removed indexes or the tags, whichever is fewer.
+   */
+  #dirtyRemovedIndexes(start: number, end: number) {
+    const storages = this.#storages;
+
+    if (end - start <= storages.size) {
+      for (let index = start; index < end; index++) {
+        deleteKeyTag(storages, index);
+      }
+    } else {
+      storages.forEach((_tag, index) => {
+        if (index >= start && index < end) {
+          deleteKeyTag(storages, index);
+        }
+      });
+    }
   }
 }
 
