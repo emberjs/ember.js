@@ -568,19 +568,39 @@ function isInternalCopy(name) {
   return /(^|\/|-)internal\.js$/.test(name);
 }
 
+/**
+ * `packages()` makes every source module a rollup entry, so that deep imports
+ * of `ember-source/...` keep working. Only the modules at the top of each
+ * package are importable by name, so only those go into `renamed-modules`.
+ * For example, `@ember/routing/route` is listed and `@ember/routing/lib/dsl`
+ * is not.
+ */
+function isPackageEntrypoint(name) {
+  let packageDepth = name.startsWith('@ember/-internals/') ? 3 : name.startsWith('@') ? 2 : 1;
+  return name.split('/').length === packageDepth + 1;
+}
+
+function publicEntrypoints() {
+  let entrypoints = new Set(['packages/ember-template-compiler/index.js']);
+  for (let name of Object.keys(exposedDependencies())) {
+    entrypoints.add(`packages/${name}/index.js`);
+  }
+  for (let name of Object.keys(packages())) {
+    if (isPackageEntrypoint(name)) {
+      entrypoints.add(`packages/${name}.js`);
+    }
+  }
+  return entrypoints;
+}
+
 function packageMeta() {
   return {
     name: 'package-meta',
     generateBundle(_outputOptions, bundle) {
+      let entrypoints = publicEntrypoints();
       let renamedModules = Object.fromEntries(
         Object.keys(bundle)
-          .filter(
-            (name) =>
-              name.startsWith('packages/') &&
-              !name.startsWith('packages/shared-chunks/') &&
-              name.endsWith('.js') &&
-              !isInternalCopy(name)
-          )
+          .filter((name) => entrypoints.has(name) && !isInternalCopy(name))
           .sort()
           .map((name) => {
             return [
