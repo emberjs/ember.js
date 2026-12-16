@@ -50,7 +50,7 @@ function buildDynamicAttribute(
   name: string,
   attribute: AttributeCursor
 ): DynamicAttribute {
-  if (requiresSanitization(tagName, name)) {
+  if (requiresSanitization(tagName, name, attribute.element.namespaceURI)) {
     return new SafeDynamicAttribute(attribute);
   } else {
     return new SimpleDynamicAttribute(attribute);
@@ -62,7 +62,7 @@ function buildDynamicProperty(
   name: string,
   attribute: AttributeCursor
 ): DynamicAttribute {
-  if (requiresSanitization(tagName, name)) {
+  if (requiresSanitization(tagName, name, attribute.element.namespaceURI)) {
     return new SafeDynamicProperty(name, attribute);
   }
 

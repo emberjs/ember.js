@@ -207,6 +207,22 @@ export class ServerSideSuite extends AbstractNodeTest {
 
     this.assertHTML(template);
   }
+
+  @test
+  'MathML href is marked unsafe'() {
+    this.render('<math><mtext href={{this.foo}}>x</mtext></math>', { foo: 'javascript:foo()' });
+    this.assertHTML('<math><mtext href="unsafe:javascript:foo()">x</mtext></math>');
+  }
+
+  @test
+  'SVG set[to] is marked unsafe'() {
+    this.render('<svg><a><set attributeName="href" to={{this.foo}}></set></a></svg>', {
+      foo: 'javascript:foo()',
+    });
+    this.assertHTML(
+      '<svg><a><set attributeName="href" to="unsafe:javascript:foo()"></set></a></svg>'
+    );
+  }
 }
 
 export class InteractiveServerSideSuite extends AbstractNodeTest {

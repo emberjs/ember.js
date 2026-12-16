@@ -1,4 +1,5 @@
 import type { Nullable, SimpleElement } from '@glimmer/interfaces';
+import { NS_MATHML } from '@glimmer/constants/lib/dom';
 
 import { isSafeString, normalizeStringValue } from '../dom/normalize';
 
@@ -11,6 +12,22 @@ const badTagsForDataProtocol = ['IFRAME', 'OBJECT'];
 const badAttributes = ['href', 'src', 'background', 'action', 'formaction', 'xlink:href'];
 const badAttributesForDataURI = ['src'];
 const badAttributesForDataProtocol = ['src', 'data'];
+
+// Any MathML element can be a link (Firefox follows `href` on them). Server
+// rendering creates every element in the HTML namespace, so the tag names are
+// checked too.
+const badAttributesForMathML = ['href', 'xlink:href'];
+// prettier-ignore
+const mathMLTags = [
+  'math', 'maction', 'annotation', 'annotation-xml', 'menclose', 'merror', 'mfenced', 'mfrac',
+  'mglyph', 'mi', 'mlabeledtr', 'mmultiscripts', 'mn', 'mo', 'mover', 'mpadded', 'mphantom',
+  'mprescripts', 'mroot', 'mrow', 'ms', 'mspace', 'msqrt', 'mstyle', 'msub', 'msubsup', 'msup',
+  'mtable', 'mtd', 'mtext', 'mtr', 'munder', 'munderover', 'none', 'semantics',
+];
+
+// `<animate>` and `<set>` can animate an `href`, so the URL is in these values.
+const badTagsForAnimation = ['ANIMATE', 'SET'];
+const badAttributesForAnimation = ['to', 'from', 'values'];
 
 function has(array: Array<string>, item: string): boolean {
   return array.indexOf(item) !== -1;
@@ -44,12 +61,39 @@ function checkDataProtocol(tagName: Nullable<string>, attribute: string): boolea
   );
 }
 
-export function requiresSanitization(tagName: Nullable<string>, attribute: string): boolean {
+function checkMathML(
+  tagName: Nullable<string>,
+  namespaceURI: Nullable<SimpleElement['namespaceURI']>,
+  attribute: string
+): boolean {
+  if (!has(badAttributesForMathML, attribute.toLowerCase())) return false;
+  return namespaceURI === NS_MATHML || (tagName !== null && has(mathMLTags, tagName.toLowerCase()));
+}
+
+function checkAnimation(tagName: Nullable<string>, attribute: string): boolean {
+  if (tagName === null) return false;
+  return (
+    has(badTagsForAnimation, tagName.toUpperCase()) &&
+    has(badAttributesForAnimation, attribute.toLowerCase())
+  );
+}
+
+export function requiresSanitization(
+  tagName: Nullable<string>,
+  attribute: string,
+  namespaceURI: Nullable<SimpleElement['namespaceURI']> = null
+): boolean {
   return (
     checkURI(tagName, attribute) ||
     checkDataURI(tagName, attribute) ||
-    checkDataProtocol(tagName, attribute)
+    checkDataProtocol(tagName, attribute) ||
+    checkMathML(tagName, namespaceURI, attribute) ||
+    checkAnimation(tagName, attribute)
   );
+}
+
+function sanitizeURL(url: string): string {
+  return has(badProtocols, protocolForUrl(url)) ? `unsafe:${url}` : url;
 }
 
 interface NodeUrlParseResult {
@@ -161,11 +205,18 @@ export function sanitizeAttributeValue(
 
   let str = normalizeStringValue(value);
 
-  if (checkURI(tagName, attribute)) {
+  if (checkURI(tagName, attribute) || checkMathML(tagName, element.namespaceURI, attribute)) {
     let protocol = protocolForUrl(str);
     if (has(badProtocols, protocol)) {
       return `unsafe:${str}`;
     }
+  }
+
+  if (checkAnimation(tagName, attribute)) {
+    // `values` is a `;`-separated list, and any item can become the href.
+    return attribute.toLowerCase() === 'values'
+      ? str.split(';').map(sanitizeURL).join(';')
+      : sanitizeURL(str);
   }
 
   if (checkDataProtocol(tagName, attribute)) {
