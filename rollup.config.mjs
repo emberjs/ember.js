@@ -224,7 +224,6 @@ function renameEntrypoints(entrypoints, fn) {
 }
 
 function packages() {
-  // Start by treating every module as an entrypoint
   let entryFiles = globSync('**/*.{ts,js}', {
     ignore: [
       // d.ts is not .ts
@@ -259,9 +258,6 @@ function packages() {
 
       // @handlebars/parser is a hidden dependency, not an explicit entrypoint
       '@handlebars/**',
-
-      // private helpers that must not become importable module paths
-      '@ember/array/lib/sort-compare.ts',
     ],
     cwd: 'packages',
   });
@@ -273,7 +269,9 @@ function packages() {
   ];
 
   return Object.fromEntries(
-    entryFiles.map((filename) => [filename.replace(/\.[jt]s$/, ''), filename])
+    entryFiles
+      .map((filename) => [filename.replace(/\.[jt]s$/, ''), filename])
+      .filter(([name]) => isEntrypoint(name))
   );
 }
 
@@ -558,22 +556,21 @@ function pruneEmptyBundles() {
   };
 }
 
-// Mixins that Ember deprecates but still uses internally exist twice: a public
-// copy that emits the deprecation, and an internal copy that applies silently.
-// The internal copies are an implementation detail, so they are kept out of
-// `renamed-modules` rather than being advertised as importable module paths.
-// Matches `foo-internal.js` and `-internal.js`, but deliberately not the
-// long-standing `-internals.js` modules, which stay listed.
+/**
+ * Mixins that Ember deprecates but still uses internally exist twice: a public
+ * copy that emits the deprecation, and an internal copy that applies silently.
+ * The internal copies are an implementation detail, so they are not entries.
+ * Matches `foo-internal` and `-internal`, but deliberately not the
+ * long-standing `-internals` modules, which stay entries.
+ */
 function isInternalCopy(name) {
-  return /(^|\/|-)internal\.js$/.test(name);
+  return /(^|\/|-)internal$/.test(name);
 }
 
 /**
- * `packages()` makes every source module a rollup entry, so that deep imports
- * of `ember-source/...` keep working. Only the modules at the top of each
- * package are importable by name, so only those go into `renamed-modules`.
- * For example, `@ember/routing/route` is listed and `@ember/routing/lib/dsl`
- * is not.
+ * A module at the top of its package, such as `@ember/routing/route`, is an
+ * entry. A nested module, such as `@ember/routing/lib/dsl`, is not, so rollup
+ * can merge it into a shared chunk.
  */
 function isPackageEntrypoint(name) {
   let packageDepth = name.startsWith('@ember/-internals/') ? 3 : name.startsWith('@') ? 2 : 1;
@@ -582,38 +579,28 @@ function isPackageEntrypoint(name) {
 
 /**
  * Private modules that addons import by name, mapped to the addons that import
- * them. These stay in `renamed-modules` so that those addons keep working.
- * Each one needs an RFC to deprecate the import. When an app fails with
- * "Could not find module" for a private module, add it here.
+ * them. These stay entries so that those addons keep working. Each one needs
+ * an RFC to deprecate the import. When an app fails with "Could not find
+ * module" for a private module, add it here.
  */
-const privateModulesInUse = {
-  'ember-testing/lib/test/adapter': ['ember-qunit'],
-};
+function privateModulesInUse() {
+  return {
+    'ember-testing/lib/test/adapter': ['ember-qunit'],
+  };
+}
 
-function publicEntrypoints() {
-  let entrypoints = new Set(['packages/ember-template-compiler/index.js']);
-  for (let name of Object.keys(exposedDependencies())) {
-    entrypoints.add(`packages/${name}/index.js`);
-  }
-  for (let name of Object.keys(privateModulesInUse)) {
-    entrypoints.add(`packages/${name}.js`);
-  }
-  for (let name of Object.keys(packages())) {
-    if (isPackageEntrypoint(name)) {
-      entrypoints.add(`packages/${name}.js`);
-    }
-  }
-  return entrypoints;
+function isEntrypoint(name) {
+  if (Object.hasOwn(privateModulesInUse(), name)) return true;
+  return isPackageEntrypoint(name) && !isInternalCopy(name);
 }
 
 function packageMeta() {
   return {
     name: 'package-meta',
     generateBundle(_outputOptions, bundle) {
-      let entrypoints = publicEntrypoints();
       let renamedModules = Object.fromEntries(
         Object.keys(bundle)
-          .filter((name) => entrypoints.has(name) && !isInternalCopy(name))
+          .filter((name) => bundle[name].type === 'chunk' && bundle[name].isEntry)
           .sort()
           .map((name) => {
             return [
