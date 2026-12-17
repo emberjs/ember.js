@@ -8,7 +8,7 @@ import {
   arrayContentWillChange,
   arrayContentDidChange,
 } from '@ember/-internals/metal';
-import EmberObject, { get } from '@ember/object';
+import { get } from '@ember/object';
 import { moduleFor, ignoreDeprecation } from 'internal-test-helpers';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
@@ -38,9 +38,9 @@ export function newObjectsFixture(cnt) {
   return ret;
 }
 
-const ArrayTestsObserverClass = class extends EmberObject {
-  init() {
-    super.init(...arguments);
+class ArrayTestsObserver {
+  constructor(assert) {
+    this.assert = assert;
     this.isEnabled = true;
     this.reset();
   }
@@ -119,7 +119,7 @@ const ArrayTestsObserverClass = class extends EmberObject {
   timesCalled(key) {
     return this._keys[key] || 0;
   }
-};
+}
 
 class AbstractArrayHelper {
   beforeEach(assert) {
@@ -135,9 +135,7 @@ class AbstractArrayHelper {
   }
 
   newObserver() {
-    let ret = ArrayTestsObserverClass.create({
-      assert: this.assert,
-    });
+    let ret = new ArrayTestsObserver(this.assert);
 
     if (arguments.length > 0) {
       ret.observe.apply(ret, arguments);
@@ -176,16 +174,21 @@ class ArrayProxyHelpers extends AbstractArrayHelper {
   }
 }
 
+class EmberArrayBase {}
+EmberArray.apply(EmberArrayBase.prototype);
+
+class MutableArrayBase {}
+MutableArray.apply(MutableArrayBase.prototype);
+
 /*
   Implement a basic fake mutable array.  This validates that any non-native
   enumerable can impl this API.
 */
-const TestArray = EmberObject.extend(EmberArray, {
-  _content: null,
-
-  init() {
-    this._content = this._content || [];
-  },
+class TestArray extends EmberArrayBase {
+  constructor(content = []) {
+    super();
+    this._content = content;
+  }
 
   // some methods to modify the array so we can test changes.  Note that
   // arrays can be modified even if they don't implement MutableArray.  The
@@ -195,33 +198,32 @@ const TestArray = EmberObject.extend(EmberArray, {
     arrayContentWillChange(this, idx, 0, 1);
     this._content.push(obj);
     arrayContentDidChange(this, idx, 0, 1);
-  },
+  }
 
   removeFirst() {
     arrayContentWillChange(this, 0, 1, 0);
     this._content.shift();
     arrayContentDidChange(this, 0, 1, 0);
-  },
+  }
 
   objectAt(idx) {
     return this._content[idx];
-  },
+  }
 
   get length() {
     return this._content.length;
-  },
-});
+  }
+}
 
 /*
   Implement a basic fake mutable array.  This validates that any non-native
   enumerable can impl this API.
 */
-const TestMutableArray = EmberObject.extend(MutableArray, {
-  _content: null,
-
-  init(ary = []) {
+class TestMutableArray extends MutableArrayBase {
+  constructor(ary = []) {
+    super();
     this._content = emberA(ary);
-  },
+  }
 
   replace(idx, amt, objects) {
     let args = objects ? objects.slice() : [];
@@ -235,24 +237,24 @@ const TestMutableArray = EmberObject.extend(MutableArray, {
     this._content.splice.apply(this._content, args);
     arrayContentDidChange(this, idx, removeAmt, addAmt);
     return this;
-  },
+  }
 
   objectAt(idx) {
     return this._content[idx];
-  },
+  }
 
   get length() {
     return this._content.length;
-  },
+  }
 
   slice() {
     return this._content.slice();
-  },
-});
+  }
+}
 
 class MutableArrayHelpers extends NativeArrayHelpers {
   newObject(ary) {
-    return TestMutableArray.create(super.newObject(ary));
+    return new TestMutableArray(super.newObject(ary));
   }
 
   // allows for testing of the basic enumerable after an internal mutation
@@ -263,7 +265,7 @@ class MutableArrayHelpers extends NativeArrayHelpers {
 
 class EmberArrayHelpers extends MutableArrayHelpers {
   newObject(ary) {
-    return TestArray.create(super.newObject(ary));
+    return new TestArray(super.newObject(ary));
   }
 }
 
@@ -290,10 +292,9 @@ export function runArrayTests(name, Tests, ...types) {
   // module here -- in practice these suites all run against `ArrayProxy`. That
   // means they cannot be split apart one type at a time: dropping `ArrayProxy`
   // hands `newObject` to a helper that has never actually run, and those
-  // helpers have rotted (`EmberObject.create` with `_super`, `destroy` on
-  // native arrays). Until that is untangled, skip the whole family once
-  // `ArrayProxy` is removed rather than run it against helpers it was never
-  // really exercising. See the `deprecate-array-proxy` deprecation.
+  // helpers have rotted (`destroy` on native arrays). Until that is
+  // untangled, skip the whole family once `ArrayProxy` is removed rather than
+  // run it against helpers it was never really exercising. See the `deprecate-array-proxy` deprecation.
   if (requested.includes('ArrayProxy') && DEPRECATIONS.DEPRECATE_ARRAY_PROXY.isRemoved) {
     return;
   }

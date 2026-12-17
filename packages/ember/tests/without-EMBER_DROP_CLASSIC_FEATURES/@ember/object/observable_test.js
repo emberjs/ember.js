@@ -94,6 +94,17 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         assert.equal(object.get('computed'), 'value');
       }
 
+      ['@test should call getters and return their result'](assert) {
+        let withGetter = ObservableObject.extend({
+          get computed() {
+            return 'value';
+          },
+        }).create();
+
+        assert.equal(withGetter.get('computed'), 'value');
+        withGetter.destroy();
+      }
+
       ['@test should return the function for a non-computed property'](assert) {
         let value = object.get('method');
         assert.equal(typeof value, 'function');
@@ -148,6 +159,17 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         assert
       ) {
         assert.equal(get(objectA, 'computed'), 'value');
+      }
+
+      ['@test should call getters on Ember.Observable and return their result'](assert) {
+        let withGetter = ObservableObject.extend({
+          get computed() {
+            return 'value';
+          },
+        }).create();
+
+        assert.equal(get(withGetter, 'computed'), 'value');
+        withGetter.destroy();
       }
 
       ['@test should return the function for a non-computed property on Ember.Observable'](assert) {
@@ -269,6 +291,23 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         let ret = object.set('computed', 'changed');
         assert.equal(object.get('_computed'), 'changed');
         assert.equal(ret, 'changed');
+      }
+
+      ['@test should call setters passing value and return the value'](assert) {
+        let withSetter = ObservableObject.extend({
+          get computed() {
+            return this._computed;
+          },
+          set computed(value) {
+            this._computed = value;
+          },
+          _computed: 'computed',
+        }).create();
+
+        let ret = withSetter.set('computed', 'changed');
+        assert.equal(withSetter.get('_computed'), 'changed');
+        assert.equal(ret, 'changed');
+        withSetter.destroy();
       }
 
       ['@test should change normal properties when passing undefined'](assert) {
