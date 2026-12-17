@@ -637,6 +637,41 @@ export class AttributesTests extends RenderTest {
     this.rerender({ foo: 'http://foo.bar/derp' });
     this.assert.strictEqual(this.readDOMAttr('formAction', button), 'http://foo.bar/derp');
   }
+
+  @test
+  'innerHTML bound with {{}} is escaped like content'() {
+    this.render('<div innerHTML={{this.foo}}></div>', { foo: '<img src=x onerror=alert(1)>' });
+    this.assertHTML('<div>&lt;img src=x onerror=alert(1)&gt;</div>');
+    this.assertStableRerender();
+
+    this.rerender({ foo: '<b>"bold" & \'quoted\'</b>' });
+    this.assertHTML('<div>&lt;b&gt;"bold" &amp; \'quoted\'&lt;/b&gt;</div>');
+
+    this.rerender({ foo: null });
+    this.assertHTML('<div></div>');
+  }
+
+  @test
+  'innerHTML bound with {{}} still renders a SafeString as HTML'() {
+    let safe = { toHTML: () => '<b>bold</b>', toString: () => '<b>bold</b>' };
+    this.render('<div innerHTML={{this.foo}}></div>', { foo: safe });
+    this.assertHTML('<div><b>bold</b></div>');
+    this.assertStableRerender();
+  }
+
+  @test
+  'innerHTML bound with {{{}}} is not escaped'() {
+    this.render('<div innerHTML={{{this.foo}}}></div>', { foo: '<b>bold</b>' });
+    this.assertHTML('<div><b>bold</b></div>');
+    this.assertStableRerender();
+  }
+
+  @test
+  'outerHTML bound with {{}} is escaped like content'() {
+    this.render('<span><b outerHTML={{this.foo}}></b></span>', { foo: '' });
+    this.rerender({ foo: '<img src=x onerror=alert(1)>' });
+    this.assertHTML('<span>&lt;img src=x onerror=alert(1)&gt;</span>');
+  }
 }
 
 jitSuite(AttributesTests);

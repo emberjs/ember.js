@@ -15,7 +15,7 @@ import { warnIfStyleNotTrusted } from '@glimmer/global-context';
 
 import type { MutableKey } from '../element-builder';
 
-import { normalizeStringValue } from '../../dom/normalize';
+import { isSafeString, normalizeStringValue } from '../../dom/normalize';
 import { normalizeProperty } from '../../dom/props';
 import { requiresSanitization, sanitizeAttributeValue } from '../../dom/sanitized-values';
 
@@ -41,7 +41,7 @@ export function dynamicAttribute(
   if (type === 'attr') {
     return buildDynamicAttribute(tagName, normalized, attribute);
   } else {
-    return buildDynamicProperty(tagName, normalized, attribute);
+    return buildDynamicProperty(tagName, normalized, attribute, isTrusting);
   }
 }
 
@@ -60,8 +60,13 @@ function buildDynamicAttribute(
 function buildDynamicProperty(
   tagName: string,
   name: string,
-  attribute: AttributeCursor
+  attribute: AttributeCursor,
+  isTrusting = false
 ): DynamicAttribute {
+  if (!isTrusting && isHTMLProperty(name)) {
+    return new HTMLDynamicProperty(name, attribute);
+  }
+
   if (requiresSanitization(tagName, name)) {
     return new SafeDynamicProperty(name, attribute);
   }
@@ -162,6 +167,21 @@ export class SafeDynamicProperty extends DefaultDynamicProperty {
   }
 }
 
+// `<div innerHTML={{this.value}}>` resolves to the `innerHTML` DOM property, so
+// without this the value would be parsed as markup even though it was bound
+// with `{{ }}`, which escapes everywhere else. Treat these properties like
+// content: values marked with `trustHTML` / `htmlSafe` are written as HTML, and
+// anything else is escaped so that it renders as text, the same as `{{value}}`.
+export class HTMLDynamicProperty extends DefaultDynamicProperty {
+  override set(dom: TreeBuilder, value: unknown, env: Environment): void {
+    super.set(dom, htmlForProperty(value), env);
+  }
+
+  override update(value: unknown, env: Environment): void {
+    super.update(htmlForProperty(value), env);
+  }
+}
+
 export class SafeDynamicAttribute extends SimpleDynamicAttribute {
   override set(dom: TreeBuilder, value: unknown, env: Environment): void {
     const { element, name } = this.attribute;
@@ -215,6 +235,27 @@ export class OptionSelectedDynamicAttribute extends DefaultDynamicProperty {
       option.selected = false;
     }
   }
+}
+
+function isHTMLProperty(name: string) {
+  return name === 'innerHTML' || name === 'outerHTML';
+}
+
+function htmlForProperty(value: unknown): unknown {
+  if (value === null || value === undefined) {
+    return value;
+  }
+
+  if (isSafeString(value)) {
+    return value.toHTML();
+  }
+
+  return normalizeStringValue(value)
+    .replace(/&/gu, '&amp;')
+    .replace(/</gu, '&lt;')
+    .replace(/>/gu, '&gt;')
+    .replace(/"/gu, '&quot;')
+    .replace(/'/gu, '&#x27;');
 }
 
 function isOptionSelected(tagName: string, attribute: string) {
