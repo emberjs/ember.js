@@ -51,8 +51,7 @@ function convertToInt(prop: string | symbol): number | null {
 
   const index = Number(prop) >>> 0;
 
-  // 2 ** 32 - 1 is the largest length, so it is not an index.
-  return String(index) === prop && index !== 4294967295 ? index : null;
+  return String(index) === prop ? index : null;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
@@ -83,8 +82,6 @@ class TrackedArray<T = unknown> {
         const index = convertToInt(prop);
 
         if (index !== null) {
-          // Only this index: a write to another index doesn't invalidate the
-          // read. `length` and the iteration methods consume the collection tag.
           consumeKeyTag(self.#storages, index);
 
           return target[index];
@@ -169,7 +166,6 @@ class TrackedArray<T = unknown> {
         const deleted = Reflect.deleteProperty(target, prop);
 
         if (deleted) {
-          // The index now reads `undefined`, and iteration skips it.
           deleteKeyTag(self.#storages, index);
           DIRTY_TAG(self.#collection);
         }
