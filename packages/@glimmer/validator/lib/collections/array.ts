@@ -10,7 +10,7 @@ import type { UpdatableTag } from '@glimmer/interfaces';
 
 import { consumeTag } from '../tracking';
 import { createUpdatableTag, DIRTY_TAG } from '../validators';
-import { consumeKeyTag, dirtyKeyTag } from './key-tags';
+import { consumeKeyTag, deleteKeyTag, dirtyKeyTag } from './key-tags';
 
 const ARRAY_GETTER_METHODS = new Set<string | symbol | number>([
   Symbol.iterator,
@@ -40,14 +40,18 @@ const ARRAY_GETTER_METHODS = new Set<string | symbol | number>([
 // after invoking them.
 const ARRAY_WRITE_THEN_READ_METHODS = new Set<string | symbol>(['fill', 'push', 'unshift']);
 
-function convertToInt(prop: number | string | symbol): number | null {
+/**
+ * The index that `prop` names, or `null` when it is not an array index.
+ *
+ * As on a native array, only the canonical form is an index: `'1'` is index 1,
+ * while `'1.0'`, `'01'`, `' 1'`, `'-1'` and `''` are plain properties.
+ */
+function convertToInt(prop: string | symbol): number | null {
   if (typeof prop === 'symbol') return null;
 
-  const num = Number(prop);
+  const index = Number(prop) >>> 0;
 
-  if (isNaN(num)) return null;
-
-  return num % 1 === 0 ? num : null;
+  return String(index) === prop ? index : null;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
@@ -66,47 +70,50 @@ class TrackedArray<T = unknown> {
 
     const boundFns = new Map<string | symbol, (...args: any[]) => any>();
 
-    /**
-      Flag to track whether we have *just* intercepted a call to `.push()` or
-      `.unshift()`, since in those cases (and only those cases!) the `Array`
-      itself checks `.length` to return from the function call.
-     */
-    let nativelyAccessingLengthFromWriteMethod = false;
+    // Set only while a write method runs. Reading the method without a call
+    // must not skip the consumption of a later user read of `.length`.
+    let inWriteThenReadMethod = false;
 
-    return new Proxy(clone, {
+    const proxy = new Proxy(clone, {
       get(target, prop /*, _receiver */) {
         const index = convertToInt(prop);
 
         if (index !== null) {
           consumeKeyTag(self.#storages, index);
-          consumeTag(self.#collection);
 
           return target[index];
         }
 
         if (prop === 'length') {
-          // If we are reading `.length`, it may be a normal user-triggered
-          // read, or it may be a read triggered by Array itself. In the latter
-          // case, it is because we have just done `.push()` or `.unshift()`; in
-          // that case it is safe not to mark this as a *read* operation, since
-          // calling `.push()` or `.unshift()` cannot otherwise be part of a
-          // "read" operation safely, and if done during an *existing* read
-          // (e.g. if the user has already checked `.length` *prior* to this),
-          // that will still trigger the mutation-after-consumption assertion.
-          if (nativelyAccessingLengthFromWriteMethod) {
-            nativelyAccessingLengthFromWriteMethod = false;
-          } else {
+          // A write method reads `.length` itself. Consuming the tag there
+          // would trigger the mutation-after-consumption assertion.
+          if (!inWriteThenReadMethod) {
             consumeTag(self.#collection);
           }
 
           return target[prop];
         }
 
-        // Here, track that we are doing a `.push()` or `.unshift()` by setting
-        // the flag to `true` so that when the `.length` is read by `Array` (see
-        // immediately above), it knows not to dirty the collection.
         if (ARRAY_WRITE_THEN_READ_METHODS.has(prop)) {
-          nativelyAccessingLengthFromWriteMethod = true;
+          let fn = boundFns.get(prop);
+
+          if (fn === undefined) {
+            fn = (...args) => {
+              inWriteThenReadMethod = true;
+
+              try {
+                // The proxy is the receiver, so the writes go through `set`.
+                // eslint-disable-next-line @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument
+                return Reflect.apply((target as any)[prop], proxy, args);
+              } finally {
+                inWriteThenReadMethod = false;
+              }
+            };
+
+            boundFns.set(prop, fn);
+          }
+
+          return fn;
         }
 
         if (ARRAY_GETTER_METHODS.has(prop)) {
@@ -134,6 +141,8 @@ class TrackedArray<T = unknown> {
         let isUnchanged = self.#options.equals((target as any)[prop], value);
         if (isUnchanged) return true;
 
+        const length = target.length;
+
         // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access
         (target as any)[prop] = value;
 
@@ -141,27 +150,78 @@ class TrackedArray<T = unknown> {
 
         if (index !== null) {
           dirtyKeyTag(self.#storages, index);
-          self.#dirtyCollection();
+          DIRTY_TAG(self.#collection);
         } else if (prop === 'length') {
-          self.#dirtyCollection();
+          self.#dirtyRemovedIndexes(target.length, length);
+          DIRTY_TAG(self.#collection);
         }
 
         return true;
       },
 
+      deleteProperty(target, prop) {
+        const index = convertToInt(prop);
+
+        // Deleting a hole changes nothing.
+        if (index === null || !(index in target)) {
+          return Reflect.deleteProperty(target, prop);
+        }
+
+        const deleted = Reflect.deleteProperty(target, prop);
+
+        if (deleted) {
+          deleteKeyTag(self.#storages, index);
+          DIRTY_TAG(self.#collection);
+        }
+
+        return deleted;
+      },
+
+      // `Object.values`, `for...in` and spread find the indexes through these
+      // traps, so they must see an index that a write adds or removes.
+      ownKeys(target) {
+        consumeTag(self.#collection);
+
+        return Reflect.ownKeys(target);
+      },
+
+      has(target, prop) {
+        consumeTag(self.#collection);
+
+        return Reflect.has(target, prop);
+      },
+
       getPrototypeOf() {
         return TrackedArray.prototype;
       },
-    }) as TrackedArray<T>;
+    });
+
+    return proxy as unknown as TrackedArray<T>;
   }
 
   #collection = createUpdatableTag();
 
   #storages = new Map<number, UpdatableTag>();
 
-  #dirtyCollection() {
-    DIRTY_TAG(this.#collection);
-    this.#storages.clear();
+  /**
+   * A shorter `length` removes the indexes from `start` up to `end` without
+   * a `set` or `deleteProperty` for each, so their tags are dirtied here.
+   * Walks the removed indexes or the tags, whichever is fewer.
+   */
+  #dirtyRemovedIndexes(start: number, end: number) {
+    const storages = this.#storages;
+
+    if (end - start <= storages.size) {
+      for (let index = start; index < end; index++) {
+        deleteKeyTag(storages, index);
+      }
+    } else {
+      storages.forEach((_tag, index) => {
+        if (index >= start && index < end) {
+          deleteKeyTag(storages, index);
+        }
+      });
+    }
   }
 }
 

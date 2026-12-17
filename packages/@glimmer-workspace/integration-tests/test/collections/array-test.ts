@@ -291,6 +291,9 @@ class TrackedArrayTest extends RenderTest {
   @test
   ARRAY_SETTER_METHODS() {
     ARRAY_SETTER_METHODS.forEach((method) => {
+      // `pop` and `push` change the end of the array, and index 0 keeps its value.
+      const changesFirstIndex = method !== 'pop' && method !== 'push';
+
       this.assertReactivity(
         class extends Component {
           arr = trackedArray(['foo', 'bar'], { equals: () => false });
@@ -305,7 +308,7 @@ class TrackedArrayTest extends RenderTest {
             this.arr[method](undefined);
           }
         },
-        true,
+        changesFirstIndex,
         `[[${method} individual index via reference equality (no Object.is) -- tracked-built-ins behavior]]`
       );
 
