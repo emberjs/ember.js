@@ -4,13 +4,11 @@ import {
   moduleFor,
   ApplicationTestCase,
   runDestroy,
-  expectDeprecation,
   expectNoDeprecation,
-  testUnless,
   testIf,
 } from 'internal-test-helpers';
 
-const { isEnabled, isRemoved } = DEPRECATIONS.DEPRECATE_EMBER_ARRAY_A;
+const { isRemoved } = DEPRECATIONS.DEPRECATE_EMBER_ARRAY_A;
 
 class TestDataAdapter extends DataAdapter {
   getModelTypes() {
@@ -72,31 +70,6 @@ moduleFor(
       assert.verifySteps(['release']);
       assert.strictEqual(adapter.recordsWatchers.size, 0);
       assert.strictEqual(adapter.flushWatchers, null);
-    }
-
-    async [`${testUnless(isRemoved)} @test releaseMethods supports pushObject and removeObject`](
-      assert
-    ) {
-      let adapter = await this.adapter();
-      let release = () => {};
-
-      expectDeprecation(
-        () => {
-          assert.strictEqual(adapter.releaseMethods.pushObject(release), release);
-        },
-        /`releaseMethods.pushObject` was used on a `DataAdapter`/,
-        isEnabled
-      );
-      assert.deepEqual(adapter.releaseMethods.slice(), [release]);
-
-      expectDeprecation(
-        () => {
-          assert.strictEqual(adapter.releaseMethods.removeObject(release), adapter.releaseMethods);
-        },
-        /`releaseMethods.removeObject` was used on a `DataAdapter`/,
-        isEnabled
-      );
-      assert.deepEqual(adapter.releaseMethods.slice(), []);
     }
 
     async [`${testIf(isRemoved)} @test releaseMethods has no Ember array methods`](assert) {

@@ -7,7 +7,7 @@ import EmberRoute from '@ember/routing/route';
 */
 if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'Route (classic)',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Route (classic)',
     class extends AbstractTestCase {
       ['@test .send just calls an action if the router is absent'](assert) {
         assert.expect(7);

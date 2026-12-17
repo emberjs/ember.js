@@ -8,7 +8,7 @@ import { QueryParamTestCase, moduleFor } from 'internal-test-helpers';
 */
 if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'Query Params - main (classic)',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Query Params - main (classic)',
     class extends QueryParamTestCase {
       async ["@test warn user that Route's queryParams configuration must be an Object, not an Array"](
         assert

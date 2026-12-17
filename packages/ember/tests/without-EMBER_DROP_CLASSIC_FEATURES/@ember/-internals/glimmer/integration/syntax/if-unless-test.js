@@ -1,14 +1,22 @@
-import { RenderingTestCase, moduleFor, strip, runTask } from 'internal-test-helpers';
+import { RenderingTestCase, applyMixins, moduleFor, strip, runTask } from 'internal-test-helpers';
 import { set } from '@ember/object';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
 import Component from '@glimmer/component';
 import { IfUnlessWithSyntaxTest } from '../../../../../../../../@ember/-internals/glimmer/tests/utils/shared-conditional-tests';
+import {
+  IfUnlessWithTestCases,
+  TogglingSyntaxTestCases,
+} from '../../utils/shared-conditional-tests';
 
 if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
+  class ClassicIfUnlessWithSyntaxTest extends IfUnlessWithSyntaxTest {}
+
+  applyMixins(ClassicIfUnlessWithSyntaxTest, ...IfUnlessWithTestCases, TogglingSyntaxTestCases);
+
   moduleFor(
     'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#if}} with inverse',
-    class extends IfUnlessWithSyntaxTest {
+    class extends ClassicIfUnlessWithSyntaxTest {
       templateFor({ cond, truthy, falsy }) {
         return `{{#if ${cond}}}${truthy}{{else}}${falsy}{{/if}}`;
       }
@@ -17,7 +25,7 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
 
   moduleFor(
     'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#unless}} with inverse',
-    class extends IfUnlessWithSyntaxTest {
+    class extends ClassicIfUnlessWithSyntaxTest {
       templateFor({ cond, truthy, falsy }) {
         return `{{#unless ${cond}}}${falsy}{{else}}${truthy}{{/unless}}`;
       }
@@ -26,7 +34,7 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
 
   moduleFor(
     'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#if}} and {{#unless}} without inverse',
-    class extends IfUnlessWithSyntaxTest {
+    class extends ClassicIfUnlessWithSyntaxTest {
       templateFor({ cond, truthy, falsy }) {
         return `{{#if ${cond}}}${truthy}{{/if}}{{#unless ${cond}}}${falsy}{{/unless}}`;
       }

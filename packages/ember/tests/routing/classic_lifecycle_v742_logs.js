@@ -1,7 +1,9 @@
 // What v7.4.2, the last release before the route manager, logged for each
-// scenario in classic_lifecycle_test.js. Captured by running that file against
-// a production build of the v7.4.2 tag. Do not edit a log by hand: a
-// difference from it is a difference from v7.4.2.
+// scenario in classic_lifecycle_test.js and in
+// without-EMBER_DROP_CLASSIC_FEATURES/ember/routing/classic_lifecycle_test.js.
+// Captured by running the scenarios against a production build of the v7.4.2
+// tag. Do not edit a log by hand: a difference from it is a difference from
+// v7.4.2.
 //
 // A production build, because a development build of v7.4.2 destroyed an
 // element's modifier before the modifiers inside it, and a production build
