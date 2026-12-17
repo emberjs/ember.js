@@ -1,6 +1,5 @@
 import EmberObject from '@ember/object';
 import { A } from '@ember/array';
-import ArrayProxy from '@ember/array/proxy';
 import { tracked } from '@ember/-internals/metal';
 import { get, set } from '@ember/object';
 import { fn } from '@ember/helper';
@@ -59,39 +58,6 @@ moduleFor(
 
       runTask(() => this.context.set('first', 'max'));
       this.assertText('max jackson | max jackson');
-    }
-
-    [`${testUnless(
-      DEPRECATIONS.DEPRECATE_ARRAY_PROXY.isRemoved || EMBER_A.isRemoved
-    )} @test creating an array proxy inside a tracking context and immediately updating its content before usage does not trigger backtracking assertion`]() {
-      expectDeprecation(/`ArrayProxy` is deprecated/, DEPRECATIONS.DEPRECATE_ARRAY_PROXY.isEnabled);
-      expectDeprecation(/`A` from `@ember\/array` is deprecated/, EMBER_A.isEnabled);
-
-      class LoaderComponent extends Component {
-        get data() {
-          if (!this._data) {
-            this._data = ArrayProxy.create({
-              content: A(),
-            });
-
-            this._data.content.pushObjects([1, 2, 3]);
-          }
-
-          return this._data;
-        }
-      }
-
-      this.owner.register(
-        'component:loader',
-        setComponentTemplate(
-          precompileTemplate('{{#each this.data as |item|}}{{item}}{{/each}}'),
-          LoaderComponent
-        )
-      );
-
-      this.render('<Loader/>');
-
-      this.assertText('123');
     }
 
     '@test tracked properties that are uninitialized do not throw an error'() {
