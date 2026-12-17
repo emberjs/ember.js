@@ -130,10 +130,20 @@ export class ClassicRouteManager implements RouteManagerWithClassicInterop<Class
     // links decides which hook of one runs before which hook of the other. Do
     // not merge two links into one, or add one, without running
     // classic_lifecycle_test.js.
-    return RSVPPromise.all(ancestorPromises)
-      .then(() => {
-        throwIfAborted(transition);
-      })
+    //
+    // A route whose manager loaded lazily is entered one turn after it loaded,
+    // right after the router has checked for an abort
+    // (`abortCheckedThisTurn`). That check is the first link, as the check
+    // after a route loaded was in v7.4.2, so the chain starts at `beforeModel`.
+    // If that check fails, the router lets as many turns go by as this chain
+    // has links after the first (`resolveOnceLoaded` in router_js).
+    let ancestorsResolved = RSVPPromise.all(ancestorPromises);
+    let checked = state.abortCheckedThisTurn
+      ? ancestorsResolved
+      : ancestorsResolved.then(() => {
+          throwIfAborted(transition);
+        });
+    return checked
       .then(() => {
         // Classic event, fired before beforeModel: observable via route
         // `actions.willResolveModel` handlers.

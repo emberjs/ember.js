@@ -107,9 +107,7 @@ export default class TransitionState<R = unknown> {
     let params = this.params;
     forEach(this.routeInfos, (routeInfo) => {
       params[routeInfo.name] = routeInfo.params || {};
-      routeInfo.beginEnter(transition, true).catch(() => {
-        // Surfaced by the sequential pass below.
-      });
+      routeInfo.beginEnterEagerly(transition);
       return true;
     });
 

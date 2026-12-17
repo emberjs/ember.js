@@ -194,6 +194,12 @@ export interface AsyncNavigationState {
 export interface ClassicInteropArgs {
   transition: Transition;
   internalRouteInfo: InternalRouteInfo<any>;
+  /**
+    Set when the router checked that the transition was not aborted in the
+    same turn of the promise queue in which it calls `enter`, right after the
+    route's manager loaded. The manager can leave out its own first check.
+   */
+  abortCheckedThisTurn?: boolean;
 }
 
 // -- Hook argument shapes -----------------------------------------------------
