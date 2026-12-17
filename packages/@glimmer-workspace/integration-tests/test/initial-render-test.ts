@@ -31,6 +31,20 @@ import {
 class RenderTests extends InitialRenderSuite {
   static override suiteName = 'initial render (client)';
   override name = 'client';
+
+  @test
+  'breakout tags throw inside SVG and MathML'() {
+    for (let template of [
+      '<svg><menu></menu></svg>',
+      '<math><menu></menu></math>',
+      '<svg><mi><b>x</b></mi></svg>',
+      '<svg><dIv></dIv></svg>',
+      '<svg><annotation-xml encoding="text/html"><div></div></annotation-xml></svg>',
+      '<svg><foreignObject><svg><div></div></svg></foreignObject></svg>',
+    ]) {
+      this.assert.throws(() => this.render(template), /inside an SVG context/u, template);
+    }
+  }
 }
 
 class AbstractRehydrationTests extends InitialRenderSuite {
