@@ -70,14 +70,11 @@ class TrackedArray<T = unknown> {
 
     const boundFns = new Map<string | symbol, (...args: any[]) => any>();
 
-    /**
-      Flag to track whether we have *just* intercepted a call to `.push()` or
-      `.unshift()`, since in those cases (and only those cases!) the `Array`
-      itself checks `.length` to return from the function call.
-     */
-    let nativelyAccessingLengthFromWriteMethod = false;
+    // Set only while a write method runs. Reading the method without a call
+    // must not skip the consumption of a later user read of `.length`.
+    let inWriteThenReadMethod = false;
 
-    return new Proxy(clone, {
+    const proxy = new Proxy(clone, {
       get(target, prop /*, _receiver */) {
         const index = convertToInt(prop);
 
@@ -88,28 +85,35 @@ class TrackedArray<T = unknown> {
         }
 
         if (prop === 'length') {
-          // If we are reading `.length`, it may be a normal user-triggered
-          // read, or it may be a read triggered by Array itself. In the latter
-          // case, it is because we have just done `.push()` or `.unshift()`; in
-          // that case it is safe not to mark this as a *read* operation, since
-          // calling `.push()` or `.unshift()` cannot otherwise be part of a
-          // "read" operation safely, and if done during an *existing* read
-          // (e.g. if the user has already checked `.length` *prior* to this),
-          // that will still trigger the mutation-after-consumption assertion.
-          if (nativelyAccessingLengthFromWriteMethod) {
-            nativelyAccessingLengthFromWriteMethod = false;
-          } else {
+          // A write method reads `.length` itself. Consuming the tag there
+          // would trigger the mutation-after-consumption assertion.
+          if (!inWriteThenReadMethod) {
             consumeTag(self.#collection);
           }
 
           return target[prop];
         }
 
-        // Here, track that we are doing a `.push()` or `.unshift()` by setting
-        // the flag to `true` so that when the `.length` is read by `Array` (see
-        // immediately above), it knows not to dirty the collection.
         if (ARRAY_WRITE_THEN_READ_METHODS.has(prop)) {
-          nativelyAccessingLengthFromWriteMethod = true;
+          let fn = boundFns.get(prop);
+
+          if (fn === undefined) {
+            fn = (...args) => {
+              inWriteThenReadMethod = true;
+
+              try {
+                // The proxy is the receiver, so the writes go through `set`.
+                // eslint-disable-next-line @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument
+                return Reflect.apply((target as any)[prop], proxy, args);
+              } finally {
+                inWriteThenReadMethod = false;
+              }
+            };
+
+            boundFns.set(prop, fn);
+          }
+
+          return fn;
         }
 
         if (ARRAY_GETTER_METHODS.has(prop)) {
@@ -173,10 +177,26 @@ class TrackedArray<T = unknown> {
         return deleted;
       },
 
+      // `Object.values`, `for...in` and spread find the indexes through these
+      // traps, so they must see an index that a write adds or removes.
+      ownKeys(target) {
+        consumeTag(self.#collection);
+
+        return Reflect.ownKeys(target);
+      },
+
+      has(target, prop) {
+        consumeTag(self.#collection);
+
+        return Reflect.has(target, prop);
+      },
+
       getPrototypeOf() {
         return TrackedArray.prototype;
       },
-    }) as TrackedArray<T>;
+    });
+
+    return proxy as unknown as TrackedArray<T>;
   }
 
   #collection = createUpdatableTag();
