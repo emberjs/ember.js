@@ -314,6 +314,7 @@
       "@ember/routing/lib/dsl.js": "ember-source/@ember/routing/lib/dsl.js",
       "@ember/routing/lib/generate_controller.js": "ember-source/@ember/routing/lib/generate_controller.js",
       "@ember/routing/lib/location-utils.js": "ember-source/@ember/routing/lib/location-utils.js",
+      "@ember/routing/lib/qualify-route-name.js": "ember-source/@ember/routing/lib/qualify-route-name.js",
       "@ember/routing/lib/query_params.js": "ember-source/@ember/routing/lib/query_params.js",
       "@ember/routing/lib/router_state.js": "ember-source/@ember/routing/lib/router_state.js",
       "@ember/routing/lib/routing-service.js": "ember-source/@ember/routing/lib/routing-service.js",
