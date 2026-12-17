@@ -237,6 +237,18 @@ export class ServerSideSuite extends AbstractNodeTest {
   }
 
   @test
+  'SVG set[to] inside annotation-xml is marked unsafe'() {
+    // created in the MathML namespace, but the browser parses the output as SVG
+    this.render(
+      '<math><annotation-xml encoding="text/html"><svg><set to={{this.foo}}></set></svg></annotation-xml></math>',
+      { foo: 'javascript:foo()' }
+    );
+    this.assertHTML(
+      '<math><annotation-xml encoding="text/html"><svg><set to="unsafe:javascript:foo()"></set></svg></annotation-xml></math>'
+    );
+  }
+
+  @test
   'SVG set[to] inside foreignObject is marked unsafe'() {
     // created in the HTML namespace, but the browser parses the output as SVG
     this.render(

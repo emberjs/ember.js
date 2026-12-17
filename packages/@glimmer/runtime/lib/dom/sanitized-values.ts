@@ -14,9 +14,9 @@ const badAttributesForDataURI = ['src'];
 const badAttributesForDataProtocol = ['src', 'data'];
 
 // Any MathML element can be a link (Firefox follows `href` on them). The tag
-// names are checked too because a `<math>` inside an SVG `<foreignObject>`,
-// `<desc>` or `<title>` is created in the HTML namespace, and after server
-// rendering the browser parses it as MathML.
+// names are checked too because `createElement` puts a `<math>` inside an SVG
+// `<foreignObject>`, `<desc>` or `<title>` in the HTML namespace, and after
+// server rendering the browser parses it as MathML.
 const badAttributesForMathML = ['href', 'xlink:href'];
 // prettier-ignore
 const mathMLTags = [
@@ -27,10 +27,22 @@ const mathMLTags = [
 ];
 
 // SVG `<animate>` and `<set>` can animate an `href`, so the URL is in these values.
-// Matched by tag name for the same reason: an `<svg>` inside `<foreignObject>` is
-// created in the HTML namespace, and one inside `<mtext>` in the MathML namespace.
+// Matched by tag name in any namespace: `createElement` puts an `<svg>` inside
+// `<foreignObject>` in the HTML namespace, and one inside `<mtext>` or
+// `<annotation-xml encoding="text/html">` in the MathML namespace, but after
+// server rendering the browser parses all of them as SVG.
 const badTagsForAnimation = ['ANIMATE', 'SET'];
 const badAttributesForAnimation = ['to', 'from', 'values'];
+
+// Every attribute that one of the checks below can match. Most dynamic
+// attributes are not in it, so they skip the tag-name checks.
+const sanitizedAttributes = new Set([
+  ...badAttributes,
+  ...badAttributesForDataURI,
+  ...badAttributesForDataProtocol,
+  ...badAttributesForMathML,
+  ...badAttributesForAnimation,
+]);
 
 function has(array: Array<string>, item: string): boolean {
   return array.indexOf(item) !== -1;
@@ -86,6 +98,7 @@ export function requiresSanitization(
   attribute: string,
   namespaceURI: Nullable<SimpleElement['namespaceURI']> = null
 ): boolean {
+  if (!sanitizedAttributes.has(attribute.toLowerCase())) return false;
   return (
     checkURI(tagName, attribute) ||
     checkDataURI(tagName, attribute) ||
