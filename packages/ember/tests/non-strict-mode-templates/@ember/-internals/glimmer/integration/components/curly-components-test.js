@@ -10,7 +10,7 @@ import {
 
 import { tracked } from '@ember/-internals/metal';
 import Service, { service } from '@ember/service';
-import EmberObject, { set } from '@ember/object';
+import { set } from '@ember/object';
 import { trackedArray } from '@ember/reactive/collections';
 
 import { htmlSafe } from '../../../../../../../../@ember/-internals/glimmer/tests/utils/helpers';
@@ -1151,42 +1151,6 @@ moduleFor(
 
       let expectedBacktrackingMessage = backtrackingMessageFor('value', MiddleComponent.name, {
         renderTree: ['x-outer', 'x-middle', 'this.value'],
-      });
-
-      expectAssertion(() => {
-        this.render('{{x-outer}}');
-      }, expectedBacktrackingMessage);
-    }
-
-    ["@test when a shared dependency is changed during children's rendering"]() {
-      this.owner.register(
-        'component:x-outer',
-        setComponentTemplate(
-          precompileTemplate(
-            '<div id="outer-value">{{this.wrapper.content}}</div> {{x-inner value=this.value wrapper=this.wrapper}}'
-          ),
-          class extends GlimmerComponent {
-            value = 1;
-            wrapper = EmberObject.create({ content: null });
-          }
-        )
-      );
-
-      this.owner.register(
-        'component:x-inner',
-        setComponentTemplate(
-          precompileTemplate('<div id="inner-value">{{@wrapper.content}}</div>'),
-          class extends GlimmerComponent {
-            constructor(owner, args) {
-              super(owner, args);
-              this.args.wrapper.set('content', this.args.value);
-            }
-          }
-        )
-      );
-
-      let expectedBacktrackingMessage = backtrackingMessageFor('content', '<.+?>', {
-        renderTree: ['x-outer', 'this.wrapper.content'],
       });
 
       expectAssertion(() => {

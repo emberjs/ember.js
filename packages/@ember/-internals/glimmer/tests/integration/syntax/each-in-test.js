@@ -9,7 +9,6 @@ import {
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
 import { get, set } from '@ember/object';
-import EmberObject from '@ember/object';
 import ObjectProxy from '@ember/object/proxy';
 
 import {
@@ -56,7 +55,7 @@ applyMixins(
   BasicEachInTest,
   new TruthyGenerator([
     { foo: 1 },
-    EmberObject.create({ 'Not Empty': 1 }),
+    Object.assign(new EmptyConstructor(), { 'Not Empty': 1 }),
     [1],
     NonEmptyFunction,
     NonEmptyConstructor,
@@ -75,7 +74,7 @@ applyMixins(
     Object.create(null),
     Object.create({}),
     Object.create({ 'Not Empty': 1 }),
-    EmberObject.create(),
+    new EmptyConstructor(),
   ])
 );
 
@@ -92,7 +91,7 @@ if (!OBJECT_PROXY_REMOVED) {
       objectProxy({ content: Object.create(null) }),
       objectProxy({ content: Object.create({}) }),
       objectProxy({ content: Object.create({ 'Not Empty': 1 }) }),
-      objectProxy({ content: EmberObject.create() }),
+      objectProxy({ content: new EmptyConstructor() }),
     ])
   );
 
@@ -504,31 +503,6 @@ moduleFor(
       runTask(() => set(this.context, 'arr', arr));
 
       this.assertText('[0:1][1:2][2:3][foo:bar]');
-    }
-  }
-);
-
-moduleFor(
-  'Syntax test: {{#each-in}} with EmberObjects',
-  class extends EachInTest {
-    constructor() {
-      super(...arguments);
-      this.allowsSetProp = true;
-    }
-    createHash(pojo) {
-      let hash = EmberObject.create(pojo);
-      return {
-        hash,
-        delegate: {
-          setProp(context, key, value) {
-            set(context, `hash.${key}`, value);
-          },
-          updateNestedValue(context, key, innerKey, value) {
-            let target = get(context.hash, key);
-            set(target, innerKey, value);
-          },
-        },
-      };
     }
   }
 );

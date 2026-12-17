@@ -1,6 +1,5 @@
 import { context } from '@ember/-internals/environment';
 import { run } from '@ember/runloop';
-import EmberObject from '@ember/object';
 import EmberApplication from '@ember/application';
 import {
   moduleFor,
@@ -10,6 +9,12 @@ import {
 
 let originalLookup = context.lookup;
 let registry, locator, application;
+
+class Base {
+  static create(props) {
+    return Object.assign(new this(), props);
+  }
+}
 
 moduleFor(
   'Application Dependency Injection',
@@ -21,11 +26,11 @@ moduleFor(
         Resolver: ModuleBasedTestResolver,
       });
 
-      application.Person = class extends EmberObject {};
-      application.Orange = class extends EmberObject {};
-      application.Email = class extends EmberObject {};
-      application.User = class extends EmberObject {};
-      application.PostIndexController = class extends EmberObject {};
+      application.Person = class extends Base {};
+      application.Orange = class extends Base {};
+      application.Email = class extends Base {};
+      application.User = class extends Base {};
+      application.PostIndexController = class extends Base {};
 
       application.register('model:person', application.Person, {
         singleton: false,

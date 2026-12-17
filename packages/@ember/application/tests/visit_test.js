@@ -7,7 +7,7 @@ import {
 } from 'internal-test-helpers';
 import { service } from '@ember/service';
 import { setComponentTemplate } from '@glimmer/manager';
-import EmberObject from '@ember/object';
+import { tracked } from '@glimmer/tracking';
 import { RSVP, onerrorDefault } from '@ember/-internals/runtime';
 import { later } from '@ember/runloop';
 import { action } from '@ember/object';
@@ -654,11 +654,15 @@ moduleFor(
         }
       );
 
-      let Counter = class extends EmberObject {
-        value = 0;
+      let Counter = class {
+        static create(props) {
+          return Object.assign(new this(), props);
+        }
+
+        @tracked value = 0;
 
         increment() {
-          this.incrementProperty('value');
+          this.value++;
         }
       };
 

@@ -1,7 +1,7 @@
 import Controller from '@ember/controller';
 import { getDebugFunction, setDebugFunction } from '@ember/debug';
 import { dasherize } from '@ember/-internals/string';
-import EmberObject, { action } from '@ember/object';
+import { action } from '@ember/object';
 import { RSVP } from '@ember/-internals/runtime';
 import { run } from '@ember/runloop';
 import { peekMeta } from '@ember/-internals/meta';
@@ -1015,11 +1015,11 @@ moduleFor(
       this.add(
         'route:index',
         class extends Route {
-          queryParams = EmberObject.create({
+          queryParams = {
             unknownProperty() {
               return { refreshModel: true };
             },
-          });
+          };
           model(params) {
             indexModelCount++;
 
@@ -1252,12 +1252,12 @@ moduleFor(
       this.add(
         'route:application',
         class extends Route {
-          queryParams = EmberObject.create({
+          queryParams = {
             unknownProperty(/* keyName */) {
               // We are simulating all qps requiring refresh
               return { replace: true };
             },
-          });
+          };
         }
       );
 

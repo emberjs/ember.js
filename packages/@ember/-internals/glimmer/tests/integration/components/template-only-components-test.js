@@ -3,7 +3,8 @@ import { setComponentTemplate } from '@glimmer/manager';
 import templateOnlyComponent from '@ember/component/template-only';
 import { precompileTemplate } from '@ember/template-compilation';
 import templateOnly from '@ember/component/template-only';
-import EmberObject, { setProperties } from '@ember/object';
+import { tracked } from '@glimmer/tracking';
+import { setProperties } from '@ember/object';
 import Component from '@glimmer/component';
 import { backtrackingMessageFor } from '../../utils/debug-stack';
 
@@ -136,6 +137,10 @@ moduleFor(
     }
 
     ['@test asserts when a shared dependency is changed during rendering, and keeps original context']() {
+      class Wrapper {
+        @tracked content = null;
+      }
+
       this.owner.register(
         'component:x-outer',
         setComponentTemplate(
@@ -144,7 +149,7 @@ moduleFor(
           ),
           class extends Component {
             value = 1;
-            wrapper = EmberObject.create({ content: null });
+            wrapper = new Wrapper();
           }
         )
       );
@@ -156,7 +161,7 @@ moduleFor(
           class extends Component {
             constructor(owner, args) {
               super(owner, args);
-              this.args.wrapper.set('content', this.args.value);
+              this.args.wrapper.content = this.args.value;
             }
           }
         )
@@ -167,7 +172,7 @@ moduleFor(
         setComponentTemplate(precompileTemplate('{{@value}}'), templateOnly())
       );
 
-      let expectedBacktrackingMessage = backtrackingMessageFor('content', '<.+?>', {
+      let expectedBacktrackingMessage = backtrackingMessageFor('content', Wrapper.name, {
         renderTree: ['x-outer', 'x-inner-template-only', 'this.wrapper.content'],
       });
 
