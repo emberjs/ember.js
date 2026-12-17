@@ -15,6 +15,7 @@ import {
   TogglingSyntaxConditionalsTest,
   TruthyGenerator,
 } from '../../../../../../../../@ember/-internals/glimmer/tests/utils/shared-conditional-tests';
+import { TogglingSyntaxTestCases } from '../../utils/shared-conditional-tests';
 
 if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   function EmptyFunction() {}
@@ -29,6 +30,9 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
       return `{{#each-in ${cond} as |key|}}${truthy}{{else}}${falsy}{{/each-in}}`;
     }
   }
+
+  applyMixins(TogglingEachInTest, TogglingSyntaxTestCases);
+
   class BasicEachInTest extends TogglingEachInTest {}
 
   class BasicSyntaxTest extends BasicEachInTest {

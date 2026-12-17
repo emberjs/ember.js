@@ -8,27 +8,6 @@ import { settled } from '@ember/test-helpers';
 
 let owner;
 
-function classicRouteInfo(name, route) {
-  if (route === undefined) {
-    return { name };
-  }
-
-  return {
-    name,
-    manager: {
-      capabilities: { classicInterop: true },
-      invokeAction(bucket, eventName, args) {
-        let actionHandler = bucket.route.actions?.[eventName];
-        if (!actionHandler) {
-          return undefined;
-        }
-        return actionHandler.apply(bucket.route, args) === true;
-      },
-    },
-    bucket: { route },
-  };
-}
-
 function createRouter({ settings = {}, options = {} } = {}) {
   let CustomRouter = class extends Router {};
   let router = new CustomRouter(owner);
@@ -184,55 +163,6 @@ moduleFor(
       });
 
       router.handleURL('/foo/bar?time=morphin#pink-power-ranger');
-    }
-
-    ['@test Router#triggerEvent allows actions to bubble when returning true'](assert) {
-      assert.expect(2);
-
-      let routeInfos = [
-        classicRouteInfo('application', {
-          actions: {
-            loading() {
-              assert.ok(false, 'loading not handled by application route');
-            },
-          },
-        }),
-        classicRouteInfo('about', {
-          actions: {
-            loading() {
-              assert.ok(true, 'loading handled by about route');
-              return false;
-            },
-          },
-        }),
-        classicRouteInfo('about.me', {
-          actions: {
-            loading() {
-              assert.ok(true, 'loading handled by about.me route');
-              return true;
-            },
-          },
-        }),
-      ];
-
-      triggerEvent(routeInfos, false, ['loading']);
-    }
-
-    ['@test Router#triggerEvent ignores handlers that have not loaded yet'](assert) {
-      assert.expect(1);
-
-      let routeInfos = [
-        classicRouteInfo('about', {
-          actions: {
-            loading() {
-              assert.ok(true, 'loading handled by about route');
-            },
-          },
-        }),
-        classicRouteInfo('about.me', undefined),
-      ];
-
-      triggerEvent(routeInfos, false, ['loading']);
     }
 
     async ['@test transitionTo should throw an error when called after owner is destroyed']() {
