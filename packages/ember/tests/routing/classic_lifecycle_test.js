@@ -484,18 +484,20 @@ class LifecycleApp extends ApplicationTestCase {
   }
 
   get routerOptions() {
+    return { location: 'recording' };
+  }
+
+  get routerClass() {
     let test = this;
 
-    return {
-      location: 'recording',
-
+    return class extends super.routerClass {
       setupRouter() {
-        let isNewSetup = this._super(...arguments);
+        let isNewSetup = super.setupRouter(...arguments);
         if (isNewSetup) {
           test.delayEngineRoutes(this);
         }
         return isNewSetup;
-      },
+      }
     };
   }
 
