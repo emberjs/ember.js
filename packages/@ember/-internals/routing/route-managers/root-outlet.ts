@@ -187,9 +187,9 @@ export class OutletArgProvider {
 
   /**
     Whether this level can go on to render `state`, and keep its DOM. It can
-    for the route it renders, and for a route whose manager has the same
-    wrapper and gives the same invokable. A manager that wants a level rebuilt
-    for some other change keys its wrapper's content on it.
+    for the route it renders, and for a route with the same manager (so the
+    same owner) that gives the same invokable. A manager that wants a level
+    rebuilt for some other change keys its wrapper's content on it.
   */
   canRender(state: OutletState): boolean {
     let last = this.lastState;
@@ -201,6 +201,7 @@ export class OutletArgProvider {
     return (
       state.invokable !== undefined &&
       state.invokable === last.invokable &&
+      state.manager === last.manager &&
       state.manager.getRouteWrapper() === this.component
     );
   }
