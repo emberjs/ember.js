@@ -42,4 +42,48 @@ module('trackedArray | per-index tags', function (hooks) {
 
     assert.dom().hasText('c');
   });
+
+  let lengthChanges = {
+    'push(d)': (arr) => arr.push('d'),
+    'pop()': (arr) => arr.pop(),
+    'shift()': (arr) => arr.shift(),
+    'unshift(z)': (arr) => arr.unshift('z'),
+    'splice(1, 1)': (arr) => arr.splice(1, 1),
+    'splice(1, 0, x, y)': (arr) => arr.splice(1, 0, 'x', 'y'),
+    'length = 1': (arr) => (arr.length = 1),
+    'length = 5': (arr) => (arr.length = 5),
+  };
+
+  // One read per test, because a `length` read consumes the whole collection
+  // and hides a missing dependency in the other reads.
+  let reads = {
+    'Object.values': (arr) => Object.values(arr).join(','),
+    'arr[0]': (arr) => arr[0],
+    'arr[arr.length - 1]': (arr) => arr[arr.length - 1],
+    'arr.length': (arr) => arr.length,
+  };
+
+  for (let [changeName, change] of Object.entries(lengthChanges)) {
+    for (let [readName, read] of Object.entries(reads)) {
+      test(`${changeName} re-renders ${readName}`, async function (assert) {
+        let expected = ['a', 'b', 'c'];
+        change(expected);
+
+        let state = {
+          arr: trackedArray(['a', 'b', 'c']),
+          get text() {
+            return String(read(this.arr));
+          },
+        };
+
+        await render(<template>{{state.text}}</template>);
+        assert.dom().hasText(String(read(['a', 'b', 'c'])));
+
+        change(state.arr);
+        await settled();
+
+        assert.dom().hasText(String(read(expected)));
+      });
+    }
+  }
 });
