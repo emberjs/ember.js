@@ -1,9 +1,9 @@
 import { moduleFor } from 'internal-test-helpers';
 import { IfUnlessHelperTest } from '../../utils/shared-conditional-tests';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Helpers test: nested {{if}} helpers (returning truthy values)',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Helpers test: nested {{if}} helpers (returning truthy values)',
     class extends IfUnlessHelperTest {
       templateFor({ cond, truthy, falsy }) {
         return `{{if (if ${cond} ${cond} false) ${truthy} ${falsy}}}`;
@@ -12,7 +12,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Helpers test: nested {{if}} helpers (returning falsy values)',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Helpers test: nested {{if}} helpers (returning falsy values)',
     class extends IfUnlessHelperTest {
       templateFor({ cond, truthy, falsy }) {
         return `{{if (if ${cond} true ${cond}) ${truthy} ${falsy}}}`;
@@ -21,7 +21,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Helpers test: {{if}} used with another helper',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Helpers test: {{if}} used with another helper',
     class extends IfUnlessHelperTest {
       wrapperFor(templates) {
         return `{{concat ${templates.join(' ')}}}`;
@@ -34,7 +34,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Helpers test: {{if}} used in attribute position',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Helpers test: {{if}} used in attribute position',
     class extends IfUnlessHelperTest {
       wrapperFor(templates) {
         return `<div data-foo="${templates.join('')}" />`;
@@ -51,7 +51,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Helpers test: inline {{if}} and {{unless}} without the inverse argument',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Helpers test: inline {{if}} and {{unless}} without the inverse argument',
     class extends IfUnlessHelperTest {
       templateFor({ cond, truthy, falsy }) {
         return `{{if ${cond} ${truthy}}}{{unless ${cond} ${falsy}}}`;
@@ -60,7 +60,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Helpers test: nested {{unless}} helpers (returning truthy values)',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Helpers test: nested {{unless}} helpers (returning truthy values)',
     class extends IfUnlessHelperTest {
       templateFor({ cond, truthy, falsy }) {
         return `{{unless (unless ${cond} false ${cond}) ${falsy} ${truthy}}}`;
@@ -69,7 +69,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Helpers test: nested {{unless}} helpers (returning falsy values)',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Helpers test: nested {{unless}} helpers (returning falsy values)',
     class extends IfUnlessHelperTest {
       templateFor({ cond, truthy, falsy }) {
         return `{{unless (unless ${cond} ${cond} true) ${falsy} ${truthy}}}`;
@@ -78,7 +78,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Helpers test: {{unless}} used with another helper',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Helpers test: {{unless}} used with another helper',
     class extends IfUnlessHelperTest {
       wrapperFor(templates) {
         return `{{concat ${templates.join(' ')}}}`;
@@ -91,7 +91,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Helpers test: {{unless}} used in attribute position',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Helpers test: {{unless}} used in attribute position',
     class extends IfUnlessHelperTest {
       wrapperFor(templates) {
         return `<div data-foo="${templates.join('')}" />`;

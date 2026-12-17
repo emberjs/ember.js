@@ -34,31 +34,31 @@ export const computed = (
 ) as typeof internalComputed;
 
 export const notifyPropertyChange = (
-  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? undefined : internalNotifyPropertyChange
+  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES ? undefined : internalNotifyPropertyChange
 ) as typeof internalNotifyPropertyChange;
 
 export const defineProperty = (
-  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? undefined : internalDefineProperty
+  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES ? undefined : internalDefineProperty
 ) as typeof internalDefineProperty;
 
 export const get = (
-  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? undefined : internalGet
+  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES ? undefined : internalGet
 ) as typeof internalGet;
 
 export const set = (
-  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? undefined : internalSet
+  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES ? undefined : internalSet
 ) as typeof internalSet;
 
 export const trySet = (
-  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? undefined : internalTrySet
+  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES ? undefined : internalTrySet
 ) as typeof internalTrySet;
 
 export const getProperties = (
-  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? undefined : internalGetProperties
+  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES ? undefined : internalGetProperties
 ) as typeof internalGetProperties;
 
 export const setProperties = (
-  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? undefined : internalSetProperties
+  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES ? undefined : internalSetProperties
 ) as typeof internalSetProperties;
 
 /**

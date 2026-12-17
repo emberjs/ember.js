@@ -1,6 +1,6 @@
 import type { BootOptions } from '@ember/engine/instance';
 import Controller from '@ember/controller';
-import { set, setProperties } from '@ember/object';
+import { set, setProperties } from '@ember/-internals/metal';
 import type Owner from '@ember/owner';
 import NoneLocation from '@ember/routing/none-location';
 
