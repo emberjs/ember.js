@@ -939,7 +939,7 @@ class EmberRouter extends RouterBase {
       // does and as it did in v7.4.2. So on a first visit `routeDidChange` has
       // fired, and a redirect has replaced the URL, before anything renders.
       schedule('render', () => {
-        if (this.isDestroying || this.isDestroyed) {
+        if (isDestroying(this) || isDestroyed(this)) {
           return;
         }
         instance.renderRootComponent(rootOutlet);
