@@ -2039,24 +2039,6 @@ moduleFor(
       }, /You attempted to update .*\.sort to "b", but it is being tracked by a tracking context/);
     }
 
-    async ['@test set() on an untracked query param updates the URL']() {
-      this.router.map(function () {
-        this.route('home', { path: '/' });
-      });
-      this.add(
-        'controller:home',
-        class extends Controller {
-          queryParams = ['sort'];
-          sort = 'a';
-        }
-      );
-
-      await this.visit('/');
-      await this.setAndFlush(this.getController('home'), 'sort', 'b');
-
-      this.assertCurrentPath('/?sort=b');
-    }
-
     async ['@test a getter that depends on a query param with a native getter updates on assignment'](
       assert
     ) {

@@ -1,5 +1,5 @@
 import Helper from '@ember/component/helper';
-import EmberObject, { set } from '@ember/object';
+import EmberObject from '@ember/object';
 import { getOwner } from '@ember/owner';
 import { isDestroyed, registerDestructor } from '@ember/destroyable';
 import { RenderingTestCase, moduleFor, runTask } from 'internal-test-helpers';
@@ -84,7 +84,7 @@ if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
 
         this.assertText('hello tomster');
 
-        runTask(() => this.context.set('name', 'zoey'));
+        runTask(() => (this.context.name = 'zoey'));
 
         this.assertText('hello zoey');
         assert.verifySteps(['constructor', 'compute tomster', 'compute zoey']);
@@ -155,7 +155,7 @@ if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
 
         assert.verifySteps([]);
 
-        runTask(() => set(this.context, 'show', false));
+        runTask(() => (this.context.show = false));
 
         assert.verifySteps(['destructor']);
         assert.true(isDestroyed(instance));
@@ -184,7 +184,7 @@ if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
 
         this.render('{{#if this.show}}{{some-helper}}{{/if}}', { show: true });
 
-        runTask(() => set(this.context, 'show', false));
+        runTask(() => (this.context.show = false));
 
         assert.verifySteps([]);
         assert.true(isDestroyed(instance));

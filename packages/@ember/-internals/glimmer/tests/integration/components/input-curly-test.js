@@ -1,6 +1,5 @@
 import { RenderingTestCase, moduleFor, runDestroy, runTask } from 'internal-test-helpers';
 
-import { set } from '@ember/object';
 import Component from '@glimmer/component';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
@@ -92,13 +91,13 @@ moduleFor(
       this.assertSingleInput();
       this.assertInputId(id);
 
-      runTask(() => set(this.context, 'value', 'goodbye'));
+      runTask(() => (this.context.value = 'goodbye'));
 
       this.assertValue('goodbye');
       this.assertSingleInput();
       this.assertInputId(id);
 
-      runTask(() => set(this.context, 'value', 'hello'));
+      runTask(() => (this.context.value = 'hello'));
 
       this.assertValue('hello');
       this.assertSingleInput();
@@ -142,11 +141,11 @@ moduleFor(
 
       this.assertSelectionRange(2, 4);
 
-      runTask(() => set(this.context, 'value', 'updated'));
+      runTask(() => (this.context.value = 'updated'));
 
       this.assertSelectionRange(7, 7);
 
-      runTask(() => set(this.context, 'value', 'original'));
+      runTask(() => (this.context.value = 'original'));
 
       this.assertSelectionRange(8, 8);
     }
@@ -215,11 +214,11 @@ moduleFor(
 
       this.assertAttr('type', 'password');
 
-      runTask(() => set(this.context, 'type', 'text'));
+      runTask(() => (this.context.type = 'text'));
 
       this.assertAttr('type', 'text');
 
-      runTask(() => set(this.context, 'type', 'password'));
+      runTask(() => (this.context.type = 'password'));
 
       this.assertAttr('type', 'password');
     }
@@ -237,11 +236,11 @@ moduleFor(
 
       this.assertAttr('type', 'text');
 
-      runTask(() => set(this.context, 'isTruthy', false));
+      runTask(() => (this.context.isTruthy = false));
 
       this.assertAttr('type', 'password');
 
-      runTask(() => set(this.context, 'isTruthy', true));
+      runTask(() => (this.context.isTruthy = true));
 
       this.assertAttr('type', 'text');
     }
@@ -305,11 +304,11 @@ moduleFor(
 
       this.assertCheckboxIsChecked();
 
-      runTask(() => set(this.context, 'isChecked', false));
+      runTask(() => (this.context.isChecked = false));
 
       this.assertCheckboxIsNotChecked();
 
-      runTask(() => set(this.context, 'isChecked', true));
+      runTask(() => (this.context.isChecked = true));
 
       this.assertCheckboxIsChecked();
     }

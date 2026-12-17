@@ -1,6 +1,5 @@
 import { RenderingTestCase, moduleFor, runTask } from 'internal-test-helpers';
 
-import { set } from '@ember/object';
 import { templateCacheCounters } from '@ember/-internals/glimmer';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
@@ -41,7 +40,7 @@ moduleFor(
       );
 
       // show component-two for the first time
-      runTask(() => set(this.context, 'cond', false));
+      runTask(() => (this.context.cond = false));
 
       this.assertText('baz-qux helper!');
       this.expectCacheChanges(
@@ -52,13 +51,13 @@ moduleFor(
       );
 
       // show foo-bar again
-      runTask(() => set(this.context, 'cond', true));
+      runTask(() => (this.context.cond = true));
 
       this.assertText('foo-bar helper!');
       this.expectCacheChanges({}, 'toggle back to foo-bar cache hit');
 
       // show baz-qux again
-      runTask(() => set(this.context, 'cond', false));
+      runTask(() => (this.context.cond = false));
 
       this.assertText('baz-qux helper!');
       this.expectCacheChanges({}, 'toggle back to baz-qux cache hit');
@@ -95,7 +94,7 @@ moduleFor(
       );
 
       // show component-two for the first time
-      runTask(() => set(this.context, 'componentName', 'component-two'));
+      runTask(() => (this.context.componentName = 'component-two'));
 
       this.assertText('Two');
       this.expectCacheChanges(
@@ -107,13 +106,13 @@ moduleFor(
       );
 
       // show component-one again
-      runTask(() => set(this.context, 'componentName', 'component-one'));
+      runTask(() => (this.context.componentName = 'component-one'));
 
       this.assertText('One');
       this.expectCacheChanges({}, 'toggle back to component-one no change');
 
       // show component-two again
-      runTask(() => set(this.context, 'componentName', 'component-two'));
+      runTask(() => (this.context.componentName = 'component-two'));
 
       this.assertText('Two');
       this.expectCacheChanges({}, 'toggle back to component-two no change');

@@ -1,5 +1,4 @@
 import { moduleFor, RenderingTestCase, runDestroy, runTask } from 'internal-test-helpers';
-import { set } from '@ember/object';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
 import Component from '@glimmer/component';
@@ -91,13 +90,13 @@ moduleFor(
       this.assertSingleInput();
       this.assertInputId(id);
 
-      runTask(() => set(this.context, 'value', 'goodbye'));
+      runTask(() => (this.context.value = 'goodbye'));
 
       this.assertValue('goodbye');
       this.assertSingleInput();
       this.assertInputId(id);
 
-      runTask(() => set(this.context, 'value', 'hello'));
+      runTask(() => (this.context.value = 'hello'));
 
       this.assertValue('hello');
       this.assertSingleInput();
@@ -163,15 +162,15 @@ moduleFor(
       this.assertAttr('tabindex', '30');
 
       runTask(() => {
-        set(this.context, 'value', 'Updated value');
-        set(this.context, 'role', 'search');
-        set(this.context, 'disabled', true);
-        set(this.context, 'placeholder', 'Updated placeholder');
-        set(this.context, 'name', 'updated-name');
-        set(this.context, 'maxlength', 11);
-        set(this.context, 'minlength', 6);
-        set(this.context, 'size', 21);
-        set(this.context, 'tabindex', 31);
+        this.context.value = 'Updated value';
+        this.context.role = 'search';
+        this.context.disabled = true;
+        this.context.placeholder = 'Updated placeholder';
+        this.context.name = 'updated-name';
+        this.context.maxlength = 11;
+        this.context.minlength = 6;
+        this.context.size = 21;
+        this.context.tabindex = 31;
       });
 
       this.assertDisabled();
@@ -185,15 +184,15 @@ moduleFor(
       this.assertAttr('tabindex', '31');
 
       runTask(() => {
-        set(this.context, 'value', 'Original value');
-        set(this.context, 'role', 'textbox');
-        set(this.context, 'disabled', false);
-        set(this.context, 'placeholder', 'Original placeholder');
-        set(this.context, 'name', 'original-name');
-        set(this.context, 'maxlength', 10);
-        set(this.context, 'minlength', 5);
-        set(this.context, 'size', 20);
-        set(this.context, 'tabindex', 30);
+        this.context.value = 'Original value';
+        this.context.role = 'textbox';
+        this.context.disabled = false;
+        this.context.placeholder = 'Original placeholder';
+        this.context.name = 'original-name';
+        this.context.maxlength = 10;
+        this.context.minlength = 5;
+        this.context.size = 20;
+        this.context.tabindex = 30;
       });
 
       this.assertNotDisabled();
@@ -273,11 +272,11 @@ moduleFor(
 
       this.assertSelectionRange(2, 4);
 
-      runTask(() => set(this.context, 'value', 'updated'));
+      runTask(() => (this.context.value = 'updated'));
 
       this.assertSelectionRange(7, 7);
 
-      runTask(() => set(this.context, 'value', 'original'));
+      runTask(() => (this.context.value = 'original'));
 
       this.assertSelectionRange(8, 8);
     }
@@ -350,11 +349,11 @@ moduleFor(
 
       this.assertAttr('type', 'password');
 
-      runTask(() => set(this.context, 'type', 'text'));
+      runTask(() => (this.context.type = 'text'));
 
       this.assertAttr('type', 'text');
 
-      runTask(() => set(this.context, 'type', 'password'));
+      runTask(() => (this.context.type = 'password'));
 
       this.assertAttr('type', 'password');
     }
@@ -372,11 +371,11 @@ moduleFor(
 
       this.assertAttr('type', 'text');
 
-      runTask(() => set(this.context, 'isTruthy', false));
+      runTask(() => (this.context.isTruthy = false));
 
       this.assertAttr('type', 'password');
 
-      runTask(() => set(this.context, 'isTruthy', true));
+      runTask(() => (this.context.isTruthy = true));
 
       this.assertAttr('type', 'text');
     }
@@ -441,10 +440,10 @@ moduleFor(
       this.assertAttr('tabindex', '10');
 
       runTask(() => {
-        set(this.context, 'role', 'radio');
-        set(this.context, 'disabled', true);
-        set(this.context, 'name', 'updated-name');
-        set(this.context, 'tabindex', 11);
+        this.context.role = 'radio';
+        this.context.disabled = true;
+        this.context.name = 'updated-name';
+        this.context.tabindex = 11;
       });
 
       this.assertSingleCheckbox();
@@ -454,10 +453,10 @@ moduleFor(
       this.assertAttr('tabindex', '11');
 
       runTask(() => {
-        set(this.context, 'role', 'checkbox');
-        set(this.context, 'disabled', false);
-        set(this.context, 'name', 'original-name');
-        set(this.context, 'tabindex', 10);
+        this.context.role = 'checkbox';
+        this.context.disabled = false;
+        this.context.name = 'original-name';
+        this.context.tabindex = 10;
       });
 
       this.assertSingleCheckbox();
@@ -501,11 +500,11 @@ moduleFor(
 
       this.assertCheckboxIsChecked();
 
-      runTask(() => set(this.context, 'isChecked', false));
+      runTask(() => (this.context.isChecked = false));
 
       this.assertCheckboxIsNotChecked();
 
-      runTask(() => set(this.context, 'isChecked', true));
+      runTask(() => (this.context.isChecked = true));
 
       this.assertCheckboxIsChecked();
     }
@@ -582,14 +581,14 @@ moduleFor(
       this.assertAllAttrs(attributes, undefined);
 
       runTask(() => {
-        set(this.context, 'role', 'search');
-        set(this.context, 'disabled', true);
-        set(this.context, 'value', 'Updated value');
-        set(this.context, 'placeholder', 'Updated placeholder');
-        set(this.context, 'name', 'updated-name');
-        set(this.context, 'maxlength', 11);
-        set(this.context, 'size', 21);
-        set(this.context, 'tabindex', 31);
+        this.context.role = 'search';
+        this.context.disabled = true;
+        this.context.value = 'Updated value';
+        this.context.placeholder = 'Updated placeholder';
+        this.context.name = 'updated-name';
+        this.context.maxlength = 11;
+        this.context.size = 21;
+        this.context.tabindex = 31;
       });
 
       this.assertDisabled();
@@ -602,14 +601,14 @@ moduleFor(
       this.assertAttr('tabindex', '31');
 
       runTask(() => {
-        set(this.context, 'role', null);
-        set(this.context, 'disabled', null);
-        set(this.context, 'value', null);
-        set(this.context, 'placeholder', null);
-        set(this.context, 'name', null);
-        set(this.context, 'maxlength', null);
-        // set(this.context, 'size', null); //NOTE: this fails with `Error: Failed to set the 'size' property on 'HTMLInputElement': The value provided is 0, which is an invalid size.` (TEST_SUITE=sauce)
-        set(this.context, 'tabindex', null);
+        this.context.role = null;
+        this.context.disabled = null;
+        this.context.value = null;
+        this.context.placeholder = null;
+        this.context.name = null;
+        this.context.maxlength = null;
+        // this.context.size = null; //NOTE: this fails with `Error: Failed to set the 'size' property on 'HTMLInputElement': The value provided is 0, which is an invalid size.` (TEST_SUITE=sauce)
+        this.context.tabindex = null;
       });
 
       this.assertAttr('disabled', undefined);

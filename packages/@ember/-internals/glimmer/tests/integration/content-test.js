@@ -6,19 +6,15 @@ import {
   applyMixins,
   classes,
   runTask,
-  expectDeprecation,
-  testUnless,
   defineSimpleModifier,
 } from 'internal-test-helpers';
-import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
-import { set } from '@ember/object';
 import { getDebugFunction, setDebugFunction } from '@ember/debug';
-import ObjectProxy from '@ember/object/proxy';
 import { constructStyleDeprecationMessage } from '@ember/-internals/views';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
 import Component from '@glimmer/component';
+import { trackedObject } from '@ember/reactive/collections';
 import { SafeString, htmlSafe } from '../utils/helpers';
 
 const EMPTY = Object.freeze({});
@@ -187,12 +183,12 @@ class DynamicContentTest extends RenderingTestCase {
 
     this.assertStableRerender();
 
-    runTask(() => set(this.context, 'message', 'goodbye'));
+    runTask(() => (this.context.message = 'goodbye'));
 
     this.assertContent('goodbye');
     this.assertInvariants();
 
-    runTask(() => set(this.context, 'message', 'hello'));
+    runTask(() => (this.context.message = 'hello'));
 
     this.assertContent('hello');
     this.assertInvariants();
@@ -205,15 +201,15 @@ class DynamicContentTest extends RenderingTestCase {
 
     this.assertStableRerender();
 
-    runTask(() => set(this.context, 'foo', 'foo'));
+    runTask(() => (this.context.foo = 'foo'));
 
     this.assertHTML('<p>3</p>');
 
-    runTask(() => set(this.context, 'foo', ''));
+    runTask(() => (this.context.foo = ''));
 
     this.assertHTML('<p>0</p>');
 
-    runTask(() => set(this.context, 'foo', undefined));
+    runTask(() => (this.context.foo = undefined));
 
     this.assertHTML('<p></p>');
   }
@@ -225,15 +221,15 @@ class DynamicContentTest extends RenderingTestCase {
 
     this.assertStableRerender();
 
-    runTask(() => set(this.context, 'foo', [1, 2, 3]));
+    runTask(() => (this.context.foo = [1, 2, 3]));
 
     this.assertHTML('<p>3</p>');
 
-    runTask(() => set(this.context, 'foo', []));
+    runTask(() => (this.context.foo = []));
 
     this.assertHTML('<p>0</p>');
 
-    runTask(() => set(this.context, 'foo', undefined));
+    runTask(() => (this.context.foo = undefined));
 
     this.assertHTML('<p></p>');
   }
@@ -247,322 +243,64 @@ class DynamicContentTest extends RenderingTestCase {
 
     this.assertStableRerender();
 
-    runTask(() => set(this.context, 'CaptializedPath', 'still no deprecation'));
+    runTask(() => (this.context.CaptializedPath = 'still no deprecation'));
 
     this.assertContent('still no deprecation');
     this.assertInvariants();
 
-    runTask(() => set(this.context, 'CaptializedPath', 'no deprecation'));
+    runTask(() => (this.context.CaptializedPath = 'no deprecation'));
 
     this.assertContent('no deprecation');
     this.assertInvariants();
   }
 
   ['@test it can render undefined dynamic paths']() {
-    this.renderPath('this.name', {});
+    this.renderPath('this.name', { name: undefined });
 
     this.assertIsEmpty();
 
     this.assertStableRerender();
 
-    runTask(() => set(this.context, 'name', 'foo-bar'));
+    runTask(() => (this.context.name = 'foo-bar'));
 
     this.assertContent('foo-bar');
 
-    runTask(() => set(this.context, 'name', undefined));
+    runTask(() => (this.context.name = undefined));
 
     this.assertIsEmpty();
   }
 
   ['@test it can render a deeply nested dynamic path']() {
     this.renderPath('this.a.b.c.d.e.f', {
-      a: { b: { c: { d: { e: { f: 'hello' } } } } },
+      a: { b: { c: trackedObject({ d: trackedObject({ e: trackedObject({ f: 'hello' }) }) }) } },
     });
 
     this.assertContent('hello');
 
     this.assertStableRerender();
 
-    runTask(() => set(this.context, 'a.b.c.d.e.f', 'goodbye'));
+    runTask(() => (this.context.a.b.c.d.e.f = 'goodbye'));
 
     this.assertContent('goodbye');
     this.assertInvariants();
 
-    runTask(() => set(this.context, 'a.b.c.d', { e: { f: 'aloha' } }));
+    runTask(() => (this.context.a.b.c.d = { e: { f: 'aloha' } }));
 
     this.assertContent('aloha');
     this.assertInvariants();
 
     runTask(() => {
-      set(this.context, 'a', { b: { c: { d: { e: { f: 'hello' } } } } });
+      this.context.a = { b: { c: { d: { e: { f: 'hello' } } } } };
     });
 
     this.assertContent('hello');
-    this.assertInvariants();
-  }
-
-  [`${testUnless(
-    DEPRECATIONS.DEPRECATE_OBJECT_PROXY.isRemoved
-  )} @test it can read from a proxy object`]() {
-    expectDeprecation(/`ObjectProxy` is deprecated/, DEPRECATIONS.DEPRECATE_OBJECT_PROXY.isEnabled);
-
-    this.renderPath('this.proxy.name', {
-      proxy: ObjectProxy.create({ content: { name: 'Tom Dale' } }),
-    });
-
-    this.assertContent('Tom Dale');
-
-    this.assertStableRerender();
-
-    runTask(() => set(this.context, 'proxy.content.name', 'Yehuda Katz'));
-
-    this.assertContent('Yehuda Katz');
-    this.assertInvariants();
-
-    runTask(() => set(this.context, 'proxy.content', { name: 'Godfrey Chan' }));
-
-    this.assertContent('Godfrey Chan');
-    this.assertInvariants();
-
-    runTask(() => set(this.context, 'proxy.name', 'Stefan Penner'));
-
-    this.assertContent('Stefan Penner');
-    this.assertInvariants();
-
-    runTask(() => set(this.context, 'proxy.content', null));
-
-    this.assertIsEmpty();
-
-    runTask(() =>
-      set(this.context, 'proxy', ObjectProxy.create({ content: { name: 'Tom Dale' } }))
-    );
-
-    this.assertContent('Tom Dale');
-    this.assertInvariants();
-  }
-
-  [`${testUnless(
-    DEPRECATIONS.DEPRECATE_OBJECT_PROXY.isRemoved
-  )} @test it can read from a nested path in a proxy object`]() {
-    expectDeprecation(/`ObjectProxy` is deprecated/, DEPRECATIONS.DEPRECATE_OBJECT_PROXY.isEnabled);
-
-    this.renderPath('this.proxy.name.last', {
-      proxy: ObjectProxy.create({
-        content: { name: { first: 'Tom', last: 'Dale' } },
-      }),
-    });
-
-    this.assertContent('Dale');
-
-    this.assertStableRerender();
-
-    runTask(() => set(this.context, 'proxy.content.name.last', 'Cruise'));
-
-    this.assertContent('Cruise');
-    this.assertInvariants();
-
-    runTask(() => set(this.context, 'proxy.content.name.first', 'Suri'));
-
-    this.assertStableRerender();
-
-    runTask(() => set(this.context, 'proxy.content.name', { first: 'Yehuda', last: 'Katz' }));
-
-    this.assertContent('Katz');
-    this.assertInvariants();
-
-    runTask(() =>
-      set(this.context, 'proxy.content', {
-        name: { first: 'Godfrey', last: 'Chan' },
-      })
-    );
-
-    this.assertContent('Chan');
-    this.assertInvariants();
-
-    runTask(() => set(this.context, 'proxy.name', { first: 'Stefan', last: 'Penner' }));
-
-    this.assertContent('Penner');
-    this.assertInvariants();
-
-    runTask(() => set(this.context, 'proxy', null));
-
-    this.assertIsEmpty();
-
-    runTask(() =>
-      set(
-        this.context,
-        'proxy',
-        ObjectProxy.create({
-          content: { name: { first: 'Tom', last: 'Dale' } },
-        })
-      )
-    );
-
-    this.assertContent('Dale');
-    this.assertInvariants();
-  }
-
-  [`${testUnless(
-    DEPRECATIONS.DEPRECATE_OBJECT_PROXY.isRemoved
-  )} @test it can read from a path flipping between a proxy and a real object`]() {
-    expectDeprecation(/`ObjectProxy` is deprecated/, DEPRECATIONS.DEPRECATE_OBJECT_PROXY.isEnabled);
-
-    this.renderPath('this.proxyOrObject.name.last', {
-      proxyOrObject: ObjectProxy.create({
-        content: { name: { first: 'Tom', last: 'Dale' } },
-      }),
-    });
-
-    this.assertContent('Dale');
-
-    this.assertStableRerender();
-
-    runTask(() =>
-      set(this.context, 'proxyOrObject', {
-        name: { first: 'Tom', last: 'Dale' },
-      })
-    );
-
-    this.assertStableRerender();
-
-    runTask(() => set(this.context, 'proxyOrObject.name.last', 'Cruise'));
-
-    this.assertContent('Cruise');
-    this.assertInvariants();
-
-    runTask(() => set(this.context, 'proxyOrObject.name.first', 'Suri'));
-
-    this.assertStableRerender();
-
-    runTask(() =>
-      set(this.context, 'proxyOrObject', {
-        name: { first: 'Yehuda', last: 'Katz' },
-      })
-    );
-
-    this.assertContent('Katz');
-    this.assertInvariants();
-
-    runTask(() =>
-      set(
-        this.context,
-        'proxyOrObject',
-        ObjectProxy.create({
-          content: { name: { first: 'Godfrey', last: 'Chan' } },
-        })
-      )
-    );
-
-    this.assertContent('Chan');
-    this.assertInvariants();
-
-    runTask(() =>
-      set(this.context, 'proxyOrObject.content.name', {
-        first: 'Stefan',
-        last: 'Penner',
-      })
-    );
-
-    this.assertContent('Penner');
-    this.assertInvariants();
-
-    runTask(() => set(this.context, 'proxyOrObject', null));
-
-    this.assertIsEmpty();
-
-    runTask(() =>
-      set(
-        this.context,
-        'proxyOrObject',
-        ObjectProxy.create({
-          content: { name: { first: 'Tom', last: 'Dale' } },
-        })
-      )
-    );
-
-    this.assertContent('Dale');
-    this.assertInvariants();
-  }
-
-  [`${testUnless(
-    DEPRECATIONS.DEPRECATE_OBJECT_PROXY.isRemoved
-  )} @test it can read from a path flipping between a real object and a proxy`]() {
-    expectDeprecation(/`ObjectProxy` is deprecated/, DEPRECATIONS.DEPRECATE_OBJECT_PROXY.isEnabled);
-
-    this.renderPath('this.objectOrProxy.name.last', {
-      objectOrProxy: { name: { first: 'Tom', last: 'Dale' } },
-    });
-
-    this.assertContent('Dale');
-
-    this.assertStableRerender();
-
-    runTask(() =>
-      set(
-        this.context,
-        'objectOrProxy',
-        ObjectProxy.create({
-          content: { name: { first: 'Tom', last: 'Dale' } },
-        })
-      )
-    );
-
-    this.assertStableRerender();
-
-    runTask(() => set(this.context, 'objectOrProxy.content.name.last', 'Cruise'));
-
-    this.assertContent('Cruise');
-    this.assertInvariants();
-
-    runTask(() => set(this.context, 'objectOrProxy.content.name.first', 'Suri'));
-
-    this.assertStableRerender();
-
-    runTask(() =>
-      set(this.context, 'objectOrProxy.content', {
-        name: { first: 'Yehuda', last: 'Katz' },
-      })
-    );
-
-    this.assertContent('Katz');
-    this.assertInvariants();
-
-    runTask(() =>
-      set(this.context, 'objectOrProxy', {
-        name: { first: 'Godfrey', last: 'Chan' },
-      })
-    );
-
-    this.assertContent('Chan');
-    this.assertInvariants();
-
-    runTask(() =>
-      set(this.context, 'objectOrProxy.name', {
-        first: 'Stefan',
-        last: 'Penner',
-      })
-    );
-
-    this.assertContent('Penner');
-    this.assertInvariants();
-
-    runTask(() => set(this.context, 'objectOrProxy', null));
-
-    this.assertIsEmpty();
-
-    runTask(() =>
-      set(this.context, 'objectOrProxy', {
-        name: { first: 'Tom', last: 'Dale' },
-      })
-    );
-
-    this.assertContent('Dale');
     this.assertInvariants();
   }
 
   ['@test it can read from a null object']() {
     let nullObject = Object.create(null);
     nullObject['message'] = 'hello';
+    nullObject = trackedObject(nullObject);
 
     this.renderPath('this.nullObject.message', { nullObject });
 
@@ -570,7 +308,7 @@ class DynamicContentTest extends RenderingTestCase {
 
     this.assertStableRerender();
 
-    runTask(() => set(nullObject, 'message', 'goodbye'));
+    runTask(() => (nullObject.message = 'goodbye'));
 
     this.assertContent('goodbye');
     this.assertInvariants();
@@ -578,7 +316,7 @@ class DynamicContentTest extends RenderingTestCase {
     nullObject = Object.create(null);
     nullObject['message'] = 'hello';
 
-    runTask(() => set(this.context, 'nullObject', nullObject));
+    runTask(() => (this.context.nullObject = nullObject));
 
     this.assertContent('hello');
     this.assertInvariants();
@@ -625,11 +363,11 @@ class DynamicContentTestGenerator {
 
           this.assertIsEmpty();
 
-          runTask(() => set(this.context, 'value', 'hello'));
+          runTask(() => (this.context.value = 'hello'));
 
           this.assertContent('hello');
 
-          runTask(() => set(this.context, 'value', value));
+          runTask(() => (this.context.value = value));
 
           this.assertIsEmpty();
         },
@@ -648,14 +386,14 @@ class DynamicContentTestGenerator {
             this.assertStableRerender();
           }
 
-          runTask(() => set(this.context, 'value', 'hello'));
+          runTask(() => (this.context.value = 'hello'));
           this.assertContent('hello');
 
           if (!wasNaN) {
             this.assertInvariants();
           }
 
-          runTask(() => set(this.context, 'value', value));
+          runTask(() => (this.context.value = value));
 
           this.assertContent(expected);
 
@@ -725,11 +463,11 @@ moduleFor(
 
       this.assertStableRerender();
 
-      runTask(() => set(this.context, 'value', htmlSafe('')));
+      runTask(() => (this.context.value = htmlSafe('')));
 
       this.assertHTML('before <!----> after');
 
-      runTask(() => set(this.context, 'value', htmlSafe('hello')));
+      runTask(() => (this.context.value = htmlSafe('hello')));
 
       this.assertHTML('before hello after');
     }
@@ -825,7 +563,7 @@ moduleFor(
     ['@test updating trusted curlies']() {
       this.render('{{{this.htmlContent}}}{{{this.nested.htmlContent}}}', {
         htmlContent: '<b>Max</b>',
-        nested: { htmlContent: '<b>James</b>' },
+        nested: trackedObject({ htmlContent: '<b>James</b>' }),
       });
 
       this.assertContent('<b>Max</b><b>James</b>');
@@ -834,17 +572,17 @@ moduleFor(
 
       this.assertStableRerender();
 
-      runTask(() => set(this.context, 'htmlContent', '<i>M</i><u>a</u><s>x</s>'));
+      runTask(() => (this.context.htmlContent = '<i>M</i><u>a</u><s>x</s>'));
 
       this.assertContent('<i>M</i><u>a</u><s>x</s><b>James</b>');
 
-      runTask(() => set(this.context, 'nested.htmlContent', 'Jammie'));
+      runTask(() => (this.context.nested.htmlContent = 'Jammie'));
 
       this.assertContent('<i>M</i><u>a</u><s>x</s>Jammie');
 
       runTask(() => {
-        set(this.context, 'htmlContent', '<b>Max</b>');
-        set(this.context, 'nested', { htmlContent: '<i>James</i>' });
+        this.context.htmlContent = '<b>Max</b>';
+        this.context.nested = { htmlContent: '<i>James</i>' };
       });
 
       this.assertContent('<b>Max</b><i>James</i>');
@@ -861,35 +599,35 @@ moduleFor(
 
       this.assertStableRerender();
 
-      runTask(() => set(this.context, 'value', undefined));
+      runTask(() => (this.context.value = undefined));
 
       this.assertContent('before <!----> after');
 
-      runTask(() => set(this.context, 'value', 'hello'));
+      runTask(() => (this.context.value = 'hello'));
 
       this.assertContent('before hello after');
 
-      runTask(() => set(this.context, 'value', null));
+      runTask(() => (this.context.value = null));
 
       this.assertContent('before <!----> after');
 
-      runTask(() => set(this.context, 'value', 'hello'));
+      runTask(() => (this.context.value = 'hello'));
 
       this.assertContent('before hello after');
 
-      runTask(() => set(this.context, 'value', ''));
+      runTask(() => (this.context.value = ''));
 
       this.assertContent('before <!----> after');
 
-      runTask(() => set(this.context, 'value', 'hello'));
+      runTask(() => (this.context.value = 'hello'));
 
       this.assertContent('before hello after');
 
-      runTask(() => set(this.context, 'value', htmlSafe('')));
+      runTask(() => (this.context.value = htmlSafe('')));
 
       this.assertContent('before <!----> after');
 
-      runTask(() => set(this.context, 'value', 'hello'));
+      runTask(() => (this.context.value = 'hello'));
 
       this.assertContent('before hello after');
     }
@@ -960,11 +698,11 @@ moduleFor(
 
       this.assertHTML(ember);
 
-      runTask(() => set(this.context, 'framework', 'React'));
+      runTask(() => (this.context.framework = 'React'));
 
       this.assertHTML(react);
 
-      runTask(() => set(this.context, 'framework', 'Ember.js'));
+      runTask(() => (this.context.framework = 'Ember.js'));
 
       this.assertHTML(ember);
     }
@@ -980,27 +718,27 @@ moduleFor(
 
       this.assertText('');
 
-      runTask(() =>
-        set(this.context, 'foo', {
+      runTask(() => {
+        this.context.foo = {
           bar: { baz: { bizz: 'Hey!' } },
-        })
-      );
+        };
+      });
 
       this.assertText('Hey!');
 
-      runTask(() => set(this.context, 'foo', {}));
+      runTask(() => (this.context.foo = {}));
 
       this.assertText('');
 
-      runTask(() =>
-        set(this.context, 'foo', {
+      runTask(() => {
+        this.context.foo = {
           bar: { baz: { bizz: 'Hello!' } },
-        })
-      );
+        };
+      });
 
       this.assertText('Hello!');
 
-      runTask(() => set(this.context, 'foo', {}));
+      runTask(() => (this.context.foo = {}));
 
       this.assertText('');
     }
@@ -1016,68 +754,68 @@ moduleFor(
 
       this.assertText('');
 
-      runTask(() =>
-        set(this.context, 'foo', {
+      runTask(() => {
+        this.context.foo = {
           bar: false,
-        })
-      );
+        };
+      });
 
       this.assertText('');
 
-      runTask(() =>
-        set(this.context, 'foo', {
+      runTask(() => {
+        this.context.foo = {
           bar: 'Haha',
-        })
-      );
+        };
+      });
 
       this.assertText('');
 
-      runTask(() =>
-        set(this.context, 'foo', {
+      runTask(() => {
+        this.context.foo = {
           bar: null,
-        })
-      );
+        };
+      });
 
       this.assertText('');
 
-      runTask(() =>
-        set(this.context, 'foo', {
+      runTask(() => {
+        this.context.foo = {
           bar: undefined,
-        })
-      );
+        };
+      });
 
       this.assertText('');
 
-      runTask(() =>
-        set(this.context, 'foo', {
+      runTask(() => {
+        this.context.foo = {
           bar: 1,
-        })
-      );
+        };
+      });
 
       this.assertText('');
 
-      runTask(() =>
-        set(this.context, 'foo', {
+      runTask(() => {
+        this.context.foo = {
           bar: { baz: { bizz: 'Hello!' } },
-        })
-      );
+        };
+      });
 
       this.assertText('Hello!');
 
-      runTask(() =>
-        set(this.context, 'foo', {
+      runTask(() => {
+        this.context.foo = {
           bar: true,
-        })
-      );
+        };
+      });
 
       this.assertText('');
     }
 
     ['@test can set dynamic href']() {
       this.render('<a href={{this.model.url}}>Example</a>', {
-        model: {
+        model: trackedObject({
           url: 'http://example.com',
-        },
+        }),
       });
 
       this.assertElement(this.firstChild, {
@@ -1094,7 +832,7 @@ moduleFor(
         attrs: { href: 'http://example.com' },
       });
 
-      runTask(() => set(this.context, 'model.url', 'http://linkedin.com'));
+      runTask(() => (this.context.model.url = 'http://linkedin.com'));
 
       this.assertElement(this.firstChild, {
         tagName: 'a',
@@ -1102,7 +840,7 @@ moduleFor(
         attrs: { href: 'http://linkedin.com' },
       });
 
-      runTask(() => set(this.context, 'model', { url: 'http://example.com' }));
+      runTask(() => (this.context.model = { url: 'http://example.com' }));
 
       this.assertElement(this.firstChild, {
         tagName: 'a',
@@ -1130,11 +868,11 @@ moduleFor(
         attrs: { class: classes('foo-bar') },
       });
 
-      runTask(() => set(this.context, 'fooBar', false));
+      runTask(() => (this.context.fooBar = false));
 
       this.assertElement(this.firstChild, { tagName: 'div', content: 'hello' });
 
-      runTask(() => set(this.context, 'fooBar', true));
+      runTask(() => (this.context.fooBar = true));
 
       this.assertElement(this.firstChild, {
         tagName: 'div',
@@ -1162,11 +900,11 @@ moduleFor(
         attrs: { class: classes('foo-bar') },
       });
 
-      runTask(() => set(this.context, 'fooBar', false));
+      runTask(() => (this.context.fooBar = false));
 
       assert.equal(this.firstChild.className, '');
 
-      runTask(() => set(this.context, 'fooBar', true));
+      runTask(() => (this.context.fooBar = true));
 
       this.assertElement(this.firstChild, {
         tagName: 'div',
@@ -1177,9 +915,9 @@ moduleFor(
 
     ['@test unquoted class attribute can contain multiple classes']() {
       this.render('<div class={{this.model.classes}}>hello</div>', {
-        model: {
+        model: trackedObject({
           classes: 'foo bar baz',
-        },
+        }),
       });
 
       this.assertElement(this.firstChild, {
@@ -1196,7 +934,7 @@ moduleFor(
         attrs: { class: classes('foo bar baz') },
       });
 
-      runTask(() => set(this.context, 'model.classes', 'fizz bizz'));
+      runTask(() => (this.context.model.classes = 'fizz bizz'));
 
       this.assertElement(this.firstChild, {
         tagName: 'div',
@@ -1204,7 +942,7 @@ moduleFor(
         attrs: { class: classes('fizz bizz') },
       });
 
-      runTask(() => set(this.context, 'model', { classes: 'foo bar baz' }));
+      runTask(() => (this.context.model = { classes: 'foo bar baz' }));
 
       this.assertElement(this.firstChild, {
         tagName: 'div',
@@ -1215,9 +953,9 @@ moduleFor(
 
     ['@test unquoted class attribute']() {
       this.render('<div class={{this.model.foo}}>hello</div>', {
-        model: {
+        model: trackedObject({
           foo: 'foo',
-        },
+        }),
       });
 
       this.assertElement(this.firstChild, {
@@ -1234,7 +972,7 @@ moduleFor(
         attrs: { class: classes('foo') },
       });
 
-      runTask(() => set(this.context, 'model.foo', 'fizz'));
+      runTask(() => (this.context.model.foo = 'fizz'));
 
       this.assertElement(this.firstChild, {
         tagName: 'div',
@@ -1242,7 +980,7 @@ moduleFor(
         attrs: { class: classes('fizz') },
       });
 
-      runTask(() => set(this.context, 'model', { foo: 'foo' }));
+      runTask(() => (this.context.model = { foo: 'foo' }));
 
       this.assertElement(this.firstChild, {
         tagName: 'div',
@@ -1253,9 +991,9 @@ moduleFor(
 
     ['@test quoted class attribute']() {
       this.render('<div class="{{this.model.foo}}">hello</div>', {
-        model: {
+        model: trackedObject({
           foo: 'foo',
-        },
+        }),
       });
 
       this.assertElement(this.firstChild, {
@@ -1272,7 +1010,7 @@ moduleFor(
         attrs: { class: classes('foo') },
       });
 
-      runTask(() => set(this.context, 'model.foo', 'fizz'));
+      runTask(() => (this.context.model.foo = 'fizz'));
 
       this.assertElement(this.firstChild, {
         tagName: 'div',
@@ -1280,7 +1018,7 @@ moduleFor(
         attrs: { class: classes('fizz') },
       });
 
-      runTask(() => set(this.context, 'model', { foo: 'foo' }));
+      runTask(() => (this.context.model = { foo: 'foo' }));
 
       this.assertElement(this.firstChild, {
         tagName: 'div',
@@ -1291,9 +1029,9 @@ moduleFor(
 
     ['@test quoted class attribute can contain multiple classes']() {
       this.render('<div class="{{this.model.classes}}">hello</div>', {
-        model: {
+        model: trackedObject({
           classes: 'foo bar baz',
-        },
+        }),
       });
 
       this.assertElement(this.firstChild, {
@@ -1310,7 +1048,7 @@ moduleFor(
         attrs: { class: classes('foo bar baz') },
       });
 
-      runTask(() => set(this.context, 'model.classes', 'fizz bizz'));
+      runTask(() => (this.context.model.classes = 'fizz bizz'));
 
       this.assertElement(this.firstChild, {
         tagName: 'div',
@@ -1318,7 +1056,7 @@ moduleFor(
         attrs: { class: classes('fizz bizz') },
       });
 
-      runTask(() => set(this.context, 'model', { classes: 'foo bar baz' }));
+      runTask(() => (this.context.model = { classes: 'foo bar baz' }));
 
       this.assertElement(this.firstChild, {
         tagName: 'div',
@@ -1331,11 +1069,11 @@ moduleFor(
       this.render(
         '<div class="{{this.model.foo}} {{this.model.bar}} {{this.model.bizz}}">hello</div>',
         {
-          model: {
+          model: trackedObject({
             foo: 'foo',
             bar: 'bar',
             bizz: 'bizz',
-          },
+          }),
         }
       );
 
@@ -1353,7 +1091,7 @@ moduleFor(
         attrs: { class: classes('foo bar bizz') },
       });
 
-      runTask(() => set(this.context, 'model.foo', 'fizz'));
+      runTask(() => (this.context.model.foo = 'fizz'));
 
       this.assertElement(this.firstChild, {
         tagName: 'div',
@@ -1361,7 +1099,7 @@ moduleFor(
         attrs: { class: classes('fizz bar bizz') },
       });
 
-      runTask(() => set(this.context, 'model.bar', null));
+      runTask(() => (this.context.model.bar = null));
 
       this.assertElement(this.firstChild, {
         tagName: 'div',
@@ -1369,13 +1107,13 @@ moduleFor(
         attrs: { class: classes('fizz bizz') },
       });
 
-      runTask(() =>
-        set(this.context, 'model', {
+      runTask(() => {
+        this.context.model = {
           foo: 'foo',
           bar: 'bar',
           bizz: 'bizz',
-        })
-      );
+        };
+      });
 
       this.assertElement(this.firstChild, {
         tagName: 'div',
@@ -1388,12 +1126,12 @@ moduleFor(
       this.render(
         `<div class="{{if this.model.hasSize this.model.size}} {{if this.model.hasShape this.model.shape}}">hello</div>`,
         {
-          model: {
+          model: trackedObject({
             size: 'large',
             hasSize: true,
             hasShape: false,
             shape: 'round',
-          },
+          }),
         }
       );
 
@@ -1411,7 +1149,7 @@ moduleFor(
         attrs: { class: classes('large') },
       });
 
-      runTask(() => set(this.context, 'model.hasShape', true));
+      runTask(() => (this.context.model.hasShape = true));
 
       this.assertElement(this.firstChild, {
         tagName: 'div',
@@ -1419,7 +1157,7 @@ moduleFor(
         attrs: { class: classes('large round') },
       });
 
-      runTask(() => set(this.context, 'model.hasSize', false));
+      runTask(() => (this.context.model.hasSize = false));
 
       this.assertElement(this.firstChild, {
         tagName: 'div',
@@ -1427,14 +1165,14 @@ moduleFor(
         attrs: { class: classes('round') },
       });
 
-      runTask(() =>
-        set(this.context, 'model', {
+      runTask(() => {
+        this.context.model = {
           size: 'large',
           hasSize: true,
           hasShape: false,
           shape: 'round',
-        })
-      );
+        };
+      });
 
       this.assertElement(this.firstChild, {
         tagName: 'div',
@@ -1447,12 +1185,12 @@ moduleFor(
       this.render(
         '<div class="{{this.model.foo}} {{this.model.bar}} {{this.model.fizz}} {{this.model.baz}}">hello</div>',
         {
-          model: {
+          model: trackedObject({
             foo: 'foo',
             bar: 'bar',
             fizz: 'fizz',
             baz: 'baz',
-          },
+          }),
         }
       );
 
@@ -1471,8 +1209,8 @@ moduleFor(
       });
 
       runTask(() => {
-        set(this.context, 'model.foo', null);
-        set(this.context, 'model.fizz', null);
+        this.context.model.foo = null;
+        this.context.model.fizz = null;
       });
 
       this.assertElement(this.firstChild, {
@@ -1482,12 +1220,12 @@ moduleFor(
       });
 
       runTask(() => {
-        set(this.context, 'model', {
+        this.context.model = {
           foo: 'foo',
           bar: 'bar',
           fizz: 'fizz',
           baz: 'baz',
-        });
+        };
       });
 
       this.assertElement(this.firstChild, {
@@ -1499,10 +1237,10 @@ moduleFor(
 
     ['@test classes are ordered: See issue #9912']() {
       this.render('<div class="{{this.model.foo}}  static   {{this.model.bar}}">hello</div>', {
-        model: {
+        model: trackedObject({
           foo: 'foo',
           bar: 'bar',
-        },
+        }),
       });
 
       this.assertElement(this.firstChild, {
@@ -1520,7 +1258,7 @@ moduleFor(
       });
 
       runTask(() => {
-        set(this.context, 'model.bar', null);
+        this.context.model.bar = null;
       });
 
       this.assertElement(this.firstChild, {
@@ -1530,10 +1268,10 @@ moduleFor(
       });
 
       runTask(() => {
-        set(this.context, 'model', {
+        this.context.model = {
           foo: 'foo',
           bar: 'bar',
-        });
+        };
       });
 
       this.assertElement(this.firstChild, {
@@ -1577,9 +1315,9 @@ moduleFor(
   class extends StyleTest {
     ['@test can set dynamic style']() {
       this.render('<div style={{this.model.style}}></div>', {
-        model: {
+        model: trackedObject({
           style: htmlSafe('width: 60px;'),
-        },
+        }),
       });
 
       this.assertElement(this.firstChild, {
@@ -1596,7 +1334,7 @@ moduleFor(
         attrs: { style: 'width: 60px;' },
       });
 
-      runTask(() => set(this.context, 'model.style', 'height: 60px;'));
+      runTask(() => (this.context.model.style = 'height: 60px;'));
 
       this.assertElement(this.firstChild, {
         tagName: 'div',
@@ -1604,7 +1342,7 @@ moduleFor(
         attrs: { style: 'height: 60px;' },
       });
 
-      runTask(() => set(this.context, 'model.style', null));
+      runTask(() => (this.context.model.style = null));
 
       this.assertElement(this.firstChild, {
         tagName: 'div',
@@ -1612,7 +1350,7 @@ moduleFor(
         attrs: {},
       });
 
-      runTask(() => set(this.context, 'model', { style: 'width: 60px;' }));
+      runTask(() => (this.context.model = { style: 'width: 60px;' }));
 
       this.assertElement(this.firstChild, {
         tagName: 'div',

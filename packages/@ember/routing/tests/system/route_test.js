@@ -14,7 +14,6 @@ import { isDestroyed } from '@ember/destroyable';
 import ObjectProxy from '@ember/object/proxy';
 import { getDebugFunction, setDebugFunction } from '@ember/debug';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
-import { get } from '@ember/object';
 
 let route, routeOne, routeTwo, lookupHash;
 
@@ -228,7 +227,7 @@ moduleFor(
       lookupHash['controller:test'] = {};
 
       routeOne.controllerName = 'test';
-      let qp = get(routeOne, '_qp');
+      let qp = routeOne._qp;
 
       assert.deepEqual(qp.map, {}, 'map should be empty');
       assert.deepEqual(qp.propertyNames, [], 'property names should be empty');
@@ -265,7 +264,7 @@ moduleFor(
       let appRoute = owner.lookup('route:application');
       let authService = owner.lookup('service:auth');
 
-      assert.equal(authService, get(appRoute, 'authService'), 'service.auth is injected');
+      assert.equal(authService, appRoute.authService, 'service.auth is injected');
 
       runDestroy(owner);
     }
