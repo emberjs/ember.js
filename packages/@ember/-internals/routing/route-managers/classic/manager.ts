@@ -3,7 +3,7 @@
   behaviour behind the `RouteManager` API.
 */
 
-import type { Template, TemplateFactory } from '@glimmer/interfaces';
+import type { TemplateFactory } from '@glimmer/interfaces';
 import { hasInternalComponentManager } from '@glimmer/manager/lib/internal/api';
 import { DEBUG } from '@glimmer/env';
 import { assert, info } from '@ember/debug';
@@ -11,10 +11,9 @@ import { getOwner } from '@ember/-internals/owner';
 import type { default as Owner } from '@ember/-internals/owner';
 import { get } from '@ember/-internals/metal/lib/property_get';
 import { sendEvent } from '@ember/-internals/metal/lib/events';
-import { makeRouteTemplate } from '@ember/-internals/glimmer/lib/component-managers/route-template';
 import { precompileTemplate } from '@ember/template-compilation';
-import { createComputeRef } from '@glimmer/reference/lib/reference';
 import { CLASSIC_OUTLET } from './outlet-component';
+import { makeRouteTemplate } from './route-template';
 import { Promise as RSVPPromise } from 'rsvp';
 import { cancel, scheduleOnce } from '@ember/runloop';
 import type { InternalRouteInfo, RouteInfo, Transition } from 'router_js';
@@ -484,6 +483,18 @@ export class ClassicRouteManager implements RouteManagerWithClassicInterop<Class
   }
 }
 
+function isTemplateFactory(value: object): value is TemplateFactory {
+  return typeof value === 'function';
+}
+
+function describeValue(value: unknown) {
+  try {
+    return `\`${String(value)}\``;
+  } catch {
+    return 'an unknown object';
+  }
+}
+
 /**
  *  Passthrough for a route with no template of its own.
  *  This is the auto-generated template
@@ -493,10 +504,37 @@ const OutletTemplate = precompileTemplate(`<@outlet />`, {
   strictMode: true,
 });
 
+// owner -> template name -> the route template made for it
+const ROUTE_TEMPLATES = new WeakMap<object, Map<string, object>>();
+
+// `makeRouteTemplate` makes a new object on every call. Routes that render the
+// same template get the same one from here, so the outlet keeps their level, and
+// its DOM, when the app goes from one of these routes to another, as v7.4.2 did.
+// A template that is a component needs no cache: the container returns the same
+// object for every route that looks it up.
+function cachedRouteTemplate(owner: object, name: string, makeTemplate: TemplateFactory): object {
+  let routeTemplates = ROUTE_TEMPLATES.get(owner);
+  if (routeTemplates === undefined) {
+    routeTemplates = new Map();
+    ROUTE_TEMPLATES.set(owner, routeTemplates);
+  }
+
+  let routeTemplate = routeTemplates.get(name);
+  if (routeTemplate === undefined) {
+    routeTemplate = makeRouteTemplate(name, makeTemplate(owner));
+    routeTemplates.set(name, routeTemplate);
+  }
+
+  return routeTemplate;
+}
+
 // Build invokable for a classic route: look up `template:<name>`,
 // upgrade a TemplateFactory into a Template, then wrap as a RouteTemplate. If the
 // lookup returns a component definition, use it directly. Falls back to the
 // shared top-level `{{outlet}}` template when no template is registered.
+//
+// The invokable belongs to no route. A route template's `this` is the
+// controller the classic wrapper in `outlet-component.ts` renders it with.
 function buildClassicInvokable(bucket: ClassicRouteBucket): object {
   const route = bucket.route;
   const owner = getOwner(route);
@@ -504,53 +542,11 @@ function buildClassicInvokable(bucket: ClassicRouteBucket): object {
 
   const name = route.templateName || route.routeName;
   const templateFactoryOrComponent = owner.lookup(`template:${name}`) as
-    | TemplateFactory
     | object
+    | TemplateFactory
     | undefined;
 
-  // The route template renders with the controller as its `self` (`this`).
-  // This is the routing layer deciding what `self` is; the route template
-  // manager itself is controller-agnostic.
-  //
-  // The invokable is built when the route starts to enter and is kept for the
-  // route's later visits. The controller is created later, in `setup`, so a
-  // constant reference made here would hold `undefined`. This reference reads
-  // `bucket.controller` when the template first renders.
-  //
-  // It reads it only once. `route.controller` is not tracked, so that read
-  // depends on nothing and the reference keeps the value, as a constant
-  // reference would. That is enough, because `setup` assigns the controller
-  // only once. The first read must come after `setup`. The wrapper template in
-  // `outlet-component.ts` makes sure of that: it renders the route template
-  // only once `hasRenderState` is true, and `didEnter` sets it after `setup`.
-  const self = createComputeRef(() => bucket.controller, null, 'this');
-
-  let invokable: object;
-
-  if (templateFactoryOrComponent) {
-    if (hasInternalComponentManager(templateFactoryOrComponent)) {
-      // ComponentLike, used directly as the invokable.
-      invokable = templateFactoryOrComponent;
-    } else {
-      if (DEBUG && typeof templateFactoryOrComponent !== 'function') {
-        let label: string;
-        try {
-          label = `\`${String(templateFactoryOrComponent)}\``;
-        } catch {
-          label = 'an unknown object';
-        }
-        assert(
-          `Failed to render the ${name} route, expected ` +
-            `\`template:${name}\` to resolve into ` +
-            `a component or a \`TemplateFactory\`, got: ${label}. ` +
-            `Most likely an improperly defined class or an invalid module export.`
-        );
-      }
-
-      const template = (templateFactoryOrComponent as TemplateFactory)(owner);
-      invokable = makeRouteTemplate(name, template as Template, self);
-    }
-  } else {
+  if (!templateFactoryOrComponent) {
     if (DEBUG) {
       const LOG_VIEW_LOOKUPS = get(route._router, 'namespace.LOG_VIEW_LOOKUPS');
       if (LOG_VIEW_LOOKUPS) {
@@ -559,8 +555,21 @@ function buildClassicInvokable(bucket: ClassicRouteBucket): object {
         });
       }
     }
-    const template = OutletTemplate(owner);
-    invokable = makeRouteTemplate(name, template as Template, self);
+    return cachedRouteTemplate(owner, name, OutletTemplate);
   }
-  return invokable;
+
+  if (hasInternalComponentManager(templateFactoryOrComponent)) {
+    return templateFactoryOrComponent;
+  }
+
+  if (!isTemplateFactory(templateFactoryOrComponent)) {
+    assert(
+      `Failed to render the ${name} route, expected ` +
+        `\`template:${name}\` to resolve into ` +
+        `a component or a \`TemplateFactory\`, got: ${describeValue(templateFactoryOrComponent)}. ` +
+        `Most likely an improperly defined class or an invalid module export.`
+    );
+  }
+
+  return cachedRouteTemplate(owner, name, templateFactoryOrComponent);
 }

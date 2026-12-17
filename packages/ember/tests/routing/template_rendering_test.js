@@ -10,6 +10,7 @@ import {
 } from 'internal-test-helpers';
 import { settled } from '@ember/test-helpers';
 import Component from '@glimmer/component';
+import templateOnly from '@ember/component/template-only';
 import { setComponentTemplate } from '@glimmer/manager';
 import { service } from '@ember/service';
 import { precompileTemplate } from '@ember/template-compilation';
@@ -420,6 +421,114 @@ moduleFor(
         1,
         'the newly displayed component installs its modifier'
       );
+    }
+
+    /**
+      Maps `one` and `two`, which both render `template:shared`. Each route's
+      model is `{ label: <route name> }`. `controllerNames` gives each route's
+      `controllerName`.
+
+      @private
+    */
+    addRoutesSharingATemplate(controllerNames) {
+      this.router.map(function () {
+        this.route('one');
+        this.route('two');
+      });
+
+      for (let name of ['one', 'two']) {
+        this.add(
+          `route:${name}`,
+          class extends Route {
+            templateName = 'shared';
+            controllerName = controllerNames[name];
+
+            model() {
+              return { label: name };
+            }
+          }
+        );
+      }
+    }
+
+    async ['@test routes that share a template and a controller keep its DOM'](assert) {
+      this.addRoutesSharingATemplate({ one: 'shared', two: 'shared' });
+      this.add('template:shared', precompileTemplate('<p>{{@model.label}}</p>'));
+
+      await this.visit('/one');
+      let element = this.element.querySelector('p');
+      assert.strictEqual(element.textContent, 'one');
+
+      await this.visit('/two');
+      assert.strictEqual(
+        this.element.querySelector('p'),
+        element,
+        'the element of the first route is kept'
+      );
+      assert.strictEqual(element.textContent, 'two', 'it renders the new model');
+    }
+
+    async ['@test routes that share a template but not a controller render it again, each with its own controller'](
+      assert
+    ) {
+      this.addRoutesSharingATemplate({ one: 'first', two: 'second' });
+      this.add('template:shared', precompileTemplate('<p>{{@model.label}}:{{this.name}}</p>'));
+      this.add(
+        'controller:first',
+        class extends Controller {
+          name = 'first';
+        }
+      );
+      this.add(
+        'controller:second',
+        class extends Controller {
+          name = 'second';
+        }
+      );
+
+      await this.visit('/one');
+      let element = this.element.querySelector('p');
+      assert.strictEqual(element.textContent, 'one:first');
+
+      await this.visit('/two');
+      assert.false(element.isConnected, 'the element of the first route is removed');
+      assert.strictEqual(this.element.querySelector('p').textContent, 'two:second');
+
+      await this.visit('/one');
+      assert.strictEqual(this.element.querySelector('p').textContent, 'one:first');
+    }
+
+    async ['@test routes whose template is the same component render it again when the controller changes'](
+      assert
+    ) {
+      this.addRoutesSharingATemplate({ one: 'first', two: 'second' });
+      this.add(
+        'template:shared',
+        setComponentTemplate(
+          precompileTemplate('<p>{{@model.label}}:{{@controller.name}}</p>'),
+          templateOnly()
+        )
+      );
+      this.add(
+        'controller:first',
+        class extends Controller {
+          name = 'first';
+        }
+      );
+      this.add(
+        'controller:second',
+        class extends Controller {
+          name = 'second';
+        }
+      );
+
+      await this.visit('/one');
+      let element = this.element.querySelector('p');
+      assert.strictEqual(element.textContent, 'one:first');
+
+      await this.visit('/two');
+      assert.false(element.isConnected, 'the element of the first route is removed');
+      assert.strictEqual(this.element.querySelector('p').textContent, 'two:second');
     }
   }
 );

@@ -18,6 +18,7 @@ import { precompileTemplate } from '@ember/template-compilation';
 import { getOwner } from '@ember/owner';
 import Engine from '@ember/engine';
 import { defer, reject, resolve } from 'rsvp';
+import { array } from '@ember/helper';
 
 const ContextOutlet = setComponentTemplate(
   precompileTemplate('<@Component @context={{@context}} @outlet={{@outlet}} />', {
@@ -1141,6 +1142,111 @@ moduleFor(
         'app:parent:[layout:child:[child-layout:leaf]]',
         'the component renders the child route through the @outlet it receives'
       );
+    }
+  }
+);
+
+const Shared = setComponentTemplate(
+  precompileTemplate('<p>shared:{{@context.label}}</p>', { strictMode: true }),
+  templateOnly()
+);
+
+const Other = setComponentTemplate(
+  precompileTemplate('<p>other:{{@context.label}}</p>', { strictMode: true }),
+  templateOnly()
+);
+
+// Renders the invokable again whenever `@context` changes.
+const ContextKeyedOutlet = setComponentTemplate(
+  precompileTemplate(
+    '{{#each (array @context)}}<@Component @context={{@context}} @outlet={{@outlet}} />{{/each}}',
+    { strictMode: true, scope: () => ({ array }) }
+  ),
+  templateOnly()
+);
+
+moduleFor(
+  'Route manager - a level that renders the same invokable for the next route',
+  class extends ApplicationTestCase {
+    constructor() {
+      super(...arguments);
+
+      this.add('template:application', precompileTemplate('app:{{outlet}}'));
+
+      this.router.map(function () {
+        this.route('one');
+        this.route('two');
+        this.route('three');
+      });
+    }
+
+    /**
+      Registers `one`, `two` and `three` as non-classic routes. `one` and `two`
+      render `Shared`, and `three` renders `Other`. Each route's context is
+      `{ label: <route name> }`.
+
+      @private
+    */
+    addRoutes(wrapper = ContextOutlet) {
+      class LabelledRouteManager extends PlainRouteManager {
+        enter({ name }) {
+          return resolve({ label: name });
+        }
+
+        getRouteWrapper() {
+          return wrapper;
+        }
+      }
+
+      class PlainRoute {}
+
+      setRouteManager(
+        () => new LabelledRouteManager({ one: Shared, two: Shared, three: Other }),
+        PlainRoute
+      );
+
+      this.add('route:one', PlainRoute);
+      this.add('route:two', PlainRoute);
+      this.add('route:three', PlainRoute);
+    }
+
+    async ['@test the level keeps its DOM when the next route renders the same invokable'](assert) {
+      this.addRoutes();
+
+      await this.visit('/one');
+      let element = this.element.querySelector('p');
+      assert.strictEqual(element.textContent, 'shared:one');
+
+      await this.visit('/two');
+      assert.strictEqual(
+        this.element.querySelector('p'),
+        element,
+        'the element of the first route is kept'
+      );
+      assert.strictEqual(element.textContent, 'shared:two', 'it renders the new context');
+    }
+
+    async ['@test the level is rebuilt when the next route renders a different invokable'](assert) {
+      this.addRoutes();
+
+      await this.visit('/one');
+      let element = this.element.querySelector('p');
+
+      await this.visit('/three');
+      assert.false(element.isConnected, 'the element of the first route is removed');
+      assert.strictEqual(this.element.textContent, 'app:other:three');
+    }
+
+    async ['@test a wrapper can rebuild the level when the context changes'](assert) {
+      this.addRoutes(ContextKeyedOutlet);
+
+      await this.visit('/one');
+      let element = this.element.querySelector('p');
+      assert.strictEqual(element.textContent, 'shared:one');
+
+      await this.visit('/two');
+      assert.false(element.isConnected, 'the element of the first route is removed');
+      assert.strictEqual(this.element.textContent, 'app:shared:two');
     }
   }
 );

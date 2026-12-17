@@ -13,7 +13,7 @@ import type { Nullable } from '@ember/-internals/utility-types';
 import { setInternalComponentManager } from '@glimmer/manager/lib/internal/api';
 import { setComponentTemplate } from '@glimmer/manager/lib/public/template';
 import type { Reference } from '@glimmer/reference/lib/reference';
-import { UNDEFINED_REFERENCE, valueForRef } from '@glimmer/reference/lib/reference';
+import { createConstRef, valueForRef } from '@glimmer/reference/lib/reference';
 
 interface RouteTemplateInstanceState {
   self: Reference;
@@ -40,14 +40,20 @@ class RouteTemplateManager
     WithCreateInstance<RouteTemplateInstanceState, RouteTemplate>,
     WithCustomDebugRenderTree<RouteTemplateInstanceState, RouteTemplate>
 {
+  // The template's `this` is the `@controller` it is rendered with. It is read
+  // once, because `this` must be a constant reference. The classic wrapper in
+  // `outlet-component.ts` renders the template again when the controller
+  // changes.
   create(
     _owner: InternalOwner,
-    definition: RouteTemplate,
-    _args: VMArguments
+    _definition: RouteTemplate,
+    args: VMArguments
   ): RouteTemplateInstanceState {
-    return {
-      self: definition.self,
-    };
+    let controller = args.named.has('controller')
+      ? valueForRef(args.named.get('controller'))
+      : undefined;
+
+    return { self: createConstRef(controller, 'this') };
   }
 
   getSelf({ self }: RouteTemplateInstanceState): Reference {
@@ -92,29 +98,22 @@ class RouteTemplateManager
 const ROUTE_TEMPLATE_MANAGER = /*@__PURE__*/ new RouteTemplateManager();
 
 /**
- * This "upgrades" a route template into an invokable component. A
- * `RouteTemplate` *is* its own definition state; the VM turns it into a
- * `ComponentDefinition` via the manager on the prototype below.
- *
- * Conceptually it can be 1:1 for each unique `Template`, but it's also cheap
- * to construct, so unless the stability is desirable for other reasons, it's
- * probably not worth caching this.
- */
+  Makes a classic route template, which is a `Template` and not a component,
+  into a component whose `this` is the route's controller. A `RouteTemplate`
+  *is* its own definition state; the VM turns it into a `ComponentDefinition`
+  via the manager on the prototype below.
+
+  Routes that render the same template share one `RouteTemplate`, so that an
+  outlet keeps its DOM when the app goes from one of these routes to another.
+*/
 export class RouteTemplate {
-  constructor(
-    readonly name: string,
-    readonly self: Reference
-  ) {}
+  constructor(readonly name: string) {}
 }
 
 setInternalComponentManager(ROUTE_TEMPLATE_MANAGER, RouteTemplate.prototype);
 
-export function makeRouteTemplate(
-  name: string,
-  template: Template,
-  self: Reference = UNDEFINED_REFERENCE
-): RouteTemplate {
-  let routeTemplate = new RouteTemplate(name, self);
+export function makeRouteTemplate(name: string, template: Template): RouteTemplate {
+  let routeTemplate = new RouteTemplate(name);
 
   setComponentTemplate(() => template, routeTemplate);
 
