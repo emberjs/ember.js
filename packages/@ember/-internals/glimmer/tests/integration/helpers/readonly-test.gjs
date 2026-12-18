@@ -93,7 +93,7 @@ module('Helpers test: {{readonly}}', function (hooks) {
       return;
     }
 
-    let val = 12;
+    let state = new State(12);
 
     let XBottom = <template>{{@bar}}</template>;
 
@@ -103,7 +103,7 @@ module('Helpers test: {{readonly}}', function (hooks) {
     </template>;
 
     await assert.rejects(
-      render(<template><XMiddle @foo={{readonly val}} /></template>),
+      render(<template><XMiddle @foo={{readonly state.thing}} /></template>),
       /You can only pass a path to mut/
     );
   });
