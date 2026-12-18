@@ -94,7 +94,7 @@
     "ember-cli-string-utils": "^1.1.0",
     "ember-cli-typescript-blueprint-polyfill": "^0.1.0",
     "ember-router-generator": "^2.0.0",
-    "inflection": "^2.0.1",
+    "inflection": "^3.0.2",
     "route-recognizer": "^0.3.4",
     "semver": "^7.5.2",
     "silent-error": "^1.1.1",
