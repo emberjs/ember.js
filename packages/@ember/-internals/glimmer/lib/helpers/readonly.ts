@@ -4,6 +4,7 @@
 import type { CapturedArguments } from '@glimmer/interfaces';
 import { createReadOnlyRef } from '@glimmer/reference/lib/reference';
 import { assert } from '@ember/debug';
+import { DEPRECATIONS, deprecateUntil } from '@ember/-internals/deprecations';
 import { internalHelper } from './internal-helper';
 
 /**
@@ -118,8 +119,14 @@ import { internalHelper } from './internal-helper';
   @noimport
   @static
   @private
+  @deprecated See https://deprecations.emberjs.com/id/deprecate-readonly-helper
 */
 export default internalHelper(({ positional }: CapturedArguments) => {
+  deprecateUntil(
+    'The `readonly` template helper is deprecated.',
+    DEPRECATIONS.DEPRECATE_READONLY_HELPER
+  );
+
   let firstArg = positional[0];
   assert('has first arg', firstArg);
   return createReadOnlyRef(firstArg);

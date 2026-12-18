@@ -19,6 +19,7 @@ export {
   ignoreDeprecation,
 } from './lib/ember-dev/deprecation';
 export { expectClassicComponentDeprecation } from './lib/classic-component-deprecation';
+export { expectReadonlyHelperDeprecation } from './lib/readonly-helper-deprecation';
 export { defineSimpleHelper, defineSimpleModifier } from './lib/define-template-values';
 export { testIf, testUnless } from './lib/conditional-test';
 export { equalsElement, classes, styles, regex } from './lib/matchers';

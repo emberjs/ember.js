@@ -1,14 +1,25 @@
-import { RenderingTestCase, moduleFor, runTask } from 'internal-test-helpers';
+import {
+  RenderingTestCase,
+  moduleFor,
+  runTask,
+  expectReadonlyHelperDeprecation,
+} from 'internal-test-helpers';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
 import { set } from '@ember/object';
 import Component from '@glimmer/component';
+import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
-if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
+if (
+  !import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES &&
+  !DEPRECATIONS.DEPRECATE_READONLY_HELPER.isRemoved
+) {
   moduleFor(
     'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Helpers test: {{readonly}}',
     class extends RenderingTestCase {
       '@test updating a {{readonly}} property from above works'() {
+        expectReadonlyHelperDeprecation();
+
         this.owner.register(
           'component:foo-bar',
           setComponentTemplate(precompileTemplate('{{@value}}'), class extends Component {})
@@ -32,6 +43,8 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
       }
 
       '@test updating a nested path of a {{readonly}}'(assert) {
+        expectReadonlyHelperDeprecation();
+
         let component;
 
         this.owner.register(
@@ -68,6 +81,8 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
       }
 
       ['@test {{readonly}} of a string renders correctly']() {
+        expectReadonlyHelperDeprecation();
+
         this.owner.register(
           'component:foo-bar',
           setComponentTemplate(precompileTemplate('{{@value}}'), class extends Component {})
@@ -81,6 +96,8 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
       }
 
       ['@test {{mut}} of a {{readonly}} argument is not allowed']() {
+        expectReadonlyHelperDeprecation();
+
         this.owner.register(
           'component:x-bottom',
           setComponentTemplate(precompileTemplate('{{@bar}}'), class extends Component {})
