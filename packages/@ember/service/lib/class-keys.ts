@@ -147,10 +147,15 @@ function ownerOf(context: Context, key: Key): Owner {
     An object that has an owner is never an owner itself,
     even if it has `lookup` and `register` methods.
   */
-  let owner = getOwner(context) ?? (isOwner(context) ? context : undefined);
+  let canHold = canHoldOwner(context);
+  let owner = canHold ? (getOwner(context) ?? (isOwner(context) ? context : undefined)) : undefined;
 
+  /**
+    `service(getOwner(this), Key)` passes `undefined` when `this` has no owner,
+    and `getOwner(undefined)` throws a `TypeError` instead of this assertion.
+  */
   assert(
-    `Cannot resolve ${nameOf(key)} from ${nameOf(context.constructor)}: it has no owner. ` +
+    `Cannot resolve ${nameOf(key)} from ${nameOf(canHold ? context.constructor : context)}: it has no owner. ` +
       `A plain class gets its owner after its constructor returns, so a field initializer ` +
       `cannot inject. Extend Service from @ember/service. Or inject from the owner passed ` +
       `to the constructor, or from a getter.`,
@@ -328,12 +333,21 @@ export function overrideService<K extends Key>(owner: Owner, key: K, impl: Key<I
   `undefined` has its own message, because an import cycle is the usual cause.
 */
 export function assertKeyOrThunk(value: unknown): void {
+  let missing = value === undefined;
+
   assert(
     'service() was called with undefined. This usually means that the class is imported ' +
       'from a module that has not finished evaluating, because of an import cycle. ' +
       'Pass `() => Key` instead.',
-    value !== undefined
+    !missing
   );
+
+  /**
+    Thrown in every build. Without it, a production build injects the service
+    that has the name of the property.
+  */
+  if (missing) throw new Error('service() was called with undefined');
+
   assert(
     `service() was called with ${nameOf(value)}, which is not a key. A key must be a ` +
       `class, or an object with a create() method. The name of a service must be a string.`,

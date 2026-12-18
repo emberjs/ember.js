@@ -285,6 +285,11 @@ moduleFor(
       expectAssertion(() => service({}, undefined), /import cycle/);
     }
 
+    ['@test service() throws for undefined in every build'](assert) {
+      assert.throws(() => service(undefined), /service\(\) was called with undefined/);
+      assert.throws(() => service({}, undefined), /service\(\) was called with undefined/);
+    }
+
     ['@test service() asserts for a value that is not a key']() {
       let owner = buildOwner();
 
@@ -348,6 +353,20 @@ moduleFor(
       }
 
       expectAssertion(() => new Broken(), /Cannot resolve Counter from Broken: it has no owner/);
+    }
+
+    ['@test service(context, Key) asserts when the context is undefined or null']() {
+      class Counter {}
+
+      class Broken {
+        counter = service(getOwner(this), Counter);
+      }
+
+      expectAssertion(() => new Broken(), /Cannot resolve Counter from undefined: it has no owner/);
+      expectAssertion(
+        () => service(null, Counter),
+        /Cannot resolve Counter from null: it has no owner/
+      );
     }
   }
 );
