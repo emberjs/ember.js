@@ -207,6 +207,60 @@ export class ServerSideSuite extends AbstractNodeTest {
 
     this.assertHTML(template);
   }
+
+  @test
+  'MathML href is marked unsafe'() {
+    this.render('<math><mtext href={{this.foo}}>x</mtext></math>', { foo: 'javascript:foo()' });
+    this.assertHTML('<math><mtext href="unsafe:javascript:foo()">x</mtext></math>');
+  }
+
+  @test
+  'SVG set[to] is marked unsafe'() {
+    this.render('<svg><a><set attributeName="href" to={{this.foo}}></set></a></svg>', {
+      foo: 'javascript:foo()',
+    });
+    this.assertHTML(
+      '<svg><a><set attributeName="href" to="unsafe:javascript:foo()"></set></a></svg>'
+    );
+  }
+
+  @test
+  'MathML href inside foreignObject is marked unsafe'() {
+    // created in the HTML namespace, but the browser parses the output as MathML
+    this.render(
+      '<svg><foreignObject><math><mtext href={{this.foo}}>x</mtext></math></foreignObject></svg>',
+      { foo: 'javascript:foo()' }
+    );
+    this.assertHTML(
+      '<svg><foreignObject><math><mtext href="unsafe:javascript:foo()">x</mtext></math></foreignObject></svg>'
+    );
+  }
+
+  @test
+  'SVG set[to] inside annotation-xml is marked unsafe'() {
+    // created in the MathML namespace, but the browser parses the output as SVG
+    this.render(
+      '<math><annotation-xml encoding="text/html"><svg><set to={{this.foo}}></set></svg></annotation-xml></math>',
+      { foo: 'javascript:foo()' }
+    );
+    this.assertHTML(
+      '<math><annotation-xml encoding="text/html"><svg><set to="unsafe:javascript:foo()"></set></svg></annotation-xml></math>'
+    );
+  }
+
+  @test
+  'SVG set[to] inside foreignObject is marked unsafe'() {
+    // created in the HTML namespace, but the browser parses the output as SVG
+    this.render(
+      '<svg><foreignObject><svg><set to={{this.foo}}></set></svg></foreignObject></svg>',
+      {
+        foo: 'javascript:foo()',
+      }
+    );
+    this.assertHTML(
+      '<svg><foreignObject><svg><set to="unsafe:javascript:foo()"></set></svg></foreignObject></svg>'
+    );
+  }
 }
 
 export class InteractiveServerSideSuite extends AbstractNodeTest {
