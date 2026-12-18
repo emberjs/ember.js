@@ -1,6 +1,5 @@
-import normalizeEntityName from 'ember-cli-normalize-entity-name';
-
 import typescriptBlueprintPolyfill from 'ember-cli-typescript-blueprint-polyfill';
+import { normalizeEntityName } from '../-utils.js';
 
 export default {
   description: 'Generates a helper function.',

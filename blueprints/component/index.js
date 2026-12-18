@@ -1,9 +1,7 @@
 import chalk from 'chalk';
 import stringUtil from 'ember-cli-string-utils';
-import getPathOption from 'ember-cli-get-component-path-option';
-import normalizeEntityName from 'ember-cli-normalize-entity-name';
 import SilentError from 'silent-error';
-import { generateComponentSignature } from '../-utils.js';
+import { generateComponentSignature, getPathOption, normalizeEntityName } from '../-utils.js';
 
 import typescriptBlueprintPolyfill from 'ember-cli-typescript-blueprint-polyfill';
 
