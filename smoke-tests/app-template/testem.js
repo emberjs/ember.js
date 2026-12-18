@@ -17,6 +17,15 @@ module.exports = {
         '--mute-audio',
         '--remote-debugging-port=0',
         '--window-size=1440,900',
+        /**
+         * Stop background work at startup. On CI it slowed the launch until the
+         * network service crashed before the test page loaded.
+         */
+        '--no-first-run',
+        '--disable-background-networking',
+        '--disable-component-update',
+        '--disable-features=OptimizationHints',
+        '--enable-features=NetworkServiceInProcess2',
       ].filter(Boolean),
     },
   },
