@@ -1,6 +1,5 @@
 /* eslint-disable no-console */
 
-/* eslint-disable-next-line n/no-unsupported-features/node-builtins -- styleText exists on every Node in engines except the end-of-life 21.0 to 21.6 */
 const { styleText } = require('node:util');
 
 async function run(command, args = []) {

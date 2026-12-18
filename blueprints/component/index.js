@@ -1,4 +1,3 @@
-/* eslint-disable-next-line n/no-unsupported-features/node-builtins -- styleText exists on every Node in engines except the end-of-life 21.0 to 21.6 */
 import { styleText } from 'node:util';
 import stringUtil from 'ember-cli-string-utils';
 import getPathOption from 'ember-cli-get-component-path-option';
