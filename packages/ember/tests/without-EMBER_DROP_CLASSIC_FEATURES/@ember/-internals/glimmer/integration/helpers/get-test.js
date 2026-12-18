@@ -483,15 +483,12 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         this.assertText('[] []');
       }
 
-      ['@test get helper value should be updatable using <Input> and (mut) - static key'](assert) {
-        this.render(
-          `<Input @type='text' @value={{mut (get this.source 'banana')}} id='get-input'/>`,
-          {
-            source: {
-              banana: 'banana',
-            },
-          }
-        );
+      ['@test get helper value should be updatable using <Input> - static key'](assert) {
+        this.render(`<Input @type='text' @value={{get this.source 'banana'}} id='get-input'/>`, {
+          source: {
+            banana: 'banana',
+          },
+        });
 
         assert.strictEqual(this.$('#get-input').val(), 'banana');
 
@@ -513,17 +510,14 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         assert.strictEqual(this.$('#get-input').val(), 'banana');
       }
 
-      ['@test get helper value should be updatable using <Input> and (mut) - dynamic key'](assert) {
-        this.render(
-          `<Input @type='text' @value={{mut (get this.source this.key)}} id='get-input'/>`,
-          {
-            source: {
-              apple: 'apple',
-              banana: 'banana',
-            },
-            key: 'banana',
-          }
-        );
+      ['@test get helper value should be updatable using <Input> - dynamic key'](assert) {
+        this.render(`<Input @type='text' @value={{get this.source this.key}} id='get-input'/>`, {
+          source: {
+            apple: 'apple',
+            banana: 'banana',
+          },
+          key: 'banana',
+        });
 
         assert.strictEqual(this.$('#get-input').val(), 'banana');
 
@@ -557,22 +551,17 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         assert.strictEqual(this.$('#get-input').val(), 'banana');
       }
 
-      ['@test get helper value should be updatable using <Input> and (mut) - dynamic nested key'](
-        assert
-      ) {
-        this.render(
-          `<Input @type='text' @value={{mut (get this.source this.key)}} id='get-input'/>`,
-          {
-            source: {
-              apple: {
-                gala: 'gala',
-                mcintosh: 'mcintosh',
-              },
-              banana: 'banana',
+      ['@test get helper value should be updatable using <Input> - dynamic nested key'](assert) {
+        this.render(`<Input @type='text' @value={{get this.source this.key}} id='get-input'/>`, {
+          source: {
+            apple: {
+              gala: 'gala',
+              mcintosh: 'mcintosh',
             },
-            key: 'apple.mcintosh',
-          }
-        );
+            banana: 'banana',
+          },
+          key: 'apple.mcintosh',
+        });
 
         assert.strictEqual(this.$('#get-input').val(), 'mcintosh');
 

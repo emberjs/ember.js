@@ -51,7 +51,7 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         this.add(
           'template:home',
           precompileTemplate(
-            `<LinkTo @route='dashboard'>Dashboard</LinkTo><Input @type="checkbox" id='filters-checkbox' checked={{mut this.filters.shared}} />`
+            `<LinkTo @route='dashboard'>Dashboard</LinkTo><Input @type="checkbox" id='filters-checkbox' checked={{this.filters.shared}} />`
           )
         );
         this.add('template:dashboard', precompileTemplate(`<LinkTo @route="home">Home</LinkTo>`));

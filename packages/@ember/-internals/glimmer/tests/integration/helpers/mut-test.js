@@ -1,4 +1,11 @@
-import { RenderingTestCase, moduleFor, runTask } from 'internal-test-helpers';
+import {
+  RenderingTestCase,
+  moduleFor,
+  runTask,
+  testUnless,
+  expectMutHelperDeprecation,
+} from 'internal-test-helpers';
+import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
 import { set, get } from '@ember/object';
 import { precompileTemplate } from '@ember/template-compilation';
@@ -10,7 +17,8 @@ import { tracked } from '@glimmer/tracking';
 moduleFor(
   'Helpers test: {{mut}}',
   class extends RenderingTestCase {
-    ['@test a simple mutable binding using `mut` propagates properly']() {
+    [`${testUnless(DEPRECATIONS.DEPRECATE_MUT_HELPER.isRemoved)} a simple mutable binding using \`mut\` propagates properly`]() {
+      expectMutHelperDeprecation();
       this.owner.register(
         'component:bottom-mut',
         setComponentTemplate(
@@ -45,7 +53,8 @@ moduleFor(
       this.assertText('12');
     }
 
-    ['@test a simple mutable binding using `mut` inserts into the DOM']() {
+    [`${testUnless(DEPRECATIONS.DEPRECATE_MUT_HELPER.isRemoved)} a simple mutable binding using \`mut\` inserts into the DOM`]() {
+      expectMutHelperDeprecation();
       this.owner.register(
         'component:bottom-mut',
         setComponentTemplate(
@@ -80,7 +89,7 @@ moduleFor(
       this.assertText('[12]12');
     }
 
-    ['@test passing a literal results in a assertion']() {
+    [`${testUnless(DEPRECATIONS.DEPRECATE_MUT_HELPER.isRemoved)} passing a literal results in a assertion`]() {
       this.owner.register(
         'component:bottom-mut',
         setComponentTemplate(precompileTemplate('{{@setMe}}'), class extends Component {})
@@ -91,7 +100,7 @@ moduleFor(
       }, 'You can only pass a path to mut');
     }
 
-    ['@test passing the result of a helper invocation results in an assertion']() {
+    [`${testUnless(DEPRECATIONS.DEPRECATE_MUT_HELPER.isRemoved)} passing the result of a helper invocation results in an assertion`]() {
       this.owner.register(
         'component:bottom-mut',
         setComponentTemplate(precompileTemplate('{{@setMe}}'), class extends Component {})
@@ -102,7 +111,8 @@ moduleFor(
       }, 'You can only pass a path to mut');
     }
 
-    ['@test mutable bindings work inside of yielded content']() {
+    [`${testUnless(DEPRECATIONS.DEPRECATE_MUT_HELPER.isRemoved)} mutable bindings work inside of yielded content`]() {
+      expectMutHelperDeprecation();
       this.owner.register(
         'component:bottom-mut',
         setComponentTemplate(precompileTemplate('{{yield}}'), class extends Component {})
@@ -133,7 +143,8 @@ moduleFor(
       this.assertText('Matthew Beale');
     }
 
-    ['@test a mutable binding with a backing getter is updated when the upstream property invalidates #11023']() {
+    [`${testUnless(DEPRECATIONS.DEPRECATE_MUT_HELPER.isRemoved)} a mutable binding with a backing getter is updated when the upstream property invalidates #11023`]() {
+      expectMutHelperDeprecation();
       let middle;
 
       this.owner.register(

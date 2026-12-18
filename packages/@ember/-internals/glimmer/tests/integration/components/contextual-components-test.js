@@ -1,5 +1,14 @@
 import { DEBUG } from '@glimmer/env';
-import { moduleFor, RenderingTestCase, applyMixins, strip, runTask } from 'internal-test-helpers';
+import {
+  moduleFor,
+  RenderingTestCase,
+  applyMixins,
+  strip,
+  runTask,
+  testUnless,
+  expectMutHelperDeprecation,
+} from 'internal-test-helpers';
+import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
 import { action } from '@ember/object';
 
@@ -1382,7 +1391,10 @@ class MutableParamTestGenerator {
 
   generate({ title, setup }) {
     return {
-      [`@test parameters in a contextual component are mutable when value is a ${title}`](assert) {
+      [`${testUnless(DEPRECATIONS.DEPRECATE_MUT_HELPER.isRemoved)} parameters in a contextual component are mutable when value is a ${title}`](
+        assert
+      ) {
+        expectMutHelperDeprecation();
         this.owner.register(
           'component:change-button',
           setComponentTemplate(
