@@ -3,8 +3,6 @@ import getPathOption from 'ember-cli-get-component-path-option';
 import normalizeEntityName from 'ember-cli-normalize-entity-name';
 import { generateComponentSignature } from '../-utils.js';
 
-import typescriptBlueprintPolyfill from 'ember-cli-typescript-blueprint-polyfill';
-
 // intentionally avoiding use-edition-detector
 export default {
   description: 'Generates a component class.',
@@ -35,11 +33,6 @@ export default {
       aliases: [{ fs: 'flat' }, { ns: 'nested' }],
     },
   ],
-
-  init() {
-    this._super && this._super.init.apply(this, arguments);
-    typescriptBlueprintPolyfill(this);
-  },
 
   fileMapTokens(options) {
     let commandOptions = this.options;

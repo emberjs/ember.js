@@ -1,15 +1,9 @@
-import typescriptBlueprintPolyfill from 'ember-cli-typescript-blueprint-polyfill';
 import { modulePrefixForProject } from '../-utils.js';
 
 export default {
   description: 'Generates a service unit test.',
 
   shouldTransformTypeScript: true,
-
-  init() {
-    this._super && this._super.init.apply(this, arguments);
-    typescriptBlueprintPolyfill(this);
-  },
 
   fileMapTokens() {
     return {

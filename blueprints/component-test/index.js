@@ -3,7 +3,6 @@ import stringUtil from 'ember-cli-string-utils';
 import getPathOption from 'ember-cli-get-component-path-option';
 import semver from 'semver';
 
-import typescriptBlueprintPolyfill from 'ember-cli-typescript-blueprint-polyfill';
 import { modulePrefixForProject } from '../-utils.js';
 
 function invocationFor(options) {
@@ -21,11 +20,6 @@ export default {
   description: 'Generates a component integration or unit test.',
 
   shouldTransformTypeScript: true,
-
-  init() {
-    this._super && this._super.init.apply(this, arguments);
-    typescriptBlueprintPolyfill(this);
-  },
 
   availableOptions: [
     {
