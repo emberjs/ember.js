@@ -15,6 +15,9 @@
      While doing so, keep track of the full list of emitted modules for the sake
      of step (3).
 
+     A module that does not exist at runtime gets a private name, so that only
+     runtime modules are importable. `rollup.config.mjs` supplies that list.
+
   3. Check that each module emitted is included in `types/stable/index.d.ts`, if
      and only if it also appears in a list of stable types modules defined in
      this script, so that they all "show up" to end users. That list will
@@ -45,6 +48,7 @@ import {
 } from '@babel/types';
 import { builders as b, visit } from 'ast-types';
 import { parse, print } from 'recast';
+import { runtimeModuleNames } from '../rollup.config.mjs';
 
 const MODULES_PLACEHOLDER = '~~~MODULES GO HERE~~~';
 
@@ -98,6 +102,28 @@ ${MODULES_PLACEHOLDER}
 
 const TYPES_DIR = path.join('types', 'stable');
 
+/**
+ * Modules that do not exist at runtime get a name under this prefix.
+ *
+ * Public modules can still refer to them.
+ *
+ * They do not keep their source path as a name.
+ * An import of that path would type-check and then fail at runtime.
+ *
+ * The prefix is not a package path, so no resolver maps it to a file.
+ * An `ember-source/` prefix resolves through our own `exports`.
+ */
+const PRIVATE_PREFIX = 'ember-source:private/';
+
+/**
+ * Maps a declared module name to the name that we publish it under.
+ *
+ * Filled in by `main()` before any module is rewritten.
+ *
+ * @type {Map<string, string>}
+ */
+const publishedNames = new Map();
+
 async function main() {
   await fs.rm(TYPES_DIR, { recursive: true, force: true });
   await fs.mkdir(TYPES_DIR, { recursive: true });
@@ -130,6 +156,12 @@ async function main() {
   let missing = excludes.filter((excluded) => !allModules.includes(excluded));
   if (missing.length) console.error('Did not capture modules:', ...missing);
 
+  let publicModules = findPublicModules(allModules);
+  for (let moduleName of allModules) {
+    let name = toModuleName(moduleName);
+    publishedNames.set(name, publicModules.has(name) ? name : PRIVATE_PREFIX + name);
+  }
+
   // However, we only want to process (i.e. rewrite) a subset of the modules.
   let modulesToProcess = allModules.filter((moduleName) => !excludes.includes(moduleName));
   let status = await doOrDie(async () => {
@@ -159,6 +191,52 @@ async function main() {
   });
 
   process.exit(status === 'success' ? 0 : 1);
+}
+
+/**
+ * A module is public if it exists at runtime.
+ *
+ * Packages that ember-source does not ship at runtime, such as
+ * `@glimmer/syntax`, keep a public root module, as they did before.
+ * Their nested modules are private.
+ *
+ * @param {string[]} allModules the emitted `.d.ts` files, relative to `TYPES_DIR`
+ * @returns {Set<string>}
+ */
+function findPublicModules(allModules) {
+  let runtimeNames = runtimeModuleNames();
+  let publicModules = new Set(runtimeNames);
+
+  let runtimePackages = new Set();
+  for (let name of runtimeNames) {
+    runtimePackages.add(packageOf(name));
+  }
+
+  for (let moduleName of allModules) {
+    let name = toModuleName(moduleName);
+    if (name === packageOf(name) && !runtimePackages.has(name)) {
+      publicModules.add(name);
+    }
+  }
+
+  return publicModules;
+}
+
+/**
+ * @param {string} name a module name, such as `@ember/routing/lib/dsl`
+ * @returns {string} its package, such as `@ember/routing`
+ */
+function packageOf(name) {
+  let depth = name.startsWith('@ember/-internals/') ? 3 : name.startsWith('@') ? 2 : 1;
+  return name.split('/').slice(0, depth).join('/');
+}
+
+/**
+ * @param {string} name a declared module name
+ * @returns {string} the name to publish it under
+ */
+function toPublishedName(name) {
+  return publishedNames.get(name) ?? name;
 }
 
 const REMAPPED_LOCATION_MODULES = [];
@@ -286,6 +364,7 @@ export function rewriteModule(code, filePath) {
       // always have a string literal, while `declare namespace` will have an
       // actual identifier instead.
       if (path.node.id.type == 'StringLiteral') {
+        path.node.id.value = toPublishedName(path.node.id.value);
         otherModuleDeclarations.push(path.node);
         path.prune(path.node);
       } else {
@@ -383,7 +462,7 @@ export function rewriteModule(code, filePath) {
   let newAST = b.file(
     b.program([
       b.declareModule(
-        b.identifier(`'${toModuleName(filePath)}'`),
+        b.identifier(`'${toPublishedName(toModuleName(filePath))}'`),
         b.blockStatement(ast.program.body)
       ),
       ...otherModuleDeclarations,
@@ -430,13 +509,24 @@ function toModuleName(modulePath) {
 }
 
 /**
-  Rewrite a specifier as the absolute module name it refers to.
+  Rewrite a specifier as the published name of the module it refers to.
 
   @param {string} filePath The path of the host module, relative to `TYPES_DIR`.
   @param {string} specifier The name of the module it is importing.
   @return {string}
  */
 function normalizeSpecifier(filePath, specifier) {
+  return toPublishedName(absoluteSpecifier(filePath, specifier));
+}
+
+/**
+  Rewrite a specifier as the absolute module name it refers to.
+
+  @param {string} filePath The path of the host module, relative to `TYPES_DIR`.
+  @param {string} specifier The name of the module it is importing.
+  @return {string}
+ */
+function absoluteSpecifier(filePath, specifier) {
   // One particularly degenerate case is `import()` type annotations which TS
   // generates as relative paths, e.g. `'../../@ember/object'`, since we cannot
   // yet use project references and therefore also cannot use dependencies

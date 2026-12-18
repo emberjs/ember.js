@@ -1,8 +1,10 @@
 import EmberObject from 'ember-source/@ember/object/index.js';
 import Application from 'ember-source/@ember/application/index.js';
 import ApplicationInstance from 'ember-source/@ember/application/instance.js';
-import RegistryProxyMixin from 'ember-source/@ember/-internals/runtime/lib/mixins/registry_proxy.js';
-import ContainerProxyMixin from 'ember-source/@ember/-internals/runtime/lib/mixins/container_proxy.js';
+import {
+  RegistryProxyMixin,
+  ContainerProxyMixin,
+} from 'ember-source/@ember/-internals/runtime/index.js';
 import { Registry } from 'ember-source/@ember/-internals/container/index.js';
 
 export default function buildOwner(resolver, bootOptions = {}) {
