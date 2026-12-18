@@ -356,6 +356,7 @@ module.exports = {
     'optionsForType',
     'or',
     'outlet',
+    'overrideService',
     'ownerInjection',
     'pageTitle',
     'paramNames',

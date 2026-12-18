@@ -2,8 +2,12 @@ import { getOwner } from '@ember/-internals/owner';
 import { assert } from '@ember/debug';
 import { DEBUG } from '@glimmer/env';
 import { computed } from './computed';
-import type { DecoratorPropertyDescriptor, ElementDescriptor } from './decorator';
-import { isElementDescriptor } from './decorator';
+import type {
+  DecoratorPropertyDescriptor,
+  ElementDescriptor,
+  ExtendedMethodDecorator,
+} from './decorator';
+import { descriptorForDecorator, isElementDescriptor, setClassicDecorator } from './decorator';
 import { defineProperty } from './properties';
 import {
   type Decorator,
@@ -52,18 +56,11 @@ function inject(
   ...args: [] | [name: string] | ElementDescriptor | [value: unknown, context: DecoratorContext]
 ): InjectionDecorator | DecoratorPropertyDescriptor | void {
   assert('a string type must be provided to inject', typeof type === 'string');
-  let elementDescriptor;
-  let modernArgs: Parameters<Decorator> | undefined;
+  let decoratorArgs: ElementDescriptor | Parameters<Decorator> | undefined;
   let name: string | undefined;
 
-  if (isModernDecoratorArgs(args)) {
-    let dec = identifyModernDecoratorArgs(args);
-    if (dec.kind !== 'field') {
-      return inject2023(type, undefined, args);
-    }
-    modernArgs = args;
-  } else if (isElementDescriptor(args)) {
-    elementDescriptor = args;
+  if (isModernDecoratorArgs(args) || isElementDescriptor(args)) {
+    decoratorArgs = args;
   } else if (typeof args[0] === 'string') {
     name = args[0];
   }
@@ -86,6 +83,29 @@ function inject(
     });
   }
 
+  return injectWith(getInjection, decoratorArgs);
+}
+
+/**
+  Builds the read-only injected property for a getter.
+
+  `@ember/service` uses it for class keys, which do not go
+  through `owner.lookup`.
+
+  @private
+*/
+export function injectWith(
+  getInjection: (this: any, propertyName: string) => unknown,
+  args?: ElementDescriptor | Parameters<Decorator>
+): InjectionDecorator | DecoratorPropertyDescriptor | void {
+  if (args && isModernDecoratorArgs(args)) {
+    let dec = identifyModernDecoratorArgs(args);
+
+    if (dec.kind !== 'field') {
+      return inject2023(getInjection, args);
+    }
+  }
+
   let decorator = computed({
     get: getInjection,
 
@@ -94,43 +114,48 @@ function inject(
     },
   });
 
-  if (elementDescriptor) {
-    return decorator(elementDescriptor[0], elementDescriptor[1], elementDescriptor[2]);
-  } else if (modernArgs) {
+  if (args && isElementDescriptor(args)) {
+    return decorator(args[0], args[1], args[2]);
+  } else if (args) {
     // TODO: cast is a lie, keeping the public types unchanged for now
-    return (decorator as unknown as (...args: unknown[]) => undefined)(...modernArgs);
-  } else {
-    return decorator;
+    return (decorator as unknown as (...args: unknown[]) => undefined)(...args);
   }
+
+  /**
+    The computed decorator has no case for stage 3 accessors,
+    so `@service('name') accessor x` goes to `inject2023`.
+    The wrapper shares the descriptor of the computed decorator,
+    so `.extend({ x: service('name') })` still sees a computed property.
+  */
+  let injection = function INJECTION_DECORATOR(...decoratorArgs: unknown[]) {
+    if (isModernDecoratorArgs(decoratorArgs) && decoratorArgs[1].kind !== 'field') {
+      return inject2023(getInjection, decoratorArgs);
+    }
+
+    return (decorator as unknown as (...args: unknown[]) => unknown)(...decoratorArgs);
+  } as unknown as ExtendedMethodDecorator;
+
+  setClassicDecorator(injection, descriptorForDecorator(decorator)!);
+  Object.setPrototypeOf(injection, Object.getPrototypeOf(decorator));
+
+  // TODO: cast is a lie, keeping the public types unchanged for now
+  return injection as unknown as InjectionDecorator;
 }
 
 // Fields go through the same computed-based path as legacy decorators; this
 // handles `@service accessor foo` and errors on unsupported kinds.
-function inject2023(type: string, name: string | undefined, args: Parameters<Decorator>) {
+function inject2023(
+  getInjection: (this: any, propertyName: string) => unknown,
+  args: Parameters<Decorator>
+) {
   const dec = identifyModernDecoratorArgs(args);
-
-  function getInjection(this: any) {
-    let owner = getOwner(this) || this.container; // fallback to `container` for backwards compat
-
-    assert(
-      `Attempting to lookup an injected property on an object without a container, ensure that the object was instantiated via a container.`,
-      Boolean(owner)
-    );
-
-    return owner.lookup(`${type}:${name || (dec.context.name as string)}`);
-  }
-
-  if (DEBUG) {
-    DEBUG_INJECTION_FUNCTIONS.set(getInjection, {
-      type,
-      name,
-    });
-  }
 
   switch (dec.kind) {
     case 'accessor':
       return {
-        get: getInjection,
+        get(this: object) {
+          return getInjection.call(this, dec.context.name as string);
+        },
         set(this: object, value: unknown) {
           Object.defineProperty(this, dec.context.name, { value });
         },
