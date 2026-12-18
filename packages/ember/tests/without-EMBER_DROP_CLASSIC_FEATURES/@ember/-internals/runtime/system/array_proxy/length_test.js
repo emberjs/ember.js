@@ -175,9 +175,13 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         assert.deepEqual(obj.content, ['foo'], 'content length was truncated');
       }
 
-      async [`${testUnless(REMOVED || DEPRECATIONS.DEPRECATE_ARRAY_PROXY.isRemoved)} @test array proxy + aliasedProperty complex test`](
+      async [`${testUnless(REMOVED || DEPRECATIONS.DEPRECATE_ARRAY_PROXY.isRemoved || DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isRemoved)} @test array proxy + aliasedProperty complex test`](
         assert
       ) {
+        if (DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isEnabled) {
+          expectDeprecation(/from `@ember\/object(\/observers)?` is deprecated/);
+        }
+
         expectDeprecation(
           /from `@ember\/object\/computed` is deprecated/,
           DEPRECATIONS.DEPRECATE_COMPUTED_MACROS.isEnabled

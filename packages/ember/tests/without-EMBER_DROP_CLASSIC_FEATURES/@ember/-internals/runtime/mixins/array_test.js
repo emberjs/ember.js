@@ -118,7 +118,13 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
     'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: mixins/array/arrayContent[Will|Did]Change',
     class extends AbstractTestCase {
-      async [`${testUnless(MIXIN.isRemoved)} @test should notify observers of []`](assert) {
+      async [`${testUnless(MIXIN.isRemoved || DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isRemoved)} @test should notify observers of []`](
+        assert
+      ) {
+        if (DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isEnabled) {
+          expectDeprecation(/from `@ember\/object(\/observers)?` is deprecated/);
+        }
+
         expectMixinDeprecation();
 
         obj = DummyArray.extend({
@@ -171,9 +177,13 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         obj = undefined;
       }
 
-      async [`${testUnless(MIXIN.isRemoved)} @test should notify observers when call with no params`](
+      async [`${testUnless(MIXIN.isRemoved || DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isRemoved)} @test should notify observers when call with no params`](
         assert
       ) {
+        if (DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isEnabled) {
+          expectDeprecation(/from `@ember\/object(\/observers)?` is deprecated/);
+        }
+
         arrayContentWillChange(obj);
         await runLoopSettled();
 
@@ -186,9 +196,13 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
       }
 
       // API variation that included items only
-      async [`${testUnless(MIXIN.isRemoved)} @test should not notify when passed lengths are same`](
+      async [`${testUnless(MIXIN.isRemoved || DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isRemoved)} @test should not notify when passed lengths are same`](
         assert
       ) {
+        if (DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isEnabled) {
+          expectDeprecation(/from `@ember\/object(\/observers)?` is deprecated/);
+        }
+
         arrayContentWillChange(obj, 0, 1, 1);
         await runLoopSettled();
 
@@ -200,9 +214,13 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         assert.equal(obj._after, 0);
       }
 
-      async [`${testUnless(MIXIN.isRemoved)} @test should notify when passed lengths are different`](
+      async [`${testUnless(MIXIN.isRemoved || DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isRemoved)} @test should notify when passed lengths are different`](
         assert
       ) {
+        if (DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isEnabled) {
+          expectDeprecation(/from `@ember\/object(\/observers)?` is deprecated/);
+        }
+
         arrayContentWillChange(obj, 0, 1, 2);
         await runLoopSettled();
 
@@ -417,10 +435,14 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
       }
 
       async [`${testUnless(
-        EMBER_A.isRemoved
+        EMBER_A.isRemoved || DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isRemoved
       )} @test observers that contain @each in the path should fire only once the first time they are accessed`](
         assert
       ) {
+        if (DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isEnabled) {
+          expectDeprecation(/from `@ember\/object(\/observers)?` is deprecated/);
+        }
+
         expectDeprecation(/`A` from `@ember\/array` is deprecated/, EMBER_A.isEnabled);
 
         let count = 0;

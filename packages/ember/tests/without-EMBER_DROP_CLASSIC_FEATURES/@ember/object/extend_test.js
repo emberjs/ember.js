@@ -1,6 +1,13 @@
+import { DEPRECATIONS } from '@ember/-internals/deprecations';
 import { computed, get } from '@ember/object';
 import EmberObject, { observer } from '@ember/object';
-import { moduleFor, AbstractTestCase, runLoopSettled } from 'internal-test-helpers';
+import {
+  moduleFor,
+  AbstractTestCase,
+  runLoopSettled,
+  expectDeprecation,
+  testUnless,
+} from 'internal-test-helpers';
 
 if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
@@ -123,7 +130,14 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         );
       }
 
-      async ['@test Overriding a computed property with an observer'](assert) {
+      async [`${testUnless(DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isRemoved)} @test Overriding a computed property with an observer`](
+        assert
+      ) {
+        expectDeprecation(
+          /from `@ember\/object(\/observers)?` is deprecated/,
+          DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isEnabled
+        );
+
         let Parent = EmberObject.extend({
           foo: computed(function () {
             return 'FOO';

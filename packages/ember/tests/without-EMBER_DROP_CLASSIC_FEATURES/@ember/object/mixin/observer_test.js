@@ -24,9 +24,13 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         }
       }
 
-      async [`${testUnless(DEPRECATIONS.DEPRECATE_MIXINS.isRemoved)} @test global observer helper`](
+      async [`${testUnless(DEPRECATIONS.DEPRECATE_MIXINS.isRemoved || DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isRemoved)} @test global observer helper`](
         assert
       ) {
+        if (DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isEnabled) {
+          expectDeprecation(/from `@ember\/object(\/observers)?` is deprecated/);
+        }
+
         expectDeprecation(/Using mixins is deprecated/, DEPRECATIONS.DEPRECATE_MIXINS.isEnabled);
 
         let MyMixin = Mixin.create({
@@ -46,9 +50,13 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         assert.equal(get(obj, 'count'), 1, 'should invoke observer after change');
       }
 
-      async [`${testUnless(DEPRECATIONS.DEPRECATE_MIXINS.isRemoved)} @test global observer helper takes multiple params`](
+      async [`${testUnless(DEPRECATIONS.DEPRECATE_MIXINS.isRemoved || DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isRemoved)} @test global observer helper takes multiple params`](
         assert
       ) {
+        if (DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isEnabled) {
+          expectDeprecation(/from `@ember\/object(\/observers)?` is deprecated/);
+        }
+
         expectDeprecation(/Using mixins is deprecated/, DEPRECATIONS.DEPRECATE_MIXINS.isEnabled);
 
         let MyMixin = Mixin.create({
@@ -74,9 +82,13 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         await runLoopSettled();
       }
 
-      async [`${testUnless(DEPRECATIONS.DEPRECATE_MIXINS.isRemoved)} @test replacing observer should remove old observer`](
+      async [`${testUnless(DEPRECATIONS.DEPRECATE_MIXINS.isRemoved || DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isRemoved)} @test replacing observer should remove old observer`](
         assert
       ) {
+        if (DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isEnabled) {
+          expectDeprecation(/from `@ember\/object(\/observers)?` is deprecated/);
+        }
+
         expectDeprecation(/Using mixins is deprecated/, DEPRECATIONS.DEPRECATE_MIXINS.isEnabled);
 
         let MyMixin = Mixin.create({
@@ -107,9 +119,13 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         assert.equal(get(obj, 'count'), 10, 'should invoke observer after change');
       }
 
-      async [`${testUnless(DEPRECATIONS.DEPRECATE_MIXINS.isRemoved)} @test observing chain with property before`](
+      async [`${testUnless(DEPRECATIONS.DEPRECATE_MIXINS.isRemoved || DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isRemoved)} @test observing chain with property before`](
         assert
       ) {
+        if (DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isEnabled) {
+          expectDeprecation(/from `@ember\/object(\/observers)?` is deprecated/);
+        }
+
         expectDeprecation(/Using mixins is deprecated/, DEPRECATIONS.DEPRECATE_MIXINS.isEnabled);
 
         let obj2 = { baz: 'baz' };
@@ -131,9 +147,13 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         assert.equal(get(obj, 'count'), 1, 'should invoke observer after change');
       }
 
-      async [`${testUnless(DEPRECATIONS.DEPRECATE_MIXINS.isRemoved)} @test observing chain with property after`](
+      async [`${testUnless(DEPRECATIONS.DEPRECATE_MIXINS.isRemoved || DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isRemoved)} @test observing chain with property after`](
         assert
       ) {
+        if (DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isEnabled) {
+          expectDeprecation(/from `@ember\/object(\/observers)?` is deprecated/);
+        }
+
         expectDeprecation(/Using mixins is deprecated/, DEPRECATIONS.DEPRECATE_MIXINS.isEnabled);
 
         let obj2 = { baz: 'baz' };
@@ -155,9 +175,13 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         assert.equal(get(obj, 'count'), 1, 'should invoke observer after change');
       }
 
-      async [`${testUnless(DEPRECATIONS.DEPRECATE_MIXINS.isRemoved)} @test observing chain with property in mixin applied later`](
+      async [`${testUnless(DEPRECATIONS.DEPRECATE_MIXINS.isRemoved || DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isRemoved)} @test observing chain with property in mixin applied later`](
         assert
       ) {
+        if (DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isEnabled) {
+          expectDeprecation(/from `@ember\/object(\/observers)?` is deprecated/);
+        }
+
         expectDeprecation(/Using mixins is deprecated/, DEPRECATIONS.DEPRECATE_MIXINS.isEnabled);
 
         let obj2 = { baz: 'baz' };
@@ -183,9 +207,13 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         assert.equal(get(obj, 'count'), 1, 'should invoke observer after change');
       }
 
-      async [`${testUnless(DEPRECATIONS.DEPRECATE_MIXINS.isRemoved)} @test observing chain with existing property`](
+      async [`${testUnless(DEPRECATIONS.DEPRECATE_MIXINS.isRemoved || DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isRemoved)} @test observing chain with existing property`](
         assert
       ) {
+        if (DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isEnabled) {
+          expectDeprecation(/from `@ember\/object(\/observers)?` is deprecated/);
+        }
+
         expectDeprecation(/Using mixins is deprecated/, DEPRECATIONS.DEPRECATE_MIXINS.isEnabled);
 
         let obj2 = { baz: 'baz' };
@@ -206,9 +234,13 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         assert.equal(get(obj, 'count'), 1, 'should invoke observer after change');
       }
 
-      async [`${testUnless(DEPRECATIONS.DEPRECATE_MIXINS.isRemoved)} @test observing chain with property in mixin before`](
+      async [`${testUnless(DEPRECATIONS.DEPRECATE_MIXINS.isRemoved || DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isRemoved)} @test observing chain with property in mixin before`](
         assert
       ) {
+        if (DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isEnabled) {
+          expectDeprecation(/from `@ember\/object(\/observers)?` is deprecated/);
+        }
+
         expectDeprecation(/Using mixins is deprecated/, DEPRECATIONS.DEPRECATE_MIXINS.isEnabled);
 
         let obj2 = { baz: 'baz' };
@@ -230,9 +262,13 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         assert.equal(get(obj, 'count'), 1, 'should invoke observer after change');
       }
 
-      async [`${testUnless(DEPRECATIONS.DEPRECATE_MIXINS.isRemoved)} @test observing chain with property in mixin after`](
+      async [`${testUnless(DEPRECATIONS.DEPRECATE_MIXINS.isRemoved || DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isRemoved)} @test observing chain with property in mixin after`](
         assert
       ) {
+        if (DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isEnabled) {
+          expectDeprecation(/from `@ember\/object(\/observers)?` is deprecated/);
+        }
+
         expectDeprecation(/Using mixins is deprecated/, DEPRECATIONS.DEPRECATE_MIXINS.isEnabled);
 
         let obj2 = { baz: 'baz' };
@@ -254,9 +290,13 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         assert.equal(get(obj, 'count'), 1, 'should invoke observer after change');
       }
 
-      async [`${testUnless(DEPRECATIONS.DEPRECATE_MIXINS.isRemoved)} @test observing chain with overridden property`](
+      async [`${testUnless(DEPRECATIONS.DEPRECATE_MIXINS.isRemoved || DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isRemoved)} @test observing chain with overridden property`](
         assert
       ) {
+        if (DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isEnabled) {
+          expectDeprecation(/from `@ember\/object(\/observers)?` is deprecated/);
+        }
+
         expectDeprecation(/Using mixins is deprecated/, DEPRECATIONS.DEPRECATE_MIXINS.isEnabled);
 
         let obj2 = { baz: 'baz' };

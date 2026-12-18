@@ -64,8 +64,15 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         assert.equal(o.get('foo'), 'bar');
       }
 
-      ['@test sets up mandatory setters for simple properties watched with observers'](assert) {
+      [`${testUnless(DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isRemoved)} @test sets up mandatory setters for simple properties watched with observers`](
+        assert
+      ) {
         if (DEBUG) {
+          expectDeprecation(
+            /from `@ember\/object(\/observers)?` is deprecated/,
+            DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isEnabled
+          );
+
           let MyClass = EmberObject.extend({
             foo: null,
             bar: null,
@@ -144,8 +151,15 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         }
       }
 
-      ['@test does not sets up separate mandatory setters on getters'](assert) {
+      [`${testUnless(DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isRemoved)} @test does not sets up separate mandatory setters on getters`](
+        assert
+      ) {
         if (DEBUG) {
+          expectDeprecation(
+            /from `@ember\/object(\/observers)?` is deprecated/,
+            DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isEnabled
+          );
+
           let MyClass = EmberObject.extend({
             get foo() {
               return 'bar';
@@ -166,8 +180,15 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         }
       }
 
-      ['@test does not sets up separate mandatory setters on arrays'](assert) {
+      [`${testUnless(DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isRemoved)} @test does not sets up separate mandatory setters on arrays`](
+        assert
+      ) {
         if (DEBUG) {
+          expectDeprecation(
+            /from `@ember\/object(\/observers)?` is deprecated/,
+            DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isEnabled
+          );
+
           let arr = [123];
 
           addObserver(arr, 0, function () {});

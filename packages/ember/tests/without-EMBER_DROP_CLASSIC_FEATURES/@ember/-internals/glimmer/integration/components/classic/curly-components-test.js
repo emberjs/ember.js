@@ -2084,9 +2084,13 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
           this.assertText('things');
         }
 
-        async ['@test didReceiveAttrs fires after .init() but before observers become active'](
+        async [`${testUnless(DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isRemoved)} @test didReceiveAttrs fires after .init() but before observers become active`](
           assert
         ) {
+          if (DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isEnabled) {
+            expectDeprecation(/from `@ember\/object(\/observers)?` is deprecated/);
+          }
+
           expectClassicComponentDeprecation();
 
           let barCopyDidChangeCount = 0;

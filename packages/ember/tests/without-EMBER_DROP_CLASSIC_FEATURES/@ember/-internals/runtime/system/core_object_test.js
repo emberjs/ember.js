@@ -1,3 +1,4 @@
+import { DEPRECATIONS } from '@ember/-internals/deprecations';
 import { getOwner, setOwner } from '@ember/-internals/owner';
 import { get, set, observer } from '@ember/object';
 import CoreObject from '@ember/object/core';
@@ -7,6 +8,8 @@ import {
   buildOwner,
   runDestroy,
   runLoopSettled,
+  expectDeprecation,
+  testUnless,
 } from 'internal-test-helpers';
 import { track } from '@glimmer/validator';
 import { destroy } from '@glimmer/destroyable';
@@ -98,7 +101,14 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         TestObj.create(options);
       }
 
-      async ['@test observed properties are enumerable when set GH#14594'](assert) {
+      async [`${testUnless(DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isRemoved)} @test observed properties are enumerable when set GH#14594`](
+        assert
+      ) {
+        expectDeprecation(
+          /from `@ember\/object(\/observers)?` is deprecated/,
+          DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isEnabled
+        );
+
         let callCount = 0;
         let Test = CoreObject.extend({
           myProp: null,

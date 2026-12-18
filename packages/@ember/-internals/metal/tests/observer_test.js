@@ -1,3 +1,4 @@
+import { DEPRECATIONS } from '@ember/-internals/deprecations';
 import {
   changeProperties,
   addObserver,
@@ -12,7 +13,13 @@ import {
 } from '..';
 import { observer } from '@ember/object';
 import { mixin } from '@ember/object/mixin';
-import { moduleFor, AbstractTestCase, runLoopSettled } from 'internal-test-helpers';
+import {
+  moduleFor,
+  AbstractTestCase,
+  runLoopSettled,
+  expectDeprecation,
+  testUnless,
+} from 'internal-test-helpers';
 import { destroy } from '@glimmer/destroyable';
 import { meta as metaFor } from '@ember/-internals/meta';
 
@@ -35,7 +42,12 @@ moduleFor(
       }
     }
 
-    ['@test observer should assert to invalid input']() {
+    [`${testUnless(DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isRemoved)} @test observer should assert to invalid input`]() {
+      expectDeprecation(
+        /from `@ember\/object(\/observers)?` is deprecated/,
+        DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isEnabled
+      );
+
       expectAssertion(() => {
         observer(() => {});
       }, 'observer called without valid path');
@@ -189,9 +201,14 @@ moduleFor(
       assert.equal(observerCount, 10, 'should continue to fire indefinitely');
     }
 
-    async ['@test observers watching multiple properties via brace expansion should fire when the properties change'](
+    async [`${testUnless(DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isRemoved)} @test observers watching multiple properties via brace expansion should fire when the properties change`](
       assert
     ) {
+      expectDeprecation(
+        /from `@ember\/object(\/observers)?` is deprecated/,
+        DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isEnabled
+      );
+
       obj = {};
       let count = 0;
 
@@ -217,9 +234,14 @@ moduleFor(
       assert.equal(count, 2, 'observer not invoked on unspecified property');
     }
 
-    async ['@test observers watching multiple properties via brace expansion should fire when dependent properties change'](
+    async [`${testUnless(DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isRemoved)} @test observers watching multiple properties via brace expansion should fire when dependent properties change`](
       assert
     ) {
+      expectDeprecation(
+        /from `@ember\/object(\/observers)?` is deprecated/,
+        DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isEnabled
+      );
+
       obj = { baz: 'Initial' };
       let count = 0;
 
@@ -433,7 +455,14 @@ moduleFor(
       assert.equal(count, 1, "removed observer shouldn't fire");
     }
 
-    async ['@test local observers can be removed'](assert) {
+    async [`${testUnless(DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isRemoved)} @test local observers can be removed`](
+      assert
+    ) {
+      expectDeprecation(
+        /from `@ember\/object(\/observers)?` is deprecated/,
+        DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isEnabled
+      );
+
       let barObserved = 0;
 
       obj = mixin(

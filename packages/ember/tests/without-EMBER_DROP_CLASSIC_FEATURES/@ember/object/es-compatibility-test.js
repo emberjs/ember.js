@@ -286,7 +286,7 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         SubEmberObject.metaForProperty('foo');
       }
 
-      [`${testUnless(DEPRECATIONS.DEPRECATE_EVENTED.isRemoved)} @test observes / removeObserver on / removeListener interop`](
+      [`${testUnless(DEPRECATIONS.DEPRECATE_EVENTED.isRemoved || DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isRemoved)} @test observes / removeObserver on / removeListener interop`](
         assert
       ) {
         let fooDidChangeBase = 0;
@@ -325,8 +325,9 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
               }
             };
           },
-          /`on\(\)` event decorator is deprecated/,
-          DEPRECATIONS.DEPRECATE_EVENTED.isEnabled
+          /(`on\(\)` event decorator|`observer` from `@ember\/object`) is deprecated/,
+          DEPRECATIONS.DEPRECATE_EVENTED.isEnabled ||
+            DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isEnabled
         );
 
         class B extends A {

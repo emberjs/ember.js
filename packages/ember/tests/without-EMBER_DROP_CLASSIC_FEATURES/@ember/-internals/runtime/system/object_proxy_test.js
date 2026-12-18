@@ -378,9 +378,13 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         );
       }
 
-      [`${testUnless(DEPRECATIONS.DEPRECATE_OBJECT_PROXY.isRemoved)} @test should not throw or deprecate when adding an observer to an ObjectProxy based class`](
+      [`${testUnless(DEPRECATIONS.DEPRECATE_OBJECT_PROXY.isRemoved || DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isRemoved)} @test should not throw or deprecate when adding an observer to an ObjectProxy based class`](
         assert
       ) {
+        if (DEPRECATIONS.DEPRECATE_EMBER_OBJECT_OBSERVERS.isEnabled) {
+          expectDeprecation(/from `@ember\/object(\/observers)?` is deprecated/);
+        }
+
         let obj = ObjectProxy.extend({
           observe: observer('foo', function () {}),
         }).create();
