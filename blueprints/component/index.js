@@ -1,4 +1,5 @@
-import chalk from 'chalk';
+/* eslint-disable-next-line n/no-unsupported-features/node-builtins -- styleText exists on every Node in engines except the end-of-life 21.0 to 21.6 */
+import { styleText } from 'node:util';
 import stringUtil from 'ember-cli-string-utils';
 import getPathOption from 'ember-cli-get-component-path-option';
 import normalizeEntityName from 'ember-cli-normalize-entity-name';
@@ -103,12 +104,12 @@ export default {
     if (options.componentAuthoringFormat === 'loose') {
       this.skippedJsFiles.forEach((file) => {
         let mapped = this.mapFile(file, this.savedLocals);
-        this.ui.writeLine(`  ${chalk.yellow('skip')} ${mapped}`);
+        this.ui.writeLine(`  ${styleText('yellow', 'skip')} ${mapped}`);
       });
 
       if (this.skippedJsFiles.size > 0) {
         let command = `ember generate component-class ${options.entity.name}`;
-        this.ui.writeLine(`  ${chalk.cyan('tip')} to add a class, run \`${command}\``);
+        this.ui.writeLine(`  ${styleText('cyan', 'tip')} to add a class, run \`${command}\``);
       }
     }
   },
