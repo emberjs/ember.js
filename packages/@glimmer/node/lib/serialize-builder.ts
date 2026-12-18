@@ -5,6 +5,7 @@ import type {
   Maybe,
   ModifierInstance,
   Nullable,
+  PlatformTrustedHTML,
   SimpleElement,
   SimpleNode,
   SimpleText,
@@ -55,7 +56,10 @@ class SerializeBuilder extends NewTreeBuilder implements TreeBuilder {
     }
   }
 
-  override __appendHTML(html: string): Bounds {
+  override __appendHTML(value: string | PlatformTrustedHTML): Bounds {
+    // A TrustedHTML only arrives here from an interactive render; serialized output is
+    // markup, so it is written as its string.
+    let html = String(value);
     let { tagName } = this.element;
 
     if (tagName === 'TITLE' || tagName === 'SCRIPT' || tagName === 'STYLE') {
