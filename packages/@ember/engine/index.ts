@@ -2,13 +2,12 @@ export { getEngineParent, setEngineParent } from './parent';
 
 import { canInvoke } from '@ember/-internals/utils/lib/invoke';
 import Controller from '@ember/controller';
-import Namespace from '@ember/application/namespace';
+import Namespace from '@ember/application/lib/namespace';
 import Registry from '@ember/-internals/container/lib/registry';
 import type { ResolverClass } from '@ember/-internals/container/lib/registry';
 import DAG from 'dag-map';
 import { assert } from '@ember/debug';
 import ContainerDebugAdapter from '@ember/debug/container-debug-adapter';
-import { get } from '@ember/-internals/metal/lib/property_get';
 import { set } from '@ember/-internals/metal/lib/property_set';
 import type { EngineInstanceOptions } from '@ember/engine/instance';
 import EngineInstance from '@ember/engine/instance';
@@ -17,6 +16,17 @@ import { setupEngineRegistry } from '@ember/-internals/glimmer/lib/setup-registr
 import type RegistryProxyMixin from '@ember/-internals/runtime/lib/mixins/registry_proxy';
 import InternalRegistryProxyMixin from '@ember/-internals/runtime/lib/mixins/registry_proxy-internal';
 import { StrictResolver } from './lib/strict-resolver';
+import {
+  addNamespace,
+  findNamespaces,
+  processNamespace,
+  removeNamespace,
+} from '@ember/-internals/metal/lib/namespace_search';
+import { getName, setName } from '@ember/-internals/utils/lib/name';
+import { guidFor } from '@ember/-internals/utils/lib/guid';
+import type Owner from '@ember/owner';
+import { getOwner, setOwner } from '@ember/-internals/owner';
+import { destroy, isDestroyed, isDestroying, registerDestructor } from '@glimmer/destroyable';
 
 function props(obj: object) {
   let properties = [];
@@ -40,6 +50,127 @@ export interface Initializer<T> {
 */
 
 /**
+  The base of `Engine` when the `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES` build flag is
+  set. It extends no other class.
+
+  `create(props)` assigns the props and then calls `init`, because the
+  constructor runs before the fields of subclasses exist. Teardown goes in
+  destructors that `registerDestructor` adds.
+*/
+class PlainEngineBase {
+  static create<T extends PlainEngineBase>(this: new (owner?: Owner) => T, props?: object): T {
+    let instance = new this(props === undefined ? undefined : getOwner(props));
+
+    if (props !== undefined) {
+      Object.assign(instance, props);
+    }
+
+    instance.init(props);
+
+    return instance;
+  }
+
+  declare __registry__: Registry;
+
+  constructor(owner?: Owner) {
+    if (owner !== undefined) {
+      setOwner(this, owner);
+    }
+  }
+
+  get isNamespace(): true {
+    return true;
+  }
+
+  get isDestroying(): boolean {
+    return isDestroying(this);
+  }
+
+  get isDestroyed(): boolean {
+    return isDestroyed(this);
+  }
+
+  init(_properties: object | undefined): void {
+    addNamespace(this);
+    registerDestructor(this, () => removeNamespace(this));
+  }
+
+  destroy(): this {
+    destroy(this);
+    return this;
+  }
+
+  toString(): string {
+    let existing_name =
+      (this as { name?: unknown }).name || (this as { modulePrefix?: unknown }).modulePrefix;
+    if (existing_name) {
+      assert("name wasn't a string", typeof existing_name === 'string');
+      return existing_name;
+    }
+    findNamespaces();
+    let name = getName(this);
+    if (name === undefined) {
+      name = guidFor(this);
+      setName(this, name);
+    }
+    return name;
+  }
+
+  nameClasses(): void {
+    processNamespace(this);
+  }
+
+  resolveRegistration(fullName: string) {
+    assert('fullName must be a proper full name', this.__registry__.isValidFullName(fullName));
+    return this.__registry__.resolve(fullName);
+  }
+
+  register(...args: Parameters<Registry['register']>) {
+    return this.__registry__.register(...args);
+  }
+
+  unregister(...args: Parameters<Registry['unregister']>) {
+    return this.__registry__.unregister(...args);
+  }
+
+  hasRegistration(...args: Parameters<Registry['has']>) {
+    return this.__registry__.has(...args);
+  }
+
+  registeredOption(...args: Parameters<Registry['getOption']>) {
+    return this.__registry__.getOption(...args);
+  }
+
+  registerOptions(...args: Parameters<Registry['options']>) {
+    return this.__registry__.options(...args);
+  }
+
+  registeredOptions(...args: Parameters<Registry['getOptions']>) {
+    return this.__registry__.getOptions(...args);
+  }
+
+  registerOptionsForType(...args: Parameters<Registry['optionsForType']>) {
+    return this.__registry__.optionsForType(...args);
+  }
+
+  registeredOptionsForType(...args: Parameters<Registry['getOptionsForType']>) {
+    return this.__registry__.getOptionsForType(...args);
+  }
+}
+
+/**
+  A function, so that builds with the flag do not create the classic base
+  when the module loads.
+*/
+function classicEngineBase() {
+  return Namespace.extend(InternalRegistryProxyMixin);
+}
+
+const EngineBase = (
+  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES ? PlainEngineBase : classicEngineBase()
+) as ReturnType<typeof classicEngineBase>;
+
+/**
   The `Engine` class contains core functionality for both applications and
   engines.
 
@@ -56,7 +187,7 @@ export interface Initializer<T> {
 */
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 interface Engine extends RegistryProxyMixin {}
-class Engine extends Namespace.extend(InternalRegistryProxyMixin) {
+class Engine extends EngineBase {
   static initializers: Record<string, Initializer<Engine>> = Object.create(null);
   static instanceInitializers: Record<string, Initializer<EngineInstance>> = Object.create(null);
 
@@ -313,7 +444,9 @@ class Engine extends Namespace.extend(InternalRegistryProxyMixin) {
       resolver: resolverFor(namespace),
     });
 
-    registry.set = set;
+    if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
+      registry.set = set;
+    }
 
     registry.register('application:main', namespace, { instantiate: false });
 
@@ -441,7 +574,10 @@ class Engine extends Namespace.extend(InternalRegistryProxyMixin) {
     B extends 'initializers' | 'instanceInitializers',
     T extends B extends 'initializers' ? Engine : EngineInstance,
   >(bucketName: B, cb: (name: string, initializer: Initializer<T> | undefined) => void) {
-    let initializersByName = get(this.constructor, bucketName) as Record<string, Initializer<T>>;
+    let initializersByName = (this.constructor as typeof Engine)[bucketName] as Record<
+      string,
+      Initializer<T>
+    >;
     let initializers = props(initializersByName);
     let graph = new DAG<Initializer<T>>();
     let initializer;
@@ -489,12 +625,20 @@ export function buildInitializerMethod<
     // prototypal inheritance. Without this, attempting to add initializers to the subclass would
     // pollute the parent class as well as other subclasses.
     // SAFETY: The superclass may be an Engine, we don't call unless we confirmed it was ok.
-    let superclass = this.superclass as typeof Engine;
+    let superclass = (
+      import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES
+        ? Object.getPrototypeOf(this)
+        : this.superclass
+    ) as typeof Engine;
     if (superclass[bucketName] !== undefined && superclass[bucketName] === this[bucketName]) {
-      let attrs = {
-        [bucketName]: Object.create(this[bucketName]),
-      };
-      this.reopenClass(attrs);
+      if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
+        this[bucketName] = Object.create(this[bucketName]);
+      } else {
+        let attrs = {
+          [bucketName]: Object.create(this[bucketName]),
+        };
+        this.reopenClass(attrs);
+      }
     }
 
     assert(
