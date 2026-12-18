@@ -64,6 +64,20 @@ function esmProdConfig() {
   });
 }
 
+/**
+ * The module names that exist at runtime, such as `@ember/routing/route`.
+ *
+ * `types/publish.mjs` uses this list so that the published types declare
+ * the same modules that consumers can import.
+ */
+export function runtimeModuleNames() {
+  let names = [];
+  for (let input of Object.keys(esmInputs())) {
+    names.push(input.replace(/^packages\//, '').replace(/\/index$/, ''));
+  }
+  return names;
+}
+
 function esmInputs() {
   return {
     ...renameEntrypoints(exposedDependencies(), (name) => join('packages', name, 'index')),
