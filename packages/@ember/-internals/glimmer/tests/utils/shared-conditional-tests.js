@@ -13,7 +13,7 @@ import { Helper, htmlSafe } from '@ember/-internals/glimmer';
 import { get, set } from '@ember/object';
 import EmberObject from '@ember/object';
 import ObjectProxy from '@ember/object/proxy';
-import { A, removeAt } from '@ember/array';
+import { A } from '@ember/array';
 import ArrayProxy from '@ember/array/proxy';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
@@ -357,7 +357,7 @@ export const ArrayTestCases = {
 
     this.assertText('T1F2');
 
-    runTask(() => removeAt(get(this.context, 'cond1'), 0));
+    runTask(() => get(this.context, 'cond1').removeAt(0));
 
     this.assertText('F1F2');
 
@@ -421,7 +421,7 @@ export const ArrayTestCases = {
 
     this.assertText('T1F2');
 
-    runTask(() => removeAt(get(this.context, 'cond1.content'), 0));
+    runTask(() => get(this.context, 'cond1.content').removeAt(0));
 
     this.assertText('F1F2');
 

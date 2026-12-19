@@ -1,40 +1,64 @@
 import { makeArray } from '..';
-import { moduleFor, AbstractTestCase as TestCase } from 'internal-test-helpers';
+import { DEPRECATIONS } from '@ember/-internals/deprecations';
+import {
+  moduleFor,
+  AbstractTestCase as TestCase,
+  expectDeprecation,
+  testUnless,
+} from 'internal-test-helpers';
+
+let { isEnabled, isRemoved } = DEPRECATIONS.DEPRECATE_EMBER_ARRAY_FUNCTIONS;
 
 moduleFor(
   'Ember.makeArray',
   class extends TestCase {
-    ['@test undefined'](assert) {
+    [`${testUnless(isRemoved)} @test undefined`](assert) {
+      expectDeprecation(/`makeArray` from `@ember\/array` is deprecated/, isEnabled);
+
       assert.deepEqual(makeArray(), []);
       assert.deepEqual(makeArray(undefined), []);
     }
 
-    ['@test null'](assert) {
+    [`${testUnless(isRemoved)} @test null`](assert) {
+      expectDeprecation(/`makeArray` from `@ember\/array` is deprecated/, isEnabled);
+
       assert.deepEqual(makeArray(null), []);
     }
 
-    ['@test string'](assert) {
+    [`${testUnless(isRemoved)} @test string`](assert) {
+      expectDeprecation(/`makeArray` from `@ember\/array` is deprecated/, isEnabled);
+
       assert.deepEqual(makeArray('lindsay'), ['lindsay']);
     }
 
-    ['@test number'](assert) {
+    [`${testUnless(isRemoved)} @test number`](assert) {
+      expectDeprecation(/`makeArray` from `@ember\/array` is deprecated/, isEnabled);
+
       assert.deepEqual(makeArray(0), [0]);
       assert.deepEqual(makeArray(1), [1]);
     }
 
-    ['@test array'](assert) {
+    [`${testUnless(isRemoved)} @test array`](assert) {
+      expectDeprecation(/`makeArray` from `@ember\/array` is deprecated/, isEnabled);
+
       assert.deepEqual(makeArray([1, 2, 42]), [1, 2, 42]);
     }
 
-    ['@test true'](assert) {
+    [`${testUnless(isRemoved)} @test true`](assert) {
+      expectDeprecation(/`makeArray` from `@ember\/array` is deprecated/, isEnabled);
+
       assert.deepEqual(makeArray(true), [true]);
     }
 
-    ['@test false'](assert) {
+    [`${testUnless(isRemoved)} @test false`](assert) {
+      expectDeprecation(/`makeArray` from `@ember\/array` is deprecated/, isEnabled);
+
       assert.deepEqual(makeArray(false), [false]);
     }
 
-    ['@test object'](assert) {
+    [`${testUnless(isRemoved)} @test object`](assert) {
+      expectDeprecation(/`makeArray` from `@ember\/array` is deprecated/, isEnabled);
+
       assert.deepEqual(makeArray({}), [{}]);
     }
   }

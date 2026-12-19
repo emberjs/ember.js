@@ -9,7 +9,7 @@ import EmberObject, {
   observer,
 } from '@ember/object';
 import ObjectProxy from '@ember/object/proxy';
-import { A as emberA, isArray, removeAt } from '@ember/array';
+import { A as emberA } from '@ember/array';
 import {
   sum,
   min,
@@ -89,7 +89,7 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
 
           assert.deepEqual(obj.get('mapped'), [1, 3, 2, 1, 5]);
 
-          removeAt(obj.get('array'), 3);
+          obj.get('array').removeAt(3);
 
           assert.deepEqual(obj.get('mapped'), [1, 3, 2, 5]);
         }
@@ -165,7 +165,7 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
             { name: 'Eddard' },
           ]);
 
-          removeAt(obj.get('arrayObjects'), 1);
+          obj.get('arrayObjects').removeAt(1);
 
           assert.deepEqual(obj.get('mappedObjects'), [{ name: 'Robert' }, { name: 'Eddard' }]);
 
@@ -277,7 +277,7 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
 
           assert.deepEqual(obj.get('mapped'), [1, 3, 2, 1, 5]);
 
-          removeAt(obj.get('array'), 3);
+          obj.get('array').removeAt(3);
 
           assert.deepEqual(obj.get('mapped'), [1, 3, 2, 5]);
         }
@@ -742,7 +742,7 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
               name + ' adds new items'
             );
 
-            removeAt(array2, 6); // remove 7
+            array2.removeAt(6); // remove 7
 
             assert.deepEqual(
               obj.get('union').sort((x, y) => x - y),
@@ -1559,13 +1559,13 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         assert
       ) {
         set(this.obj, 'items', null);
-        assert.ok(isArray(this.obj.sortedItems), 'returns an empty arrays');
+        assert.ok(Array.isArray(this.obj.sortedItems), 'returns an empty arrays');
 
         set(this.obj, 'array', undefined);
-        assert.ok(isArray(this.obj.sortedItems), 'returns an empty arrays');
+        assert.ok(Array.isArray(this.obj.sortedItems), 'returns an empty arrays');
 
         set(this.obj, 'array', 'not an array');
-        assert.ok(isArray(this.obj.sortedItems), 'returns an empty arrays');
+        assert.ok(Array.isArray(this.obj.sortedItems), 'returns an empty arrays');
       }
     }
 

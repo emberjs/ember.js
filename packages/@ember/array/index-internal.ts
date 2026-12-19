@@ -16,7 +16,7 @@ import sortCompare from './lib/sort-compare';
 import InternalObservable from '@ember/object/observable-internal';
 import type { ComputedPropertyCallback } from '@ember/-internals/metal/lib/computed';
 import { isEmberArray, setEmberArray } from '@ember/array/-internals';
-import isArray from './lib/is-array';
+import isArrayLike from './lib/is-array-like';
 import type EmberArray from '@ember/array';
 import type { MutableArray, NativeArray } from '@ember/array';
 
@@ -28,7 +28,7 @@ export function uniqBy<T>(
   array: T[] | EmberArray<T>,
   keyOrFunc: string | ((item: T) => unknown) = identityFunction
 ): T[] | EmberArray<T> {
-  assert(`first argument passed to \`uniqBy\` should be array`, isArray(array));
+  assert(`first argument passed to \`uniqBy\` should be array`, isArrayLike(array));
 
   let ret = A<T>();
   let seen = new Set();
@@ -129,8 +129,6 @@ function insertAt<T>(array: MutableArray<T>, index: number, item: T) {
   replace(array, index, 0, [item]);
   return item;
 }
-
-export { isArray };
 
 /*
   This allows us to define computed properties that are not enumerable.

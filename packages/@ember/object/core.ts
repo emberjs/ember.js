@@ -19,7 +19,6 @@ import { finalizeDecoratedClass } from '@ember/-internals/metal/lib/decorator-ut
 import type Mixin from '@ember/object/mixin';
 import { applyMixin } from '@ember/object/mixin';
 import InternalActionHandler from '@ember/-internals/runtime/lib/mixins/action_handler-internal';
-import makeArray from '@ember/array/make';
 import { assert } from '@ember/debug';
 import { DEBUG } from '@glimmer/env';
 import { destroy, isDestroying, isDestroyed, registerDestructor } from '@glimmer/destroyable';
@@ -122,9 +121,11 @@ function initialize(obj: CoreObject, properties?: unknown) {
         ) {
           let baseValue = (obj as any)[keyName];
           if (baseValue) {
-            value = makeArray(baseValue).concat(value);
-          } else {
-            value = makeArray(value);
+            value = (Array.isArray(baseValue) ? baseValue : [baseValue]).concat(value);
+          } else if (value === null || value === undefined) {
+            value = [];
+          } else if (!Array.isArray(value)) {
+            value = [value];
           }
         }
 
