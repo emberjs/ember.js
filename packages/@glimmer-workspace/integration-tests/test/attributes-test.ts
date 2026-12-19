@@ -545,6 +545,44 @@ export class AttributesTests extends RenderTest {
   }
 
   @test
+  'prefix attribute renders, updates, and removes properly'() {
+    this.render('<div prefix={{this.foo}}></div>', { foo: 'og: https://ogp.me/ns#' });
+    this.assertHTML('<div prefix="og: https://ogp.me/ns#"></div>');
+    this.assert.strictEqual(this.readDOMAttr('prefix'), 'og: https://ogp.me/ns#');
+    this.assertStableRerender();
+
+    this.rerender({ foo: 'dc: http://purl.org/dc/terms/' });
+    this.assertHTML('<div prefix="dc: http://purl.org/dc/terms/"></div>');
+    this.assert.strictEqual(this.readDOMAttr('prefix'), 'dc: http://purl.org/dc/terms/');
+    this.assertStableNodes();
+
+    this.rerender({ foo: null });
+    this.assertHTML('<div></div>');
+    this.assert.strictEqual(this.readDOMAttr('prefix'), null);
+    this.assertStableNodes();
+
+    this.rerender({ foo: 'og: https://ogp.me/ns#' });
+    this.assertHTML('<div prefix="og: https://ogp.me/ns#"></div>');
+    this.assertStableNodes();
+
+    this.rerender({ foo: undefined });
+    this.assertHTML('<div></div>');
+    this.assertStableNodes();
+  }
+
+  @test
+  'prefix attribute works case-insensitively on any element'() {
+    this.render('<span PREFIX={{this.foo}}></span>', { foo: 'og: https://ogp.me/ns#' });
+    this.assertHTML('<span prefix="og: https://ogp.me/ns#"></span>');
+    this.assert.strictEqual(this.readDOMAttr('PREFIX'), 'og: https://ogp.me/ns#');
+    this.assertStableRerender();
+
+    this.rerender({ foo: 'foaf: http://xmlns.com/foaf/0.1/' });
+    this.assertHTML('<span prefix="foaf: http://xmlns.com/foaf/0.1/"></span>');
+    this.assertStableNodes();
+  }
+
+  @test
   'normalizes lowercase dynamic properties correctly'() {
     this.render('<div tiTle={{this.foo}} />', { foo: 'bar' });
     this.assertHTML('<div title="bar" />');
