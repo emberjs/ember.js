@@ -309,6 +309,11 @@ class EventDispatcher extends EventDispatcherBase {
     let handleEvent = (this._eventHandlers[event] = (event: Event) => {
       let target = event.target;
 
+      // Dragging selected text dispatches dragstart on the Text node, so start from its parent element.
+      if (target instanceof Text) {
+        target = target.parentElement;
+      }
+
       assert(
         `[BUG] Received event without an Element target: ${event.type}, ${target}`,
         target instanceof Element

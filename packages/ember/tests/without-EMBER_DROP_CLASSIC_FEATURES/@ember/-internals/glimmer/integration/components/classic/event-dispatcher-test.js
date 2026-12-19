@@ -261,6 +261,33 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
           assert.strictEqual(receivedEvent.target, this.$('#is-done')[0]);
         }
 
+        ['@test events dispatched from a text node bubble to the closest view'](assert) {
+          expectClassicComponentDeprecation();
+
+          let receivedEvent;
+
+          this.owner.register(
+            'component:x-foo',
+            class extends EmberComponent {
+              dragStart(event) {
+                receivedEvent = event;
+              }
+            }
+          );
+
+          this.render(`{{#x-foo}}Some Text <a href="#">Some Link</a>{{/x-foo}}`);
+
+          let element = this.$('div')[0];
+          let textNode = element.firstChild;
+          assert.strictEqual(textNode.nodeType, 3, 'starts from a text node');
+
+          let event = new Event('dragstart', { bubbles: true, cancelable: true });
+          runTask(() => textNode.dispatchEvent(event));
+
+          assert.strictEqual(receivedEvent, event, 'dragStart handler received the event');
+          assert.strictEqual(receivedEvent.target, textNode);
+        }
+
         ['@test events bubbling up can be prevented by returning false'](assert) {
           expectClassicComponentDeprecation();
 
