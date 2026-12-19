@@ -1066,6 +1066,9 @@ importers:
       router_js:
         specifier: workspace:*
         version: link:../../router_js
+      rsvp:
+        specifier: ^4.8.5
+        version: 4.8.5
 
   packages/@ember/runloop:
     dependencies:

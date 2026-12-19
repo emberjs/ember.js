@@ -1,4 +1,5 @@
 import { RouterTestCase, moduleFor } from 'internal-test-helpers';
+import { getDebugFunction, setDebugFunction } from '@ember/debug';
 import { precompileTemplate } from '@ember/template-compilation';
 import Route from '@ember/routing/route';
 
@@ -74,6 +75,35 @@ moduleFor(
       return this.visit('/').then(() => {
         let routeInfo = this.routerService.recognize('/foo');
         assert.equal(routeInfo, null);
+      });
+    }
+
+    '@test returns `null` for a url outside rootURL without the assertion'(assert) {
+      this.subclass(
+        'router:main',
+        (Router) =>
+          class extends Router {
+            rootURL = '/app/';
+          }
+      );
+
+      return this.visit('/app').then(() => {
+        // The assertion above is stripped from production builds, where the url
+        // is usually one a user typed or a link carried. Drop the assertion
+        // here to exercise that path.
+        let originalAssert = getDebugFunction('assert');
+        setDebugFunction('assert', () => {});
+
+        try {
+          assert.equal(
+            this.routerService.recognize('/docs/child'),
+            null,
+            'a url under a different prefix'
+          );
+          assert.equal(this.routerService.recognize('/'), null, 'a url shorter than the rootURL');
+        } finally {
+          setDebugFunction('assert', originalAssert);
+        }
       });
     }
   }
@@ -205,6 +235,42 @@ moduleFor(
           },
           (reason) => {
             assert.equal(reason, 'URL /foo was not recognized');
+          }
+        );
+    }
+
+    '@test rejects a url outside rootURL without the assertion'(assert) {
+      this.add('template:parent', precompileTemplate('Parent{{outlet}}'));
+      this.add('template:parent.child', precompileTemplate('Child'));
+
+      this.subclass(
+        'router:main',
+        (Router) =>
+          class extends Router {
+            rootURL = '/app/';
+          }
+      );
+
+      return this.visit('/app')
+        .then(() => {
+          // The assertion above is stripped from production builds, where the
+          // url is usually one a user typed or a link carried. Drop the
+          // assertion here to exercise that path.
+          let originalAssert = getDebugFunction('assert');
+          setDebugFunction('assert', () => {});
+
+          try {
+            return this.routerService.recognizeAndLoad('/docs/child');
+          } finally {
+            setDebugFunction('assert', originalAssert);
+          }
+        })
+        .then(
+          () => {
+            assert.ok(false, 'never');
+          },
+          (reason) => {
+            assert.equal(reason, 'URL /docs/child was not recognized');
           }
         );
     }
