@@ -1,4 +1,3 @@
-import { set } from '@ember/object';
 import { moduleFor, AutobootApplicationTestCase, runTask } from 'internal-test-helpers';
 import Route from '@ember/routing/route';
 import Router from '@ember/routing/router';
@@ -33,15 +32,15 @@ moduleFor(
 
         let SettingRoute = class extends Route {
           setupController() {
-            set(this.controller, 'selectedMenuItem', menuItem);
+            this.controller.selectedMenuItem = menuItem;
           }
           deactivate() {
-            /* The plain Controller has no `isDestroyed` for `set` to check. */
+            /* An assignment does not assert on a destroyed controller, so check here. */
             if (isDestroyed(this.controller)) {
               throw new Error('The controller was destroyed before its route deactivated');
             }
 
-            set(this.controller, 'selectedMenuItem', null);
+            this.controller.selectedMenuItem = null;
           }
         };
         this.add('route:index', SettingRoute);

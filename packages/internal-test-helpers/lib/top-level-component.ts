@@ -1,4 +1,5 @@
-import { get, set } from '@ember/object';
+import { get } from '@ember/-internals/metal/lib/property_get';
+import { set } from '@ember/-internals/metal/lib/property_set';
 import GlimmerComponent from '@glimmer/component';
 import { dirtyTagFor } from '@glimmer/validator';
 

@@ -1,7 +1,6 @@
 import { moduleFor, RenderingTestCase, runTask, defineSimpleModifier } from 'internal-test-helpers';
 
 import { schedule } from '@ember/runloop';
-import { set } from '@ember/object';
 import { tracked } from '@glimmer/tracking';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
@@ -43,7 +42,7 @@ moduleFor(
       let ComponentClass = class extends Component {
         inserted = defineSimpleModifier(() => {
           schedule('afterRender', () => {
-            set(this.args.parent, 'foo', 'wat');
+            this.args.parent.foo = 'wat';
           });
         });
       };
@@ -56,7 +55,7 @@ moduleFor(
         )
       );
 
-      this.render('{{foo-bar parent=this foo=this.foo}}');
+      this.render('{{foo-bar parent=this foo=this.foo}}', { foo: undefined });
 
       this.assertText('wat');
 
@@ -149,13 +148,13 @@ moduleFor(
 
       assert.deepEqual(hooks, [], 'a rerender without changes runs no hook');
 
-      runTask(() => set(this.context, 'value', 2));
+      runTask(() => (this.context.value = 2));
 
       this.assertText('2');
 
       assert.deepEqual(hooks, [], 'an argument update runs no hook');
 
-      runTask(() => set(this.context, 'show', false));
+      runTask(() => (this.context.show = false));
 
       this.assertText('');
 

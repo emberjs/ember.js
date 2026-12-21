@@ -1,7 +1,6 @@
 import { DEBUG } from '@glimmer/env';
 import { moduleFor, RenderingTestCase, strip, runTask } from 'internal-test-helpers';
 
-import { set } from '@ember/object';
 import { tracked } from '@glimmer/tracking';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
@@ -27,11 +26,11 @@ moduleFor(
 
       this.assertText('hello Sarah');
 
-      runTask(() => set(this.context, 'name', 'Gavin'));
+      runTask(() => (this.context.name = 'Gavin'));
 
       this.assertText('hello Gavin');
 
-      runTask(() => set(this.context, 'name', 'Sarah'));
+      runTask(() => (this.context.name = 'Sarah'));
 
       this.assertText('hello Sarah');
     }
@@ -63,17 +62,17 @@ moduleFor(
 
       this.assertText('hello Alex from foo-bar');
 
-      runTask(() => set(this.context, 'name', 'Ben'));
+      runTask(() => (this.context.name = 'Ben'));
 
       this.assertText('hello Ben from foo-bar');
 
-      runTask(() => set(this.context, 'componentName', 'foo-bar-baz'));
+      runTask(() => (this.context.componentName = 'foo-bar-baz'));
 
       this.assertText('hello Ben from foo-bar-baz');
 
       runTask(() => {
-        set(this.context, 'componentName', 'foo-bar');
-        set(this.context, 'name', 'Alex');
+        this.context.componentName = 'foo-bar';
+        this.context.name = 'Alex';
       });
 
       this.assertText('hello Alex from foo-bar');
@@ -158,11 +157,11 @@ moduleFor(
 
       this.assertText('hello');
 
-      runTask(() => set(instance, 'message', 'goodbye'));
+      runTask(() => (instance.message = 'goodbye'));
 
       this.assertText('goodbye');
 
-      runTask(() => set(instance, 'message', 'hello'));
+      runTask(() => (instance.message = 'hello'));
 
       this.assertText('hello');
     }
@@ -183,11 +182,11 @@ moduleFor(
 
       this.assertText('hello');
 
-      runTask(() => set(this.context, 'message', 'goodbye'));
+      runTask(() => (this.context.message = 'goodbye'));
 
       this.assertText('goodbye');
 
-      runTask(() => set(this.context, 'message', 'hello'));
+      runTask(() => (this.context.message = 'hello'));
 
       this.assertText('hello');
     }
@@ -255,7 +254,7 @@ moduleFor(
         8: 0,
       });
 
-      runTask(() => set(this.context, 'cond5', false));
+      runTask(() => (this.context.cond5 = false));
 
       this.assertText('1 2 3 4 8 ');
 
@@ -271,9 +270,9 @@ moduleFor(
       });
 
       runTask(() => {
-        set(this.context, 'cond3', false);
-        set(this.context, 'cond5', true);
-        set(this.context, 'cond4', false);
+        this.context.cond3 = false;
+        this.context.cond5 = true;
+        this.context.cond4 = false;
       });
 
       assert.deepEqual(destroyed, {
@@ -288,8 +287,8 @@ moduleFor(
       });
 
       runTask(() => {
-        set(this.context, 'cond2', false);
-        set(this.context, 'cond1', false);
+        this.context.cond2 = false;
+        this.context.cond1 = false;
       });
 
       assert.deepEqual(destroyed, {
@@ -343,11 +342,11 @@ moduleFor(
 
       assert.deepEqual(destroyed, { 'foo-bar': 0, 'foo-bar-baz': 0 });
 
-      runTask(() => set(this.context, 'componentName', 'foo-bar-baz'));
+      runTask(() => (this.context.componentName = 'foo-bar-baz'));
 
       assert.deepEqual(destroyed, { 'foo-bar': 1, 'foo-bar-baz': 0 });
 
-      runTask(() => set(this.context, 'componentName', 'foo-bar'));
+      runTask(() => (this.context.componentName = 'foo-bar'));
 
       assert.deepEqual(destroyed, { 'foo-bar': 1, 'foo-bar-baz': 1 });
     }
@@ -407,11 +406,11 @@ moduleFor(
 
       this.assertText('foo-bar Caracas Caracas arepas!');
 
-      runTask(() => set(this.context, 'location', 'Loisaida'));
+      runTask(() => (this.context.location = 'Loisaida'));
 
       this.assertText('foo-bar-baz Loisaida Loisaida arepas!');
 
-      runTask(() => set(this.context, 'location', 'Caracas'));
+      runTask(() => (this.context.location = 'Caracas'));
 
       this.assertText('foo-bar Caracas Caracas arepas!');
     }
@@ -454,17 +453,17 @@ moduleFor(
 
       this.assertText('yippie! Caracas yummy Caracas arepas!');
 
-      runTask(() => set(this.context, 'location', 'Loisaida'));
+      runTask(() => (this.context.location = 'Loisaida'));
 
       this.assertText('yippie! Loisaida yummy Loisaida arepas!');
 
-      runTask(() => set(this.context, 'componentName1', 'corge-grault'));
+      runTask(() => (this.context.componentName1 = 'corge-grault'));
 
       this.assertText('delicious Loisaida yummy Loisaida arepas!');
 
       runTask(() => {
-        set(this.context, 'componentName1', 'foo-bar');
-        set(this.context, 'location', 'Caracas');
+        this.context.componentName1 = 'foo-bar';
+        this.context.location = 'Caracas';
       });
 
       this.assertText('yippie! Caracas yummy Caracas arepas!');
@@ -511,11 +510,11 @@ moduleFor(
 
       this.assertText('hello Alex');
 
-      runTask(() => set(this.context, 'componentName', undefined));
+      runTask(() => (this.context.componentName = undefined));
 
       this.assertText('');
 
-      runTask(() => set(this.context, 'componentName', 'foo-bar'));
+      runTask(() => (this.context.componentName = 'foo-bar'));
 
       this.assertText('hello Alex');
     }
@@ -544,16 +543,24 @@ moduleFor(
 
       this.assertText('[Robert - Robert][Jacquie - Jacquie]');
 
-      runTask(() => set(this.context, 'items', [{ name: 'Max' }, { name: 'James' }]));
+      runTask(() => (this.context.items = [{ name: 'Max' }, { name: 'James' }]));
 
       this.assertText('[Max - Max][James - James]');
 
-      runTask(() => set(this.context, 'items', [{ name: 'Robert' }, { name: 'Jacquie' }]));
+      runTask(() => (this.context.items = [{ name: 'Robert' }, { name: 'Jacquie' }]));
 
       this.assertText('[Robert - Robert][Jacquie - Jacquie]');
     }
 
     ['@test component helper emits useful backtracking re-render assertion message']() {
+      class Person {
+        @tracked name = 'Alex';
+
+        toString() {
+          return `Person (${this.name})`;
+        }
+      }
+
       this.owner.register(
         'component:outer-component',
         setComponentTemplate(
@@ -561,12 +568,7 @@ moduleFor(
             `Hi {{this.person.name}}! {{component "error-component" person=this.person}}`
           ),
           class extends Component {
-            person = {
-              name: 'Alex',
-              toString() {
-                return `Person (${this.name})`;
-              },
-            };
+            person = new Person();
           }
         )
       );
@@ -578,13 +580,13 @@ moduleFor(
           class extends Component {
             constructor(owner, args) {
               super(owner, args);
-              set(this.args.person, 'name', 'Ben');
+              this.args.person.name = 'Ben';
             }
           }
         )
       );
 
-      let expectedBacktrackingMessage = backtrackingMessageFor('name', 'Person \\(Ben\\)', {
+      let expectedBacktrackingMessage = backtrackingMessageFor('name', 'Person \\(Alex\\)', {
         renderTree: ['outer-component', 'this.person.name'],
       });
 
@@ -628,22 +630,22 @@ moduleFor(
 
       this.assertText('hello Alex (29) from foo-bar');
 
-      runTask(() => set(this.context, 'name', 'Ben'));
+      runTask(() => (this.context.name = 'Ben'));
 
       this.assertText('hello Ben (29) from foo-bar');
 
-      runTask(() => set(this.context, 'age', 22));
+      runTask(() => (this.context.age = 22));
 
       this.assertText('hello Ben (22) from foo-bar');
 
-      runTask(() => set(this.context, 'componentName', 'foo-bar-baz'));
+      runTask(() => (this.context.componentName = 'foo-bar-baz'));
 
       this.assertText('hello Ben (22) from foo-bar-baz');
 
       runTask(() => {
-        set(this.context, 'componentName', 'foo-bar');
-        set(this.context, 'name', 'Alex');
-        set(this.context, 'age', 29);
+        this.context.componentName = 'foo-bar';
+        this.context.name = 'Alex';
+        this.context.age = 29;
       });
 
       this.assertText('hello Alex (29) from foo-bar');
@@ -687,17 +689,17 @@ moduleFor(
 
       this.assertText('Foo4');
 
-      runTask(() => set(this.context, 'user1', 'Bar'));
+      runTask(() => (this.context.user1 = 'Bar'));
 
       this.assertText('Bar4');
 
-      runTask(() => set(this.context, 'user2', '5'));
+      runTask(() => (this.context.user2 = '5'));
 
       this.assertText('Bar5');
 
       runTask(() => {
-        set(this.context, 'user1', 'Foo');
-        set(this.context, 'user2', 4);
+        this.context.user1 = 'Foo';
+        this.context.user2 = 4;
       });
 
       this.assertText('Foo4');

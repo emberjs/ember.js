@@ -14,9 +14,36 @@ import buildOwner from '../build-owner';
 import { define } from '../module-for';
 import { runDestroy, runTask } from '../run';
 import TopLevelComponent from '../top-level-component';
+import { trackedData } from '@glimmer/validator';
 import AbstractTestCase from './abstract';
 
 const TextNode = window.Text;
+
+/**
+  Each data property of the context becomes a tracked property of the root,
+  so a test changes it with a plain assignment.
+*/
+function defineTrackedContext(root: object, context: object) {
+  for (let [key, desc] of Object.entries(Object.getOwnPropertyDescriptors(context))) {
+    if (!('value' in desc) || !desc.writable) {
+      Object.defineProperty(root, key, desc);
+      continue;
+    }
+
+    let { getter, setter } = trackedData<any, string>(key, () => desc.value);
+
+    Object.defineProperty(root, key, {
+      configurable: true,
+      enumerable: desc.enumerable,
+      get() {
+        return getter(this);
+      },
+      set(value) {
+        setter(this, value);
+      },
+    });
+  }
+}
 
 export default abstract class RenderingTestCase extends AbstractTestCase {
   owner: EngineInstance;
@@ -104,7 +131,7 @@ export default abstract class RenderingTestCase extends AbstractTestCase {
       constructor(...args: ConstructorParameters<typeof TopLevelComponent>) {
         super(...args);
 
-        Object.defineProperties(this, Object.getOwnPropertyDescriptors(context));
+        defineTrackedContext(this, context);
         test.component = this;
       }
     }

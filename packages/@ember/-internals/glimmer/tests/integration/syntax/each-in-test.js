@@ -1,16 +1,6 @@
-import {
-  applyMixins,
-  moduleFor,
-  RenderingTestCase,
-  runTask,
-  strip,
-  ignoreDeprecation,
-} from 'internal-test-helpers';
-import { DEPRECATIONS } from '@ember/-internals/deprecations';
+import { applyMixins, moduleFor, RenderingTestCase, runTask, strip } from 'internal-test-helpers';
 
-import { get, set } from '@ember/object';
-import EmberObject from '@ember/object';
-import ObjectProxy from '@ember/object/proxy';
+import { trackedObject } from '@ember/reactive/collections';
 
 import {
   FalsyGenerator,
@@ -42,25 +32,9 @@ class BasicSyntaxTest extends BasicEachInTest {
   }
 }
 
-class EachInProxyTest extends TogglingEachInTest {}
-
-// `ObjectProxy` is deprecated; the deprecation itself is asserted by the
-// dedicated `ObjectProxy` tests, so it is silenced in these rendering fixtures.
-const OBJECT_PROXY_REMOVED = DEPRECATIONS.DEPRECATE_OBJECT_PROXY.isRemoved;
-
-function objectProxy(props) {
-  return ignoreDeprecation(() => ObjectProxy.create(props));
-}
-
 applyMixins(
   BasicEachInTest,
-  new TruthyGenerator([
-    { foo: 1 },
-    EmberObject.create({ 'Not Empty': 1 }),
-    [1],
-    NonEmptyFunction,
-    NonEmptyConstructor,
-  ]),
+  new TruthyGenerator([{ foo: 1 }, [1], NonEmptyFunction, NonEmptyConstructor]),
 
   new FalsyGenerator([
     null,
@@ -75,41 +49,8 @@ applyMixins(
     Object.create(null),
     Object.create({}),
     Object.create({ 'Not Empty': 1 }),
-    EmberObject.create(),
   ])
 );
-
-if (!OBJECT_PROXY_REMOVED) {
-  applyMixins(
-    EachInProxyTest,
-
-    new TruthyGenerator([objectProxy({ content: { 'Not empty': 1 } })]),
-
-    new FalsyGenerator([
-      objectProxy(),
-      objectProxy({ content: null }),
-      objectProxy({ content: {} }),
-      objectProxy({ content: Object.create(null) }),
-      objectProxy({ content: Object.create({}) }),
-      objectProxy({ content: Object.create({ 'Not Empty': 1 }) }),
-      objectProxy({ content: EmberObject.create() }),
-    ])
-  );
-
-  // Truthy/Falsy tests
-  moduleFor(
-    'Syntax test: {{#each-in}} with `ObjectProxy`',
-    class extends EachInProxyTest {
-      get truthyValue() {
-        return objectProxy({ content: { 'Not Empty': 1 } });
-      }
-
-      get falsyValue() {
-        return objectProxy({ content: null });
-      }
-    }
-  );
-}
 
 moduleFor('Syntax test: {{#each-in}}', BasicSyntaxTest);
 
@@ -128,19 +69,15 @@ class AbstractEachInTest extends RenderingTestCase {
   }
 
   replaceHash(hash) {
-    runTask(() => set(this.context, 'hash', this.createHash(hash).hash));
+    runTask(() => (this.context.hash = this.createHash(hash).hash));
   }
 
   clear() {
-    return runTask(() => set(this.context, 'hash', this.createHash({}).hash));
+    return runTask(() => (this.context.hash = this.createHash({}).hash));
   }
 
   setProp(key, value) {
     return runTask(() => this.delegate.setProp(this.context, key, value));
-  }
-
-  updateNestedValue(key, innerKey, value) {
-    return runTask(() => this.delegate.updateNestedValue(this.context, key, innerKey, value));
   }
 
   render(template, context = {}) {
@@ -181,8 +118,10 @@ class EachInTest extends AbstractEachInTest {
   }
 
   [`@test it can render sub-paths of each item`](assert) {
+    let smartphoneReports = trackedObject({ unitsSold: 8203 });
+
     this.makeHash({
-      Smartphones: { reports: { unitsSold: 8203 } },
+      Smartphones: { reports: smartphoneReports },
       'JavaScript Frameworks': { reports: { unitsSold: Infinity } },
     });
 
@@ -200,7 +139,7 @@ class EachInTest extends AbstractEachInTest {
       this.assertText('Smartphones: 8203JavaScript Frameworks: InfinityTweets: 100');
     }
 
-    runTask(() => this.updateNestedValue('Smartphones', 'reports.unitsSold', 8204));
+    runTask(() => (smartphoneReports.unitsSold = 8204));
 
     assert.ok(this.textValue().indexOf('Smartphones: 8204') > -1);
 
@@ -248,11 +187,11 @@ class EachInTest extends AbstractEachInTest {
       Tweets: 7323,
     });
     let context = {
-      hashes: {
+      hashes: trackedObject({
         categories,
         otherCategories,
         type: 'categories',
-      },
+      }),
     };
     this.render(
       `<ul>{{#each-in (get this.hashes this.hashes.type) as |category count|}}<li>{{category}}: {{count}}</li>{{else}}Empty!{{/each-in}}</ul>`,
@@ -263,21 +202,21 @@ class EachInTest extends AbstractEachInTest {
 
     this.assertStableRerender();
 
-    runTask(() => set(context, 'hashes.type', 'otherCategories'));
+    runTask(() => (context.hashes.type = 'otherCategories'));
 
     this.assertText('Emberinios: 533462Tweets: 7323');
 
-    runTask(() => set(context, 'hashes.type', 'categories'));
+    runTask(() => (context.hashes.type = 'categories'));
 
     this.assertText('Smartphones: 8203JavaScript Frameworks: Infinity');
 
-    runTask(() => set(context, 'hashes.type', 'nonExistent'));
+    runTask(() => (context.hashes.type = 'nonExistent'));
 
     this.clear();
 
     this.assertText('Empty!');
 
-    runTask(() => set(context, 'hashes.type', 'categories'));
+    runTask(() => (context.hashes.type = 'categories'));
 
     this.assertText('Smartphones: 8203JavaScript Frameworks: Infinity');
   }
@@ -345,14 +284,10 @@ moduleFor(
 
     createHash(pojo) {
       return {
-        hash: pojo,
+        hash: trackedObject(pojo),
         delegate: {
           setProp(context, key, value) {
-            set(context.hash, key, value);
-          },
-          updateNestedValue(context, key, innerKey, value) {
-            let target = context.hash[key];
-            set(target, innerKey, value);
+            context.hash[key] = value;
           },
         },
       };
@@ -367,6 +302,7 @@ moduleFor(
       let categories = Object.create(protoCategories);
       categories['Televisions'] = 183;
       categories['Alarm Clocks'] = 999;
+      categories = trackedObject(categories);
 
       this.render(
         `<ul>{{#each-in this.categories as |category count|}}<li>{{category}}: {{count}}</li>{{else}}Empty!{{/each-in}}</ul>`,
@@ -378,8 +314,8 @@ moduleFor(
       this.assertStableRerender();
 
       runTask(() => {
-        set(protoCategories, 'Robots', 666);
-        set(categories, 'Tweets', 443115);
+        protoCategories.Robots = 666;
+        categories.Tweets = 443115;
       });
 
       this.assertText('Televisions: 183Alarm Clocks: 999Tweets: 443115');
@@ -416,23 +352,23 @@ moduleFor(
       this.assertStableRerender();
 
       runTask(() => {
-        let categories = get(this.context, 'categories');
+        let categories = this.context.categories;
         delete categories.Smartphones;
       });
 
       this.assertInvariants();
 
       runTask(() => {
-        let categories = get(this.context, 'categories');
+        let categories = this.context.categories;
         categories['Emberinios'] = 123456;
       });
 
       this.assertInvariants();
 
       runTask(() => {
-        set(this.context, 'categories', {
+        this.context.categories = {
           Emberinios: 123456,
-        });
+        };
       });
 
       this.assertHTML(strip`
@@ -442,10 +378,10 @@ moduleFor(
     `);
 
       runTask(() => {
-        set(this.context, 'categories', {
+        this.context.categories = {
           Smartphones: 8203,
           'JavaScript Frameworks': Infinity,
-        });
+        };
       });
 
       this.assertHTML(strip`
@@ -493,7 +429,10 @@ moduleFor(
       this.assertText('[0:1][1:2][2:3][foo:bar]');
 
       runTask(() => {
-        set(arr, 'zomg', 'lol');
+        let zomgArr = [1, 2, 3];
+        zomgArr.foo = 'bar';
+        zomgArr.zomg = 'lol';
+        this.context.arr = zomgArr;
       });
 
       this.assertText('[0:1][1:2][2:3][foo:bar][zomg:lol]');
@@ -501,143 +440,12 @@ moduleFor(
       arr = [1, 2, 3];
       arr.foo = 'bar';
 
-      runTask(() => set(this.context, 'arr', arr));
+      runTask(() => (this.context.arr = arr));
 
       this.assertText('[0:1][1:2][2:3][foo:bar]');
     }
   }
 );
-
-moduleFor(
-  'Syntax test: {{#each-in}} with EmberObjects',
-  class extends EachInTest {
-    constructor() {
-      super(...arguments);
-      this.allowsSetProp = true;
-    }
-    createHash(pojo) {
-      let hash = EmberObject.create(pojo);
-      return {
-        hash,
-        delegate: {
-          setProp(context, key, value) {
-            set(context, `hash.${key}`, value);
-          },
-          updateNestedValue(context, key, innerKey, value) {
-            let target = get(context.hash, key);
-            set(target, innerKey, value);
-          },
-        },
-      };
-    }
-  }
-);
-
-if (!OBJECT_PROXY_REMOVED) {
-  moduleFor(
-    'Syntax test: {{#each-in}} with object proxies',
-    class extends EachInTest {
-      constructor() {
-        super(...arguments);
-        this.allowsSetProp = true;
-      }
-      createHash(pojo) {
-        let hash = objectProxy({ content: pojo });
-        return {
-          hash,
-          delegate: {
-            setProp(context, key, value) {
-              set(context, `hash.${key}`, value);
-            },
-            updateNestedValue(context, key, innerKey, value) {
-              let target = get(context.hash, key);
-              set(target, innerKey, value);
-            },
-          },
-        };
-      }
-
-      ['@test it iterates over the content, not the proxy']() {
-        let content = {
-          Smartphones: 8203,
-          'JavaScript Frameworks': Infinity,
-        };
-
-        let proxy = objectProxy({
-          content,
-          foo: 'bar',
-        });
-
-        this.render(
-          strip`
-        <ul>
-          {{#each-in this.categories as |category count|}}
-            <li>{{category}}: {{count}}</li>
-          {{/each-in}}
-        </ul>
-      `,
-          { categories: proxy }
-        );
-
-        this.assertHTML(strip`
-        <ul>
-          <li>Smartphones: 8203</li>
-          <li>JavaScript Frameworks: Infinity</li>
-        </ul>
-      `);
-
-        this.assertStableRerender();
-
-        runTask(() => {
-          set(proxy, 'content.Smartphones', 100);
-          set(proxy, 'content.Tweets', 443115);
-        });
-
-        this.assertHTML(strip`
-        <ul>
-          <li>Smartphones: 100</li>
-          <li>JavaScript Frameworks: Infinity</li>
-          <li>Tweets: 443115</li>
-        </ul>
-      `);
-
-        runTask(() => {
-          set(proxy, 'content', {
-            Smartphones: 100,
-            Tablets: 20,
-          });
-        });
-
-        this.assertHTML(strip`
-        <ul>
-          <li>Smartphones: 100</li>
-          <li>Tablets: 20</li>
-        </ul>
-      `);
-
-        runTask(() =>
-          set(
-            this.context,
-            'categories',
-            objectProxy({
-              content: {
-                Smartphones: 8203,
-                'JavaScript Frameworks': Infinity,
-              },
-            })
-          )
-        );
-
-        this.assertHTML(strip`
-        <ul>
-          <li>Smartphones: 8203</li>
-          <li>JavaScript Frameworks: Infinity</li>
-        </ul>
-      `);
-      }
-    }
-  );
-}
 
 moduleFor(
   'Syntax test: {{#each-in}} with ES6 Maps',
@@ -647,15 +455,7 @@ moduleFor(
       Object.keys(pojo).forEach((key) => {
         map.set(key, pojo[key]);
       });
-      return {
-        hash: map,
-        delegate: {
-          updateNestedValue(context, key, innerKey, value) {
-            let target = context.hash.get(key);
-            set(target, innerKey, value);
-          },
-        },
-      };
+      return { hash: map };
     }
 
     [`@test it supports having objects as keys on ES6 Maps`]() {
@@ -685,7 +485,7 @@ moduleFor(
       runTask(() => {
         let map = new Map();
         map.set({ name: 'three' }, 'qux');
-        set(this.context, 'map', map);
+        this.context.map = map;
       });
 
       this.assertHTML(strip`
@@ -707,16 +507,7 @@ moduleFor(
       let iterable = {
         [Symbol.iterator]: () => makeIterator(ary),
       };
-      return {
-        hash: iterable,
-        delegate: {
-          updateNestedValue(context, key, innerKey, value) {
-            let ary = Array.from(context.hash);
-            let target = ary.find(([k]) => k === key)[1];
-            set(target, innerKey, value);
-          },
-        },
-      };
+      return { hash: iterable };
     }
   }
 );
@@ -739,7 +530,7 @@ moduleFor(
 
       let before = this.items();
 
-      runTask(() => set(this.context, 'hash', { a: 1, b: 3 }));
+      runTask(() => (this.context.hash = { a: 1, b: 3 }));
       this.assertText('a: 1b: 3');
 
       let after = this.items();
@@ -756,7 +547,7 @@ moduleFor(
 
       let before = this.items();
 
-      runTask(() => set(this.context, 'hash', { a: 1, b: 3 }));
+      runTask(() => (this.context.hash = { a: 1, b: 3 }));
       this.assertText('a: 1b: 3');
 
       let after = this.items();
@@ -778,7 +569,7 @@ moduleFor(
 
       // reordering while changing a value: keying by name moves both nodes, a
       // position would keep them put, and the value would replace the changed one
-      runTask(() => set(this.context, 'hash', { b: 2, a: 9 }));
+      runTask(() => (this.context.hash = { b: 2, a: 9 }));
       this.assertText('b: 2a: 9');
 
       let after = this.items();
@@ -795,7 +586,7 @@ moduleFor(
 
       let before = this.items();
 
-      runTask(() => set(this.context, 'hash', { a: { id: 9 }, b: { id: 2 } }));
+      runTask(() => (this.context.hash = { a: { id: 9 }, b: { id: 2 } }));
       this.assertText('a: 9b: 2');
 
       let after = this.items();
@@ -820,15 +611,12 @@ moduleFor(
 
       let before = this.items();
 
-      runTask(() =>
-        set(
-          this.context,
-          'map',
-          new Map([
+      runTask(
+        () =>
+          (this.context.map = new Map([
             [b, 2],
             [a, 1],
-          ])
-        )
+          ]))
       );
       this.assertText('b: 2a: 1');
 
