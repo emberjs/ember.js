@@ -5,13 +5,14 @@ import { DEBUG } from '@glimmer/env';
 import { debug } from '@glimmer/validator/lib/debug';
 import { consumeTag, untrack } from '@glimmer/validator/lib/tracking';
 import { unwrap } from '@glimmer/validator/lib/utils';
-import { dirtyTagFor, tagFor } from '@glimmer/validator/lib/meta';
-import { TrackedValue, trackedValue } from '@glimmer/validator/lib/tracked-value';
+import { dirtyTagFor, tagFor, tagMetaFor } from '@glimmer/validator/lib/meta';
+import { TAG, TrackedValue, trackedValue } from '@glimmer/validator/lib/tracked-value';
+import { UPDATE_TAG } from '@glimmer/validator/lib/validators';
 import type { ElementDescriptor } from '..';
 import { CHAIN_PASS_THROUGH } from './chain-tags';
 import type { ExtendedMethodDecorator, DecoratorPropertyDescriptor } from './decorator';
 import { COMPUTED_SETTERS, isElementDescriptor, setClassicDecorator } from './decorator';
-import { SELF_TAG, TRACKED_INVALIDATORS } from './tags';
+import { SELF_TAG } from './tags';
 import {
   type Decorator,
   identifyModernDecoratorArgs,
@@ -338,16 +339,30 @@ function descriptorForField(
   let equals = options?.equals;
   let values = new WeakMap<object, TrackedValue<unknown>>();
 
-  function get(this: object): unknown {
-    let tracked = values.get(this);
+  function create(obj: object, value: unknown): TrackedValue<unknown> {
+    let tracked = new TrackedValue(value, ALWAYS_DIRTY);
+    let tag = tracked[TAG];
+    let tags = tagMetaFor(obj);
+    let earlier = tags.get(key);
 
-    if (tracked === undefined) {
-      tracked = trackedValue(
-        typeof initializer === 'function' ? initializer.call(this) : undefined,
-        ALWAYS_DIRTY
-      );
-      values.set(this, tracked);
+    /**
+     * A computed property can take the registry tag before the first read.
+     * That tag now follows the tag of the `TrackedValue`.
+     */
+    if (earlier !== undefined) {
+      UPDATE_TAG(earlier, tag);
     }
+
+    tags.set(key, tag);
+    values.set(obj, tracked);
+
+    return tracked;
+  }
+
+  function get(this: object): unknown {
+    let tracked =
+      values.get(this) ??
+      create(this, typeof initializer === 'function' ? initializer.call(this) : undefined);
 
     let value = tracked.value;
 
@@ -371,25 +386,23 @@ function descriptorForField(
       return;
     }
 
-    /** Computed properties, observers and `tagFor` callers read the registry tag. */
-    dirtyTagFor(this, key);
-
     let tracked = values.get(this);
 
     if (tracked === undefined) {
       /** A first write does not run the initializer. */
-      values.set(this, trackedValue(newValue, ALWAYS_DIRTY));
-    } else if (DEBUG) {
-      let target = tracked;
-      unwrap(debug.runWithUpdateTarget)(this, key, () => (target.value = newValue));
+      dirtyTagFor(this, key);
+      create(this, newValue);
     } else {
+      if (DEBUG) {
+        /** `TrackedValue` has no object and no key for the message. */
+        unwrap(debug.assertTagNotConsumed)(tracked[TAG], this, key);
+      }
+
       tracked.value = newValue;
     }
 
     dirtyTagFor(this, SELF_TAG);
   }
-
-  TRACKED_INVALIDATORS.set(set, (obj) => values.get(obj)?.update(identity));
 
   let newDesc = {
     enumerable: true,
@@ -428,11 +441,7 @@ export class TrackedDescriptor {
  * `this.items = this.items` must notify readers.
  * The setter checks the `equals` option of `@tracked`.
  */
-const ALWAYS_DIRTY = { equals: () => false };
-
-function identity<T>(value: T): T {
-  return value;
-}
+const ALWAYS_DIRTY = { equals: () => false, description: undefined };
 
 function tracked2023(
   args: Parameters<Decorator>,
@@ -455,73 +464,30 @@ function tracked2023(
       return;
     case 'accessor': {
       let equals = options?.equals;
-      let key = dec.context.name;
-      let storage = dec.value;
-
-      /**
-       * The storage holds the plain value until the first read, so an instance
-       * whose accessor is never read makes no `TrackedValue`. A user value that
-       * is a `TrackedValue` is wrapped, so `instanceof` finds only our wrappers.
-       */
-      let wrapIfTrackedValue = (value: unknown) =>
-        value instanceof TrackedValue ? trackedValue(value, ALWAYS_DIRTY) : value;
-
-      let get = function (this: object) {
-        let stored = storage.get.call(this);
-        let tracked: TrackedValue<unknown>;
-
-        if (stored instanceof TrackedValue) {
-          tracked = stored;
-        } else {
-          tracked = trackedValue(stored, ALWAYS_DIRTY);
-          storage.set.call(this, tracked);
-        }
-
-        let value = tracked.value;
-
-        if (Array.isArray(value) || isEmberArray(value)) {
-          consumeTag(tagFor(value, '[]'));
-        }
-        return value;
-      };
-
-      let set = function (this: object, value: unknown) {
-        let stored = storage.get.call(this);
-        let isTracked = stored instanceof TrackedValue;
-
-        if (
-          equals !== undefined &&
-          equals(isTracked ? untrack(() => (stored as TrackedValue<unknown>).value) : stored, value)
-        ) {
-          return;
-        }
-
-        dirtyTagFor(this, key);
-
-        if (isTracked) {
-          let tracked = stored as TrackedValue<unknown>;
-
-          if (DEBUG) {
-            unwrap(debug.runWithUpdateTarget)(this, key, () => (tracked.value = value));
-          } else {
-            tracked.value = value;
+      return {
+        get(this: object) {
+          consumeTag(tagFor(this, dec.context.name));
+          let value = dec.value.get.call(this);
+          if (Array.isArray(value) || isEmberArray(value)) {
+            consumeTag(tagFor(value, '[]'));
           }
-        } else {
-          storage.set.call(this, wrapIfTrackedValue(value));
-        }
-
-        dirtyTagFor(this, SELF_TAG);
+          return value;
+        },
+        set(this: object, value: unknown) {
+          if (
+            equals !== undefined &&
+            equals(
+              untrack(() => dec.value.get.call(this)),
+              value
+            )
+          ) {
+            return;
+          }
+          dirtyTagFor(this, dec.context.name);
+          dirtyTagFor(this, SELF_TAG);
+          return dec.value.set.call(this, value);
+        },
       };
-
-      TRACKED_INVALIDATORS.set(set, (obj) => {
-        let stored = storage.get.call(obj);
-
-        if (stored instanceof TrackedValue) {
-          stored.update(identity);
-        }
-      });
-
-      return { get, set, init: wrapIfTrackedValue };
     }
     default:
       throw new Error(`unimplemented: tracked on ${dec.kind} ${dec.context.name?.toString()}`);

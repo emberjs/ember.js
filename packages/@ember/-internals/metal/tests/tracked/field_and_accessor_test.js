@@ -281,6 +281,162 @@ moduleFor(
   }
 );
 
+/*
+  `@tracked @inner accessor count = initial`, with the decorators applied by
+  hand. Decorators apply bottom-up, so `tracked` gets the `get` and `set` of
+  `inner`, and not the storage of the class.
+*/
+function classWithStackedAccessor(inner, initial) {
+  let decorated;
+
+  class Example {
+    #count = initial;
+
+    static storage = {
+      get() {
+        return this.#count;
+      },
+      set(value) {
+        this.#count = value;
+      },
+    };
+
+    get count() {
+      return decorated.get.call(this);
+    }
+
+    set count(value) {
+      decorated.set.call(this, value);
+    }
+  }
+
+  let context = {
+    kind: 'accessor',
+    name: 'count',
+    static: false,
+    private: false,
+    addInitializer() {},
+    metadata: {},
+  };
+
+  decorated = tracked(inner(Example.storage, context), context);
+
+  return Example;
+}
+
+moduleFor(
+  '@tracked accessor on top of another accessor decorator',
+  class extends AbstractTestCase {
+    ['@test the inner decorator gets each write of the user, and no other write'](assert) {
+      let Example = classWithStackedAccessor(
+        ({ get, set }) => ({
+          get,
+          set(value) {
+            assert.step(`set ${value}`);
+            set.call(this, value);
+          },
+        }),
+        5
+      );
+      let obj = new Example();
+
+      assert.strictEqual(obj.count, 5);
+      assert.verifySteps([]);
+
+      obj.count = 50;
+      obj.count = 60;
+
+      assert.strictEqual(obj.count, 60);
+      assert.verifySteps(['set 50', 'set 60']);
+    }
+
+    ['@test an inner decorator that changes the written value still applies'](assert) {
+      let Example = classWithStackedAccessor(
+        ({ get, set }) => ({
+          get,
+          set(value) {
+            set.call(this, Math.min(value, 10));
+          },
+        }),
+        5
+      );
+      let obj = new Example();
+
+      assert.strictEqual(obj.count, 5);
+      assert.strictEqual(obj.count, 5);
+
+      let tag = track(() => obj.count);
+      let snapshot = valueForTag(tag);
+
+      obj.count = 50;
+
+      assert.false(validateTag(tag, snapshot));
+      assert.strictEqual(obj.count, 10);
+    }
+  }
+);
+
+moduleFor(
+  '@tracked field and the tag registry',
+  class extends AbstractTestCase {
+    ['@test a read consumes the tag that tagForProperty gives'](assert) {
+      let Example = classWithTrackedField(tracked, 0);
+      let before = new Example();
+      let after = new Example();
+
+      let early = tagForProperty(before, 'count');
+      let earlySnapshot = valueForTag(early);
+      let read = track(() => before.count);
+      let readSnapshot = valueForTag(read);
+
+      before.count = 1;
+
+      assert.false(validateTag(early, earlySnapshot), 'a tag from before the first read');
+      assert.false(validateTag(read, readSnapshot));
+
+      after.count;
+
+      let late = tagForProperty(after, 'count');
+      let lateSnapshot = valueForTag(late);
+
+      after.count = 1;
+
+      assert.false(validateTag(late, lateSnapshot), 'a tag from after the first read');
+    }
+
+    ['@test an initializer that throws runs again at the next read'](assert) {
+      class Example {}
+
+      let calls = 0;
+
+      Object.defineProperty(
+        Example.prototype,
+        'count',
+        tracked(Example.prototype, 'count', {
+          configurable: true,
+          enumerable: true,
+          writable: true,
+          initializer() {
+            assert.step('initializer');
+
+            if (calls++ === 0) {
+              throw new Error('not ready');
+            }
+
+            return 42;
+          },
+        })
+      );
+
+      let obj = new Example();
+
+      assert.throws(() => obj.count, /not ready/);
+      assert.strictEqual(obj.count, 42);
+      assert.verifySteps(['initializer', 'initializer']);
+    }
+  }
+);
+
 moduleFor(
   '@tracked accessor with a TrackedValue as its value',
   class extends AbstractTestCase {

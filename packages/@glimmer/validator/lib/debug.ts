@@ -21,12 +21,6 @@ interface DebugTransaction {
 
   markTagAsConsumed?: undefined | ((_tag: Tag) => void);
 
-  /**
-   * `TrackedValue` dirties its tag with no object, so an assertion in `fn`
-   * names `obj` and `keyName` from here.
-   */
-  runWithUpdateTarget?: undefined | (<T>(obj: object, keyName: string | symbol, fn: () => T) => T);
-
   logTrackingStack?: undefined | ((transaction?: Transaction) => string);
 }
 
@@ -41,8 +35,6 @@ if (DEBUG) {
   let CONSUMED_TAGS: WeakMap<Tag, Transaction> | null = null;
 
   const TRANSACTION_STACK: Transaction[] = [];
-
-  let UPDATE_TARGET: { obj: object; keyName: string | symbol } | null = null;
 
   /////////
 
@@ -204,27 +196,12 @@ if (DEBUG) {
     }
   };
 
-  debug.runWithUpdateTarget = <T>(obj: object, keyName: string | symbol, fn: () => T): T => {
-    let previous = UPDATE_TARGET;
-    UPDATE_TARGET = { obj, keyName };
-
-    try {
-      return fn();
-    } finally {
-      UPDATE_TARGET = previous;
-    }
-  };
-
   debug.assertTagNotConsumed = <T>(tag: Tag, obj?: T, keyName?: keyof T | string | symbol) => {
     if (CONSUMED_TAGS === null) return;
 
     let transaction = CONSUMED_TAGS.get(tag);
 
     if (!transaction) return;
-
-    if (obj === undefined && UPDATE_TARGET !== null) {
-      return debug.assertTagNotConsumed!(tag, UPDATE_TARGET.obj, UPDATE_TARGET.keyName);
-    }
 
     // This hack makes the assertion message nicer, we can cut off the first
     // few lines of the stack trace and let users know where the actual error
