@@ -62,9 +62,11 @@ function convertToInt(prop: string | symbol): number | null {
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 class TrackedArray<T = unknown> {
+  public readonly [Symbol.isConcatSpreadable] = true;
+
   #options: Options<T>;
 
-  constructor(arr: readonly T[], options: Options<T>) {
+  constructor(arr: readonly T[] = this, options: Options<T>) {
     this.#options = options;
 
     const array = options.unsafeSkipMakingCopy ? arr : arr.slice();
@@ -195,7 +197,7 @@ class TrackedArray<T = unknown> {
       },
 
       getPrototypeOf() {
-        return TrackedArray.prototype;
+        return Object.getPrototypeOf(self) as object | null;
       },
     });
 
@@ -243,6 +245,8 @@ interface TrackedArray<T = unknown> extends Array<T> {}
 
 // Ensure instanceof works correctly
 Object.setPrototypeOf(TrackedArray.prototype, Array.prototype);
+
+export { TrackedArray };
 
 export function trackedArray<T = unknown>(data?: readonly T[], options?: Partial<Options<T>>): T[] {
   return new TrackedArray(data ?? [], {
