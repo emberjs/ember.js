@@ -22,14 +22,6 @@ function classWithTrackedAccessor(decorator, initial) {
   class Example {
     #count = decorated.init ? decorated.init.call(this, initial) : initial;
 
-    get count() {
-      return decorated.get.call(this);
-    }
-
-    set count(value) {
-      decorated.set.call(this, value);
-    }
-
     static storage = {
       get() {
         return this.#count;
@@ -51,6 +43,13 @@ function classWithTrackedAccessor(decorator, initial) {
     private: false,
     addInitializer() {},
     metadata: {},
+  });
+
+  Object.defineProperty(Example.prototype, 'count', {
+    configurable: true,
+    enumerable: false,
+    get: decorated.get,
+    set: decorated.set,
   });
 
   return Example;
@@ -278,6 +277,26 @@ moduleFor(
 
       assert.false(validateTag(tag, snapshot));
       assert.strictEqual(obj.count, 1);
+    }
+  }
+);
+
+moduleFor(
+  '@tracked accessor with a TrackedValue as its value',
+  class extends AbstractTestCase {
+    ['@test a read gives the TrackedValue, from the initializer or from a write'](assert) {
+      let inner = tracked(1);
+      let Example = classWithTrackedAccessor(tracked, inner);
+      let obj = new Example();
+
+      assert.strictEqual(obj.count, inner);
+
+      let other = new Example();
+      let next = tracked(2);
+
+      other.count = next;
+
+      assert.strictEqual(other.count, next);
     }
   }
 );

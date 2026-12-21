@@ -2,18 +2,16 @@ import { meta as metaFor } from '@ember/-internals/meta/lib/meta';
 import { isEmberArray } from '@ember/array/-internals';
 import { assert } from '@ember/debug';
 import { DEBUG } from '@glimmer/env';
-import type { UpdatableTag } from '@glimmer/interfaces';
 import { debug } from '@glimmer/validator/lib/debug';
 import { consumeTag, untrack } from '@glimmer/validator/lib/tracking';
 import { unwrap } from '@glimmer/validator/lib/utils';
-import { DIRTY_TAG } from '@glimmer/validator/lib/validators';
 import { dirtyTagFor, tagFor } from '@glimmer/validator/lib/meta';
-import { trackedValue, type TrackedValue } from '@glimmer/validator/lib/tracked-value';
+import { TrackedValue, trackedValue } from '@glimmer/validator/lib/tracked-value';
 import type { ElementDescriptor } from '..';
 import { CHAIN_PASS_THROUGH } from './chain-tags';
 import type { ExtendedMethodDecorator, DecoratorPropertyDescriptor } from './decorator';
 import { COMPUTED_SETTERS, isElementDescriptor, setClassicDecorator } from './decorator';
-import { SELF_TAG } from './tags';
+import { SELF_TAG, TRACKED_INVALIDATORS } from './tags';
 import {
   type Decorator,
   identifyModernDecoratorArgs,
@@ -337,32 +335,21 @@ function descriptorForField(
   );
 
   let initializer: ((this: object) => unknown) | undefined = desc ? desc.initializer : undefined;
-  let hasInitializer = typeof initializer === 'function';
   let equals = options?.equals;
-  let cells = new WeakMap<object, TrackedCell>();
-
-  function cellFor(self: object): TrackedCell {
-    let cell = cells.get(self);
-
-    if (cell === undefined) {
-      cell = new TrackedCell(undefined, tagFor(self, key) as UpdatableTag, !hasInitializer);
-      cells.set(self, cell);
-    }
-
-    return cell;
-  }
+  let values = new WeakMap<object, TrackedValue<unknown>>();
 
   function get(this: object): unknown {
-    let cell = cellFor(this);
+    let tracked = values.get(this);
 
-    consumeTag(cell.tag);
-
-    if (!cell.initialized) {
-      cell.initialized = true;
-      cell.value = initializer!.call(this);
+    if (tracked === undefined) {
+      tracked = trackedValue(
+        typeof initializer === 'function' ? initializer.call(this) : undefined,
+        ALWAYS_DIRTY
+      );
+      values.set(this, tracked);
     }
 
-    let value = cell.value;
+    let value = tracked.value;
 
     // Add the tag of the returned value if it is an array, since arrays
     // should always cause updates if they are consumed and then changed
@@ -374,28 +361,36 @@ function descriptorForField(
   }
 
   function set(this: object, newValue: unknown): void {
-    let cell = cellFor(this);
-
-    if (equals !== undefined) {
-      if (!cell.initialized) {
-        cell.initialized = true;
-          cell.value = untrack(() => initializer!.call(this));
-      }
-
-      if (equals(cell.value, newValue)) {
-        return;
-      }
+    if (
+      equals !== undefined &&
+      equals(
+        untrack(() => get.call(this)),
+        newValue
+      )
+    ) {
+      return;
     }
 
-    if (DEBUG) {
-      unwrap(debug.assertTagNotConsumed)(cell.tag, this, key);
+    // Computed properties, observers and `tagFor` callers read the tag of
+    // the key from the tag registry, not the tag of the `TrackedValue`.
+    dirtyTagFor(this, key);
+
+    let tracked = values.get(this);
+
+    if (tracked === undefined) {
+      // A first write does not run the initializer.
+      values.set(this, trackedValue(newValue, ALWAYS_DIRTY));
+    } else if (DEBUG) {
+      let target = tracked;
+      unwrap(debug.runWithUpdateTarget)(this, key, () => (target.value = newValue));
+    } else {
+      tracked.value = newValue;
     }
 
-    DIRTY_TAG(cell.tag, true);
-    cell.initialized = true;
-    cell.value = newValue;
     dirtyTagFor(this, SELF_TAG);
   }
+
+  TRACKED_INVALIDATORS.set(set, (obj) => values.get(obj)?.update(identity));
 
   let newDesc = {
     enumerable: true,
@@ -431,37 +426,14 @@ export class TrackedDescriptor {
 }
 
 /**
- * The value of one tracked field or accessor of one instance,
- * with the tag that reports a change of it.
- *
- * A field finds its cell with one WeakMap lookup.
- * An accessor keeps its cell in its own storage, so it needs no lookup.
- *
- * Observers, computed chains and `notifyPropertyChange`
- * find the tag of a key in the tag registry.
- * So the cell uses that tag and makes none of its own.
+ * `this.items = this.items` must notify readers, as it did before
+ * `@tracked` used `TrackedValue`. So no write is skipped as equal.
+ * The `equals` option of `@tracked` is checked by the setter.
  */
-class TrackedCell {
-  value: unknown;
-  tag: UpdatableTag;
-  /**
-   * False until the first read or write of a field that has an initializer.
-   */
-  initialized: boolean;
+const ALWAYS_DIRTY = { equals: () => false };
 
-  constructor(value: unknown, tag: UpdatableTag, initialized: boolean) {
-    /**
-     * All cells have one hidden class, and V8 records which kind of value
-     * the `value` field held so far. The first value of another kind makes
-     * V8 throw away the optimized code that reads the field.
-     *
-     * A number and then the value make the field general from the first cell.
-     */
-    this.value = 0;
-    this.value = value;
-    this.tag = tag;
-    this.initialized = initialized;
-  }
+function identity<T>(value: T): T {
+  return value;
 }
 
 function tracked2023(
@@ -488,62 +460,72 @@ function tracked2023(
       let key = dec.context.name;
       let storage = dec.value;
 
-      return {
-        get(this: object) {
-          let stored = storage.get.call(this);
-          let cell: TrackedCell;
+      /**
+       * The storage holds the plain value until the first read.
+       * An instance whose accessor is never read has no `TrackedValue`.
+       *
+       * A `TrackedValue` in the storage is always the one that this decorator
+       * made: a value of the user that is a `TrackedValue` is wrapped at once.
+       */
+      let wrapIfTrackedValue = (value: unknown) =>
+        value instanceof TrackedValue ? trackedValue(value, ALWAYS_DIRTY) : value;
 
-          if (stored instanceof TrackedCell) {
-            cell = stored;
-          } else {
-            /**
-             * The storage holds the plain value until the first read.
-             * An instance whose accessor is never read
-             * has no cell and no tag.
-             */
-            cell = new TrackedCell(stored, tagFor(this, key) as UpdatableTag, true);
-            storage.set.call(this, cell);
-          }
+      let get = function (this: object) {
+        let stored = storage.get.call(this);
+        let tracked: TrackedValue<unknown>;
 
-          consumeTag(cell.tag);
+        if (stored instanceof TrackedValue) {
+          tracked = stored;
+        } else {
+          tracked = trackedValue(stored, ALWAYS_DIRTY);
+          storage.set.call(this, tracked);
+        }
 
-          let value = cell.value;
+        let value = tracked.value;
 
-          if (Array.isArray(value) || isEmberArray(value)) {
-            consumeTag(tagFor(value, '[]'));
-          }
-          return value;
-        },
-        set(this: object, value: unknown) {
-          let stored = storage.get.call(this);
-
-          if (stored instanceof TrackedCell) {
-            if (equals !== undefined && equals(stored.value, value)) {
-              return;
-            }
-
-            if (DEBUG) {
-              unwrap(debug.assertTagNotConsumed)(stored.tag, this, key);
-            }
-
-            DIRTY_TAG(stored.tag, true);
-            dirtyTagFor(this, SELF_TAG);
-            stored.value = value;
-          } else {
-            if (equals !== undefined && equals(stored, value)) {
-              return;
-            }
-
-            /**
-             * No read made a cell yet. The registry can still have a tag,
-             * from other code that asked for it by key.
-             */
-            dirtyTagFor(this, key);
-            dirtyTagFor(this, SELF_TAG);
-            storage.set.call(this, value);
-          }
-        },
+        if (Array.isArray(value) || isEmberArray(value)) {
+          consumeTag(tagFor(value, '[]'));
+        }
+        return value;
       };
+
+      let set = function (this: object, value: unknown) {
+        let stored = storage.get.call(this);
+        let isTracked = stored instanceof TrackedValue;
+
+        if (
+          equals !== undefined &&
+          equals(isTracked ? untrack(() => (stored as TrackedValue<unknown>).value) : stored, value)
+        ) {
+          return;
+        }
+
+        dirtyTagFor(this, key);
+
+        if (isTracked) {
+          let tracked = stored as TrackedValue<unknown>;
+
+          if (DEBUG) {
+            unwrap(debug.runWithUpdateTarget)(this, key, () => (tracked.value = value));
+          } else {
+            tracked.value = value;
+          }
+        } else {
+          storage.set.call(this, wrapIfTrackedValue(value));
+        }
+
+        dirtyTagFor(this, SELF_TAG);
+      };
+
+      TRACKED_INVALIDATORS.set(set, (obj) => {
+        let stored = storage.get.call(obj);
+
+        if (stored instanceof TrackedValue) {
+          stored.update(identity);
+        }
+      });
+
+      return { get, set, init: wrapIfTrackedValue };
     }
     default:
       throw new Error(`unimplemented: tracked on ${dec.kind} ${dec.context.name?.toString()}`);

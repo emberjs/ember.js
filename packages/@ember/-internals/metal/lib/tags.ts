@@ -1,3 +1,4 @@
+import lookupDescriptor from '@ember/-internals/utils/lib/lookup-descriptor';
 import { isObject } from '@ember/-internals/utils/lib/spec';
 import { setupMandatorySetter } from '@ember/-internals/utils/lib/mandatory-setter';
 import toString from '@ember/-internals/utils/lib/to-string';
@@ -59,7 +60,23 @@ export function tagForObject(obj: unknown | null): Tag {
   return CONSTANT_TAG;
 }
 
+/**
+ * The setter of each `@tracked` field and accessor, mapped to a function that
+ * notifies the readers of that property on one object.
+ *
+ * Those readers consume the tag of a `TrackedValue`, not the tag of the key
+ * in the tag registry, so `notifyPropertyChange` must reach them here.
+ */
+export const TRACKED_INVALIDATORS = new WeakMap<Function, (obj: object) => void>();
+
 export function markObjectAsDirty(obj: object, propertyKey: string): void {
   dirtyTagFor(obj, propertyKey);
+
+  let setter = lookupDescriptor(obj, propertyKey)?.set;
+
+  if (setter !== undefined) {
+    TRACKED_INVALIDATORS.get(setter)?.(obj);
+  }
+
   dirtyTagFor(obj, SELF_TAG);
 }
