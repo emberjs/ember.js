@@ -371,14 +371,13 @@ function descriptorForField(
       return;
     }
 
-    // Computed properties, observers and `tagFor` callers read the tag of
-    // the key from the tag registry, not the tag of the `TrackedValue`.
+    /** Computed properties, observers and `tagFor` callers read the registry tag. */
     dirtyTagFor(this, key);
 
     let tracked = values.get(this);
 
     if (tracked === undefined) {
-      // A first write does not run the initializer.
+      /** A first write does not run the initializer. */
       values.set(this, trackedValue(newValue, ALWAYS_DIRTY));
     } else if (DEBUG) {
       let target = tracked;
@@ -426,9 +425,8 @@ export class TrackedDescriptor {
 }
 
 /**
- * `this.items = this.items` must notify readers, as it did before
- * `@tracked` used `TrackedValue`. So no write is skipped as equal.
- * The `equals` option of `@tracked` is checked by the setter.
+ * `this.items = this.items` must notify readers.
+ * The setter checks the `equals` option of `@tracked`.
  */
 const ALWAYS_DIRTY = { equals: () => false };
 
@@ -461,11 +459,9 @@ function tracked2023(
       let storage = dec.value;
 
       /**
-       * The storage holds the plain value until the first read.
-       * An instance whose accessor is never read has no `TrackedValue`.
-       *
-       * A `TrackedValue` in the storage is always the one that this decorator
-       * made: a value of the user that is a `TrackedValue` is wrapped at once.
+       * The storage holds the plain value until the first read, so an instance
+       * whose accessor is never read makes no `TrackedValue`. A user value that
+       * is a `TrackedValue` is wrapped, so `instanceof` finds only our wrappers.
        */
       let wrapIfTrackedValue = (value: unknown) =>
         value instanceof TrackedValue ? trackedValue(value, ALWAYS_DIRTY) : value;

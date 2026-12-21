@@ -22,9 +22,8 @@ interface DebugTransaction {
   markTagAsConsumed?: undefined | ((_tag: Tag) => void);
 
   /**
-   * Runs `fn`, which updates the property `keyName` of `obj`.
-   * An assertion of `assertTagNotConsumed` in `fn` that has no object
-   * names this object and key.
+   * `TrackedValue` dirties its tag with no object, so an assertion in `fn`
+   * names `obj` and `keyName` from here.
    */
   runWithUpdateTarget?: undefined | (<T>(obj: object, keyName: string | symbol, fn: () => T) => T);
 

@@ -61,11 +61,8 @@ export function tagForObject(obj: unknown | null): Tag {
 }
 
 /**
- * The setter of each `@tracked` field and accessor, mapped to a function that
- * notifies the readers of that property on one object.
- *
- * Those readers consume the tag of a `TrackedValue`, not the tag of the key
- * in the tag registry, so `notifyPropertyChange` must reach them here.
+ * Readers of a `@tracked` property consume the tag of its `TrackedValue`, not
+ * the registry tag, so `notifyPropertyChange` reaches them through the setter.
  */
 export const TRACKED_INVALIDATORS = new WeakMap<Function, (obj: object) => void>();
 
