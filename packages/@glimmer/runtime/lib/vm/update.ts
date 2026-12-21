@@ -31,7 +31,7 @@ import {
   endTrackFrame,
   resetTracking,
 } from '@glimmer/validator/lib/tracking';
-import { INITIAL, validateTag, valueForTag } from '@glimmer/validator/lib/validators';
+import { CONSTANT_TAG, INITIAL, validateTag, valueForTag } from '@glimmer/validator/lib/validators';
 
 import type { Closure } from './append';
 import type { AppendingBlockList } from './element-builder';
@@ -181,58 +181,30 @@ export class TryOpcode extends BlockOpcode implements ExceptionHandler {
 
   declare protected bounds: ResettableBlock; // Shadows property on base class
 
-  /**
-   * Combined tag of everything consumed during the last render or update of
-   * this block, or null when the block is not guarded.
-   */
-  private tag: Tag | null = null;
+  /** Combined tag of everything consumed during the last render or update of this block. */
+  private tag: Tag = CONSTANT_TAG;
   private lastRevision = INITIAL;
-  /** Updates evaluated without a guard since the guard was dropped. */
-  private unguarded = 0;
-  /** Whether the updating VM opened a tracking frame for this update. */
-  private rearming = false;
 
-  /**
-   * An unguarded block costs what it did before guards existed: one frame
-   * push. A guarded block that validates is skipped.
-   */
   override evaluate(vm: UpdatingVM) {
     let { tag } = this;
-
-    if (tag === null) {
-      // A dropped guard comes back after `REARM_AFTER` unguarded updates. The
-      // updating VM closes this frame through `didExit` when the block's
-      // opcodes are done.
-      if (++this.unguarded >= REARM_AFTER) {
-        this.rearming = true;
-        beginTrackFrame();
-        vm.try(this.children, this, this);
-      } else {
-        vm.try(this.children, this, null);
-      }
-      return;
-    }
 
     if (!vm.alwaysRevalidate && validateTag(tag, this.lastRevision)) {
       consumeTag(tag);
       return;
     }
 
-    // A block that changed is likely to change again, and a guard on it only
-    // costs. Drop it without a frame.
-    this.tag = null;
-    vm.try(this.children, this, null);
+    // `didExit` closes this frame.
+    beginTrackFrame();
+    vm.try(this.children, this, this);
   }
 
   /**
-   * Ends the block's tracking frame and guards the block with the frame's tag.
-   * The append VM opens the frame before it enters the block.
+   * Called when the block's tracking frame ends: from the append VM when the
+   * block exits, and from the updating VM when the block's opcodes are done.
    */
   didExit() {
     let tag = endTrackFrame();
 
-    this.unguarded = 0;
-    this.rearming = false;
     this.tag = tag;
     this.lastRevision = valueForTag(tag);
     consumeTag(tag);
@@ -244,12 +216,6 @@ export class TryOpcode extends BlockOpcode implements ExceptionHandler {
       bounds,
       context: { env },
     } = this;
-
-    // The re-render exits the block through the append VM, which closes one
-    // frame. Only a block whose guard is coming back has one open.
-    if (!this.rearming) {
-      beginTrackFrame();
-    }
 
     destroyChildren(this);
 
@@ -538,15 +504,6 @@ export class ListBlockOpcode extends BlockOpcode {
     this.opcodeMap.delete(opcode.key);
   }
 }
-
-/**
- * How many unguarded updates a block with a dropped guard runs before it opens
- * a tracking frame again. A block that changes on every update pays for one
- * frame in every `REARM_AFTER` updates. A block that changed once is skipped
- * again after `REARM_AFTER` updates. 8 is a hand-picked value; no other value
- * has been benchmarked.
- */
-const REARM_AFTER = 8;
 
 class UpdatingVMFrame {
   private current = 0;

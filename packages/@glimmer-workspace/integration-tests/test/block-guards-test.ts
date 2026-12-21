@@ -1,7 +1,6 @@
 import { tracked } from '@glimmer/tracking';
 import { jitSuite, RenderTest, test } from '@glimmer-workspace/integration-tests';
 
-// More updates than a dropped guard needs to come back.
 const MANY = 20;
 
 class Item {
@@ -148,7 +147,7 @@ class BlockGuardsTest extends RenderTest {
   }
 
   @test
-  'a block that renders again on the update that brings its guard back leaves the component correct'() {
+  'a component updates after a block inside it renders again'() {
     this.registerComponent(
       'TemplateOnly',
       'Foo',
