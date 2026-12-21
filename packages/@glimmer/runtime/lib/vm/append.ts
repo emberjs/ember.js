@@ -500,10 +500,6 @@ export class VM {
   enterList(iterableRef: Reference<OpaqueIterator>, offset: number) {
     let updating: ListItemOpcode[] = [];
 
-    // The list block reads its iterable in the constructor, so the frame must
-    // be open before that read.
-    beginTrackFrame();
-
     let addr = this.lowlevel.target(offset);
     let state = this.capture(0, addr);
     let list = this.tree().pushBlockList(updating) as AppendingBlockList;

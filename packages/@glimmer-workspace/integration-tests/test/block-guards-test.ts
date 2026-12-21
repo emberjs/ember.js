@@ -146,6 +146,32 @@ class BlockGuardsTest extends RenderTest {
     this.rerender({ items });
     this.assertHTML('<p>c</p><p>first</p><p>new</p>');
   }
+
+  @test
+  'a block that renders again on the update that brings its guard back leaves the component correct'() {
+    this.registerComponent(
+      'TemplateOnly',
+      'Foo',
+      '<b>{{@a}}</b>{{#if @cond}}<p>{{@text}}</p>{{/if}}'
+    );
+    this.render('<Foo @a={{this.a}} @cond={{this.cond}} @text={{this.text}} />', {
+      a: 0,
+      cond: true,
+      text: 't0',
+    });
+    this.assertHTML('<b>0</b><p>t0</p>');
+
+    for (let i = 1; i <= 8; i++) {
+      this.rerender({ text: `t${i}` });
+      this.assertHTML(`<b>0</b><p>t${i}</p>`);
+    }
+
+    this.rerender({ cond: false });
+    this.assertHTML('<b>0</b><!---->');
+
+    this.rerender({ a: 1 });
+    this.assertHTML('<b>1</b><!---->');
+  }
 }
 
 jitSuite(BlockGuardsTest);

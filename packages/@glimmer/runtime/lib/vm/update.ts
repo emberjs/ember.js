@@ -110,7 +110,7 @@ export class UpdatingVM implements IUpdatingVM {
   try(
     ops: UpdatingOpcode[],
     handler: Nullable<ExceptionHandler>,
-    block: Nullable<BlockOpcode> = null
+    block: Nullable<TryOpcode> = null
   ) {
     this.frameStack.push(new UpdatingVMFrame(ops, handler, block));
   }
@@ -118,7 +118,7 @@ export class UpdatingVM implements IUpdatingVM {
   /*
    * The handler re-renders its block with the append VM, and that render ends
    * the block's tracking frame itself when it exits the block. So the frame is
-   * popped without `finish()`.
+   * popped without `didExit()`.
    */
   throw() {
     this.frame.handleException();
@@ -133,32 +133,10 @@ export interface VMState {
   readonly stack: unknown[];
 }
 
-/*
- * A block records the combined tag of what its render consumed, the same way
- * a component cache group does. While that tag validates, the updating VM
- * skips the block's children, so a list of unchanged rows costs one
- * validation per row instead of one per dynamic reference.
- *
- * A guard only pays when it skips more work than its own validation. A block
- * with one opcode, or with fewer than three consumed tags, is not guarded: a
- * condition plus one component cache group is the common two-tag shape, and
- * the group already guards itself.
- *
- * Introduction and background in https://github.com/emberjs/ember.js/pull/21596
- */
 export abstract class BlockOpcode implements UpdatingOpcode, Bounds {
   [DESTROYABLE_META_KEY]: object | undefined;
 
   public children: UpdatingOpcode[];
-
-  /**
-   * Combined tag of everything consumed during the last render or update of
-   * this block, or null when the block is not guarded.
-   */
-  protected tag: Tag | null = null;
-  protected lastRevision = INITIAL;
-  /** Updates evaluated without a guard since the guard was dropped. */
-  protected unguarded = 0;
 
   protected readonly bounds: AppendingBlock;
 
@@ -184,81 +162,49 @@ export abstract class BlockOpcode implements UpdatingOpcode, Bounds {
     return this.bounds.lastNode();
   }
 
-  /**
-   * An unguarded block costs what it did before guards existed: one frame
-   * push. A guarded block validates first, and opens a tracking frame that
-   * the updating VM closes through `didExit` when the block's opcodes are done.
-   */
-  evaluate(vm: UpdatingVM) {
-    let { tag } = this;
+  abstract evaluate(vm: UpdatingVM): void;
 
-    if (tag === null) {
-      if (this.rearm()) {
-        beginTrackFrame();
-        vm.try(this.children, null, this);
-      } else {
-        vm.try(this.children, null, null);
-      }
-      return;
-    }
-
-    if (!vm.alwaysRevalidate && validateTag(tag, this.lastRevision)) {
-      consumeTag(tag);
-      return;
-    }
-
-    // A block that changed is likely to change again, and a guard on it only
-    // costs. Drop it without a frame; `rearm` opens one later.
-    this.tag = null;
-    vm.try(this.children, null, null);
-  }
-
-  /**
-   * A dropped guard comes back after a few unguarded updates, so a block
-   * that changed once and then stayed still is skipped again, while a block
-   * that changes on every update pays for one frame in every few.
-   */
-  protected rearm(): boolean {
-    if (++this.unguarded < REARM_AFTER) return false;
-
-    this.unguarded = 0;
-    return true;
-  }
-
-  /**
-   * Whether the block's tracking frame is open. The append VM always opens one
-   * before it enters a block; the updating VM opens one when it validates a
-   * guard or re-arms one, and a re-render of a dropped block opens its own.
-   */
-  protected get framed(): boolean {
-    return this.tag !== null;
-  }
-
-  /**
-   * Called when the block's tracking frame ends: from the append VM when the
-   * block exits, and from the updating VM when a guarded block's frame
-   * finishes. Decides whether the block stays guarded.
-   */
-  didExit() {
-    let tag = endTrackFrame();
-
-    this.unguarded = 0;
-    this.tag = tag;
-    this.lastRevision = valueForTag(tag);
-    consumeTag(tag);
-  }
+  /** Called by the append VM when the block exits. */
+  abstract didExit(): void;
 }
 
+/*
+ * A try block records the combined tag of what its render consumed, the same
+ * way a component cache group does. While that tag validates, the updating VM
+ * skips the block's children, so a list of unchanged rows costs one
+ * validation per row instead of one per dynamic reference.
+ *
+ * Introduction and background in https://github.com/emberjs/ember.js/pull/21596
+ */
 export class TryOpcode extends BlockOpcode implements ExceptionHandler {
   public type = 'try';
 
   declare protected bounds: ResettableBlock; // Shadows property on base class
 
+  /**
+   * Combined tag of everything consumed during the last render or update of
+   * this block, or null when the block is not guarded.
+   */
+  private tag: Tag | null = null;
+  private lastRevision = INITIAL;
+  /** Updates evaluated without a guard since the guard was dropped. */
+  private unguarded = 0;
+  /** Whether the updating VM opened a tracking frame for this update. */
+  private rearming = false;
+
+  /**
+   * An unguarded block costs what it did before guards existed: one frame
+   * push. A guarded block that validates is skipped.
+   */
   override evaluate(vm: UpdatingVM) {
     let { tag } = this;
 
     if (tag === null) {
-      if (this.rearm()) {
+      // A dropped guard comes back after `REARM_AFTER` unguarded updates. The
+      // updating VM closes this frame through `didExit` when the block's
+      // opcodes are done.
+      if (++this.unguarded >= REARM_AFTER) {
+        this.rearming = true;
         beginTrackFrame();
         vm.try(this.children, this, this);
       } else {
@@ -272,8 +218,24 @@ export class TryOpcode extends BlockOpcode implements ExceptionHandler {
       return;
     }
 
+    // A block that changed is likely to change again, and a guard on it only
+    // costs. Drop it without a frame.
     this.tag = null;
     vm.try(this.children, this, null);
+  }
+
+  /**
+   * Ends the block's tracking frame and guards the block with the frame's tag.
+   * The append VM opens the frame before it enters the block.
+   */
+  didExit() {
+    let tag = endTrackFrame();
+
+    this.unguarded = 0;
+    this.rearming = false;
+    this.tag = tag;
+    this.lastRevision = valueForTag(tag);
+    consumeTag(tag);
   }
 
   handleException() {
@@ -284,8 +246,8 @@ export class TryOpcode extends BlockOpcode implements ExceptionHandler {
     } = this;
 
     // The re-render exits the block through the append VM, which closes one
-    // frame; a dropped guard has none open.
-    if (!this.framed) {
+    // frame. Only a block whose guard is coming back has one open.
+    if (!this.rearming) {
       beginTrackFrame();
     }
 
@@ -400,6 +362,9 @@ export class ListBlockOpcode extends BlockOpcode {
     // Run now-updated updating opcodes
     vm.try(this.children, null, null);
   }
+
+  /** A list has no guard of its own. Each item has one. */
+  didExit() {}
 
   private sync(iterator: OpaqueIterator) {
     let { opcodeMap: itemMap, children } = this;
@@ -589,7 +554,7 @@ class UpdatingVMFrame {
   constructor(
     private ops: UpdatingOpcode[],
     private exceptionHandler: Nullable<ExceptionHandler>,
-    readonly block: Nullable<BlockOpcode>
+    readonly block: Nullable<TryOpcode>
   ) {}
 
   goto(index: number) {
