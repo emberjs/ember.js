@@ -118,6 +118,19 @@ module('@glimmer/validator: trackedArray()', () => {
     assert.strictEqual(arr.length, 2);
   });
 
+  test('Can skip creating a copy', (assert) => {
+    let original = [123];
+    let arr = trackedArray(original);
+    original[0]!++; // eslint-disable-line @typescript-eslint/no-non-null-assertion
+
+    assert.strictEqual(arr[0], 123);
+
+    arr = trackedArray(original, { unsafeSkipMakingCopy: true });
+    original[0]!++; // eslint-disable-line @typescript-eslint/no-non-null-assertion
+
+    assert.strictEqual(arr[0], 125);
+  });
+
   module('methods', () => {
     test('isArray', (assert) => {
       let arr = trackedArray();
