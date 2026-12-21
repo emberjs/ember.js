@@ -26,14 +26,13 @@ export function isWeakKey(key: unknown): key is object {
 }
 
 /**
- * Picks the store for `key` in a `Set` or `Map`, which can hold any key.
+ * The only primitives that a `WeakMap` or `WeakSet` can hold.
+ *
+ * Not part of `isWeakKey`, because a `Map` can hold a symbol
+ * in browsers where a `WeakMap` can't.
  */
-export function tagsFor(
-  objectTags: KeyTags,
-  primitiveTags: Map<unknown, UpdatableTag>,
-  key: unknown
-): KeyTags {
-  return isWeakKey(key) ? objectTags : primitiveTags;
+function isUnregisteredSymbol(key: unknown): boolean {
+  return typeof key === 'symbol' && Symbol.keyFor(key) === undefined;
 }
 
 export function consumeKeyTag(tags: KeyTags, key: unknown): void {
@@ -67,22 +66,78 @@ export function deleteKeyTag(tags: KeyTags, key: unknown): void {
 }
 
 /**
- * Called with the keys of a `Set` or `Map` just before it is cleared.
+ * The tags of a `Map`, `Set`, `WeakMap` or `WeakSet`.
  *
- * A `WeakMap` can't be enumerated,
- * so the tags of object keys are found through the keys being removed.
+ * - one tag per key, for `get` and `has`
+ * - one collection tag, for `size` and iteration
+ *
+ * A weak collection has only the tags per key, in a `WeakMap`:
+ *
+ * - it can't be iterated and has no `size`
+ * - it can't hold a key that a `WeakMap` can't hold
  */
-export function clearKeyTags(
-  objectTags: KeyTags,
-  primitiveTags: Map<unknown, UpdatableTag>,
-  keys: Iterable<unknown>
-): void {
-  for (const key of keys) {
-    if (isWeakKey(key)) {
-      deleteKeyTag(objectTags, key);
-    }
+export class CollectionTags {
+  #collection: UpdatableTag | null;
+  #objectTags: KeyTags = new WeakMap();
+  #primitiveTags: Map<unknown, UpdatableTag> | null;
+
+  constructor(weak: boolean) {
+    this.#collection = weak ? null : createUpdatableTag();
+    this.#primitiveTags = weak ? null : new Map();
   }
 
-  primitiveTags.forEach((tag) => DIRTY_TAG(tag));
-  primitiveTags.clear();
+  /**
+   * `null` for a key that a weak collection can never hold,
+   * because there is nothing to track.
+   */
+  #tagsFor(key: unknown): KeyTags | null {
+    if (isWeakKey(key)) return this.#objectTags;
+    if (this.#primitiveTags !== null) return this.#primitiveTags;
+
+    return isUnregisteredSymbol(key) ? this.#objectTags : null;
+  }
+
+  consume(key: unknown): void {
+    const tags = this.#tagsFor(key);
+
+    if (tags !== null) consumeKeyTag(tags, key);
+  }
+
+  dirty(key: unknown): void {
+    const tags = this.#tagsFor(key);
+
+    if (tags !== null) dirtyKeyTag(tags, key);
+  }
+
+  delete(key: unknown): void {
+    const tags = this.#tagsFor(key);
+
+    if (tags !== null) deleteKeyTag(tags, key);
+  }
+
+  consumeCollection(): void {
+    if (this.#collection !== null) consumeTag(this.#collection);
+  }
+
+  dirtyCollection(): void {
+    if (this.#collection !== null) DIRTY_TAG(this.#collection);
+  }
+
+  /**
+   * Called with the keys of a `Set` or `Map` just before it is cleared.
+   *
+   * A `WeakMap` can't be enumerated,
+   * so the tags of object keys are found through the keys being removed.
+   */
+  clear(keys: Iterable<unknown>): void {
+    for (const key of keys) {
+      if (isWeakKey(key)) {
+        deleteKeyTag(this.#objectTags, key);
+      }
+    }
+
+    this.#primitiveTags?.forEach((tag) => DIRTY_TAG(tag));
+    this.#primitiveTags?.clear();
+    this.dirtyCollection();
+  }
 }
