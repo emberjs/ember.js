@@ -1,6 +1,6 @@
 import type { SimpleElement } from '@glimmer/interfaces';
 import { htmlSafe } from '@ember/template';
-import { NS_SVG } from '@glimmer/constants';
+import { NS_HTML, NS_MATHML, NS_SVG } from '@glimmer/constants';
 import { castToBrowser, checkNode, unwrap } from '@glimmer/debug-util';
 import { strip } from '@glimmer/util';
 
@@ -698,6 +698,42 @@ export class InitialRenderSuite extends RenderTest {
     }
 
     this.assertStableRerender();
+  }
+
+  @test
+  'elements get their namespace from the DOM parent across component boundaries'() {
+    this.registerComponent('TemplateOnly', 'Foreign', '<foreignObject>{{yield}}</foreignObject>');
+    this.registerComponent('TemplateOnly', 'SvgRoot', '<svg>{{yield}}</svg>');
+    this.registerComponent('TemplateOnly', 'MathRoot', '<math>{{yield}}</math>');
+
+    this.render(
+      '<svg><Foreign>{{#if this.show}}<div id="a"></div>{{/if}}</Foreign></svg>' +
+        '<SvgRoot><circle id="b" /><Foreign><div id="c"></div></Foreign></SvgRoot>' +
+        '<MathRoot><mrow id="d"></mrow></MathRoot>',
+      { show: true }
+    );
+
+    const assertNamespaces = () => {
+      let root = castToBrowser(this.element, 'HTML');
+      let namespaces = {
+        foreignObject: NS_SVG,
+        '#a': NS_HTML,
+        '#b': NS_SVG,
+        '#c': NS_HTML,
+        '#d': NS_MATHML,
+      };
+
+      for (let [selector, ns] of Object.entries(namespaces)) {
+        this.assert.strictEqual(root.querySelector(selector)?.namespaceURI, ns, selector);
+      }
+    };
+
+    assertNamespaces();
+    this.assertStableRerender();
+
+    this.rerender({ show: false });
+    this.rerender({ show: true });
+    assertNamespaces();
   }
 
   @test
