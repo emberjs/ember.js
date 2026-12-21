@@ -434,6 +434,34 @@ moduleFor(
       assert.strictEqual(obj.count, 42);
       assert.verifySteps(['initializer', 'initializer']);
     }
+
+    ['@test a write invalidates a computation whose read threw in the initializer'](assert) {
+      class Example {}
+
+      Object.defineProperty(
+        Example.prototype,
+        'count',
+        tracked(Example.prototype, 'count', {
+          configurable: true,
+          enumerable: true,
+          writable: true,
+          initializer() {
+            throw new Error('not ready');
+          },
+        })
+      );
+
+      let obj = new Example();
+      let tag = track(() => {
+        assert.throws(() => obj.count, /not ready/);
+      });
+      let snapshot = valueForTag(tag);
+
+      obj.count = 1;
+
+      assert.false(validateTag(tag, snapshot));
+      assert.strictEqual(obj.count, 1);
+    }
   }
 );
 

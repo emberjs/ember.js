@@ -359,10 +359,20 @@ function descriptorForField(
     return tracked;
   }
 
+  function initialValue(obj: object): unknown {
+    if (typeof initializer !== 'function') return undefined;
+
+    try {
+      return initializer.call(obj);
+    } catch (error) {
+      /** A `@cached` getter that keeps this error must run again after a write. */
+      consumeTag(tagFor(obj, key));
+      throw error;
+    }
+  }
+
   function get(this: object): unknown {
-    let tracked =
-      values.get(this) ??
-      create(this, typeof initializer === 'function' ? initializer.call(this) : undefined);
+    let tracked = values.get(this) ?? create(this, initialValue(this));
 
     let value = tracked.value;
 
