@@ -574,6 +574,13 @@ export class ListBlockOpcode extends BlockOpcode {
   }
 }
 
+/**
+ * How many unguarded updates a block with a dropped guard runs before it opens
+ * a tracking frame again. A block that changes on every update pays for one
+ * frame in every `REARM_AFTER` updates. A block that changed once is skipped
+ * again after `REARM_AFTER` updates. 8 is a hand-picked value; no other value
+ * has been benchmarked.
+ */
 const REARM_AFTER = 8;
 
 class UpdatingVMFrame {

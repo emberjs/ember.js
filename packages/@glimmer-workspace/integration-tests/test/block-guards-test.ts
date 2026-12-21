@@ -1,4 +1,5 @@
-import { jitSuite, RenderTest, test, tracked } from '@glimmer-workspace/integration-tests';
+import { tracked } from '@glimmer/tracking';
+import { jitSuite, RenderTest, test } from '@glimmer-workspace/integration-tests';
 
 // More updates than a dropped guard needs to come back.
 const MANY = 20;
