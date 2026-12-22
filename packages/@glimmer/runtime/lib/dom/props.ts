@@ -44,7 +44,12 @@ export function normalizePropertyValue(value: unknown): unknown {
 // Element.prefix is a read-only DOM property returning the namespace prefix
 // (or null). The HTML/RDFa `prefix` attribute must be set via setAttribute.
 // See: https://developer.mozilla.org/en-US/docs/Web/API/Element/prefix
-const GLOBAL_ATTR_OVERRIDES = new Set(['style', 'prefix']);
+//
+// HTMLElement.autocorrect is a boolean DOM property, but the HTML attribute
+// uses "on"/"off" strings. Setting `element.autocorrect = "off"` coerces to
+// `true` (truthy string). Must use setAttribute for correct "on"/"off" behavior.
+// See: https://developer.mozilla.org/en-US/docs/Web/API/HTMLElement/autocorrect
+const GLOBAL_ATTR_OVERRIDES = new Set(['style', 'prefix', 'autocorrect']);
 
 // Properties that MUST be set as attributes because the DOM properties
 // are read-only or have type mismatches with the HTML attributes.
@@ -57,11 +62,6 @@ const GLOBAL_ATTR_OVERRIDES = new Set(['style', 'prefix']);
 const ATTR_OVERRIDES: Dict<Dict> = {
   INPUT: {
     form: true,
-    // HTMLElement.autocorrect is a boolean DOM property, but the HTML attribute
-    // uses "on"/"off" strings. Setting `element.autocorrect = "off"` coerces to
-    // `true` (truthy string). Must use setAttribute for correct "on"/"off" behavior.
-    // See: https://developer.mozilla.org/en-US/docs/Web/API/HTMLElement/autocorrect
-    autocorrect: true,
     // HTMLInputElement.list is a read-only DOM property that returns the associated
     // HTMLDataListElement (or null). Must use setAttribute to set the datalist ID.
     // See: https://developer.mozilla.org/en-US/docs/Web/API/HTMLInputElement/list
