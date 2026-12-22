@@ -583,6 +583,53 @@ export class AttributesTests extends RenderTest {
   }
 
   @test
+  'autocorrect attribute renders, updates, and removes properly on textarea'() {
+    this.render('<textarea autocorrect={{this.foo}}></textarea>', { foo: 'off' });
+    this.assertHTML('<textarea autocorrect="off"></textarea>');
+    this.assert.strictEqual(this.readDOMAttr('autocorrect'), 'off');
+    this.assertStableRerender();
+
+    this.rerender({ foo: 'on' });
+    this.assertHTML('<textarea autocorrect="on"></textarea>');
+    this.assert.strictEqual(this.readDOMAttr('autocorrect'), 'on');
+    this.assertStableNodes();
+
+    this.rerender({ foo: null });
+    this.assertHTML('<textarea></textarea>');
+    this.assert.strictEqual(this.readDOMAttr('autocorrect'), null);
+    this.assertStableNodes();
+
+    this.rerender({ foo: 'off' });
+    this.assertHTML('<textarea autocorrect="off"></textarea>');
+    this.assertStableNodes();
+
+    this.rerender({ foo: undefined });
+    this.assertHTML('<textarea></textarea>');
+    this.assert.strictEqual(this.readDOMAttr('autocorrect'), null);
+    this.assertStableNodes();
+  }
+
+  @test
+  'autocorrect attribute renders on contenteditable div'() {
+    this.render('<div contenteditable="true" autocorrect={{this.foo}}></div>', { foo: 'off' });
+    this.assertHTML('<div contenteditable="true" autocorrect="off"></div>');
+    this.assert.strictEqual(this.readDOMAttr('autocorrect'), 'off');
+    this.assertStableRerender();
+  }
+
+  @test
+  'autocorrect attribute works case-insensitively on any element'() {
+    this.render('<div AUTOCORRECT={{this.foo}}></div>', { foo: 'off' });
+    this.assertHTML('<div autocorrect="off"></div>');
+    this.assert.strictEqual(this.readDOMAttr('AUTOCORRECT'), 'off');
+    this.assertStableRerender();
+
+    this.rerender({ foo: 'on' });
+    this.assertHTML('<div autocorrect="on"></div>');
+    this.assertStableNodes();
+  }
+
+  @test
   'normalizes lowercase dynamic properties correctly'() {
     this.render('<div tiTle={{this.foo}} />', { foo: 'bar' });
     this.assertHTML('<div title="bar" />');
