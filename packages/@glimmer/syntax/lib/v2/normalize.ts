@@ -520,8 +520,8 @@ class StatementNormalizer {
       assign(
         {
           symbols: this.block.table,
-          program: this.Block(program),
-          inverse: inverse ? this.Block(inverse) : null,
+          program: this.Block(program, block.path),
+          inverse: inverse ? this.Block(inverse, block.path) : null,
         },
         callParts
       ),
@@ -529,14 +529,14 @@ class StatementNormalizer {
     );
   }
 
-  Block({ body, loc, blockParams }: ASTv1.Block): ASTv2.Block {
+  Block({ body, loc, blockParams }: ASTv1.Block, path: ASTv1.CallableExpression): ASTv2.Block {
     let child = this.block.child(blockParams);
     let normalizer = new StatementNormalizer(child);
     return new BlockChildren(
       this.block.loc(loc),
       body.map((b) => normalizer.normalize(b)),
       this.block
-    ).assertBlock(child.table);
+    ).assertBlock(child.table, path);
   }
 
   private get expr(): ExpressionNormalizer {
@@ -927,9 +927,12 @@ class TemplateChildren extends Children {
 }
 
 class BlockChildren extends Children {
-  assertBlock(table: BlockSymbolTable): ASTv2.Block {
+  assertBlock(table: BlockSymbolTable, path: ASTv1.CallableExpression): ASTv2.Block {
     if (isPresentArray(this.namedBlocks)) {
-      throw generateSyntaxError(`Unexpected named block nested in a normal block`, this.loc);
+      throw generateSyntaxError(
+        `Unexpected named block <:${this.namedBlocks[0].name.chars}> inside {{#${printPath(path)}}} block: named blocks must be direct children of a component invocation and cannot be nested inside other blocks`,
+        this.loc
+      );
     }
 
     return this.block.builder.block(table, this.nonBlockChildren, this.loc);
