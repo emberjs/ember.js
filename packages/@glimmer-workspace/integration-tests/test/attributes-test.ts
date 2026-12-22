@@ -726,6 +726,38 @@ export class AttributesTests extends RenderTest {
   }
 
   @test
+  'sanitized attributes are removed when set to false'() {
+    this.render(
+      '<svg><a href={{this.foo}}><set attributeName="href" to={{this.foo}} /></a></svg><math><mtext href={{this.foo}}>x</mtext></math>',
+      { foo: false }
+    );
+    let [svg, math] = [this.element.firstChild, this.element.lastChild] as SimpleElement[];
+    let a = svg!.firstChild as SimpleElement;
+    let set = a.firstChild as SimpleElement;
+    let mtext = math!.firstChild as SimpleElement;
+
+    let assertValue = (expected: string | null) => {
+      this.assert.strictEqual(this.readDOMAttr('href', a), expected, 'svg a[href]');
+      this.assert.strictEqual(this.readDOMAttr('to', set), expected, 'svg set[to]');
+      this.assert.strictEqual(this.readDOMAttr('href', mtext), expected, 'mtext[href]');
+    };
+
+    assertValue(null);
+
+    this.rerender({ foo: 'javascript:foo()' });
+    assertValue('unsafe:javascript:foo()');
+
+    this.rerender({ foo: false });
+    assertValue(null);
+
+    this.rerender({ foo: true });
+    assertValue('');
+
+    this.rerender({ foo: { toHTML: () => 'javascript:foo()' } });
+    assertValue('javascript:foo()');
+  }
+
+  @test
   'marks data: urls as unsafe on iframe[src] and object[data]'() {
     this.render('<iframe src={{this.foo}}></iframe>', {
       foo: 'data:text/html,<script>alert(1)</script>',

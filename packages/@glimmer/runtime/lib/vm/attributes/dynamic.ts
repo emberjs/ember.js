@@ -15,7 +15,7 @@ import { warnIfStyleNotTrusted } from '@glimmer/global-context';
 
 import type { MutableKey } from '../element-builder';
 
-import { normalizeStringValue } from '../../dom/normalize';
+import { isSafeString, normalizeStringValue } from '../../dom/normalize';
 import { normalizeProperty } from '../../dom/props';
 import { requiresSanitization, sanitizeAttributeValue } from '../../dom/sanitized-values';
 
@@ -164,15 +164,19 @@ export class SafeDynamicProperty extends DefaultDynamicProperty {
 
 export class SafeDynamicAttribute extends SimpleDynamicAttribute {
   override set(dom: TreeBuilder, value: unknown, env: Environment): void {
-    const { element, name } = this.attribute;
-    const sanitized = sanitizeAttributeValue(element, name, value);
-    super.set(dom, sanitized, env);
+    super.set(dom, this.sanitize(value), env);
   }
 
   override update(value: unknown, env: Environment): void {
+    super.update(this.sanitize(value), env);
+  }
+
+  private sanitize(value: unknown): unknown {
     const { element, name } = this.attribute;
-    const sanitized = sanitizeAttributeValue(element, name, value);
-    super.update(sanitized, env);
+    // The sanitizer turns every value into a string, so handle `false` and
+    // `true` first. It unwraps trusted values itself.
+    const normalized = isSafeString(value) ? value : normalizeValue(value);
+    return sanitizeAttributeValue(element, name, normalized);
   }
 }
 
