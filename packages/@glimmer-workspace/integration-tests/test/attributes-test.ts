@@ -633,6 +633,99 @@ export class AttributesTests extends RenderTest {
   }
 
   @test
+  'math element [href] marks javascript: protocol as unsafe'() {
+    this.render('<math><mtext href={{this.foo}}>x</mtext></math>', { foo: 'javascript:foo()' });
+    let mtext = (this.element.firstChild as SimpleElement).firstChild as SimpleElement;
+    this.assert.strictEqual(this.readDOMAttr('href', mtext), 'unsafe:javascript:foo()');
+
+    this.rerender({ foo: 'http://foo.bar' });
+    this.assert.strictEqual(this.readDOMAttr('href', mtext), 'http://foo.bar');
+
+    this.rerender({ foo: 'javascript:foo()' });
+    this.assert.strictEqual(this.readDOMAttr('href', mtext), 'unsafe:javascript:foo()');
+  }
+
+  @test
+  'math element [xlink:href] marks javascript: protocol as unsafe'() {
+    this.render('<math><mrow xlink:href={{this.foo}}></mrow></math>', { foo: 'javascript:foo()' });
+    let mrow = (this.element.firstChild as SimpleElement).firstChild as SimpleElement;
+    this.assert.strictEqual(this.readDOMAttr('xlink:href', mrow), 'unsafe:javascript:foo()');
+
+    this.rerender({ foo: 'http://foo.bar' });
+    this.assert.strictEqual(this.readDOMAttr('xlink:href', mrow), 'http://foo.bar');
+  }
+
+  @test
+  'svg animate[to] and animate[from] mark javascript: protocol as unsafe'() {
+    this.render(
+      '<svg><a><animate attributeName="href" from={{this.foo}} to={{this.foo}} /></a></svg>',
+      { foo: 'javascript:foo()' }
+    );
+    let animate = ((this.element.firstChild as SimpleElement).firstChild as SimpleElement)
+      .firstChild as SimpleElement;
+    this.assert.strictEqual(this.readDOMAttr('to', animate), 'unsafe:javascript:foo()');
+    this.assert.strictEqual(this.readDOMAttr('from', animate), 'unsafe:javascript:foo()');
+
+    this.rerender({ foo: 'http://foo.bar' });
+    this.assert.strictEqual(this.readDOMAttr('to', animate), 'http://foo.bar');
+    this.assert.strictEqual(this.readDOMAttr('from', animate), 'http://foo.bar');
+  }
+
+  @test
+  'svg set[to] marks javascript: protocol as unsafe'() {
+    this.render('<svg><a><set attributeName="href" to={{this.foo}} /></a></svg>', {
+      foo: 'javascript:foo()',
+    });
+    let set = ((this.element.firstChild as SimpleElement).firstChild as SimpleElement)
+      .firstChild as SimpleElement;
+    this.assert.strictEqual(this.readDOMAttr('to', set), 'unsafe:javascript:foo()');
+
+    this.rerender({ foo: 'http://foo.bar' });
+    this.assert.strictEqual(this.readDOMAttr('to', set), 'http://foo.bar');
+
+    this.rerender({ foo: 'javascript:foo()' });
+    this.assert.strictEqual(this.readDOMAttr('to', set), 'unsafe:javascript:foo()');
+  }
+
+  @test
+  'set[to] outside svg is not sanitized'() {
+    this.render('<set attributeName="href" to={{this.foo}} />', { foo: 'javascript:foo()' });
+    this.assert.strictEqual(this.readDOMAttr('to'), 'javascript:foo()');
+  }
+
+  @test
+  'mtext[href] outside math is not sanitized'() {
+    this.render('<mtext href={{this.foo}}>x</mtext>', { foo: 'javascript:foo()' });
+    this.assert.strictEqual(this.readDOMAttr('href'), 'javascript:foo()');
+  }
+
+  @test
+  'svg animate[values] marks each javascript: item as unsafe'() {
+    this.render('<svg><a><animate attributeName="href" values={{this.foo}} /></a></svg>', {
+      foo: '#top;javascript:foo()',
+    });
+    let animate = ((this.element.firstChild as SimpleElement).firstChild as SimpleElement)
+      .firstChild as SimpleElement;
+    this.assert.strictEqual(this.readDOMAttr('values', animate), '#top;unsafe:javascript:foo()');
+
+    this.rerender({ foo: '#top; javascript:foo()' });
+    this.assert.strictEqual(this.readDOMAttr('values', animate), '#top;unsafe: javascript:foo()');
+
+    this.rerender({ foo: '#top;#bottom' });
+    this.assert.strictEqual(this.readDOMAttr('values', animate), '#top;#bottom');
+  }
+
+  @test
+  'svg animate[values] leaves values that are not urls alone'() {
+    this.render('<svg><circle><animate attributeName="r" values={{this.foo}} /></circle></svg>', {
+      foo: '0;10;0',
+    });
+    let animate = ((this.element.firstChild as SimpleElement).firstChild as SimpleElement)
+      .firstChild as SimpleElement;
+    this.assert.strictEqual(this.readDOMAttr('values', animate), '0;10;0');
+  }
+
+  @test
   'marks data: urls as unsafe on iframe[src] and object[data]'() {
     this.render('<iframe src={{this.foo}}></iframe>', {
       foo: 'data:text/html,<script>alert(1)</script>',
