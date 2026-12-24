@@ -11,6 +11,7 @@ import type {
   ResettableBlock,
   Scope,
   SimpleComment,
+  Tag,
   UpdatingOpcode,
   UpdatingVM as IUpdatingVM,
 } from '@glimmer/interfaces';
@@ -24,7 +25,13 @@ import { updateRef, valueForRef } from '@glimmer/reference/lib/reference';
 import { logStep } from '@glimmer/util/lib/debug-steps';
 import { StackImpl as Stack } from '@glimmer/util/lib/collections';
 import { debug } from '@glimmer/validator/lib/debug';
-import { resetTracking } from '@glimmer/validator/lib/tracking';
+import {
+  beginTrackFrame,
+  consumeTag,
+  endTrackFrame,
+  resetTracking,
+} from '@glimmer/validator/lib/tracking';
+import { CONSTANT_TAG, INITIAL, validateTag, valueForTag } from '@glimmer/validator/lib/validators';
 
 import type { Closure } from './append';
 import type { AppendingBlockList } from './element-builder';
@@ -75,10 +82,16 @@ export class UpdatingVM implements IUpdatingVM {
     this.try(opcodes, handler);
 
     while (!frameStack.isEmpty()) {
-      let opcode = this.frame.nextStatement();
+      let frame = this.frame;
+      let opcode = frame.nextStatement();
 
       if (opcode === undefined) {
         frameStack.pop();
+
+        if (frame.block !== null) {
+          frame.block.didExit();
+        }
+
         continue;
       }
 
@@ -94,10 +107,19 @@ export class UpdatingVM implements IUpdatingVM {
     this.frame.goto(index);
   }
 
-  try(ops: UpdatingOpcode[], handler: Nullable<ExceptionHandler>) {
-    this.frameStack.push(new UpdatingVMFrame(ops, handler));
+  try(
+    ops: UpdatingOpcode[],
+    handler: Nullable<ExceptionHandler>,
+    block: Nullable<TryOpcode> = null
+  ) {
+    this.frameStack.push(new UpdatingVMFrame(ops, handler, block));
   }
 
+  /*
+   * The handler re-renders its block with the append VM, and that render ends
+   * the block's tracking frame itself when it exits the block. So the frame is
+   * popped without `didExit()`.
+   */
   throw() {
     this.frame.handleException();
     this.frameStack.pop();
@@ -140,18 +162,52 @@ export abstract class BlockOpcode implements UpdatingOpcode, Bounds {
     return this.bounds.lastNode();
   }
 
-  evaluate(vm: UpdatingVM) {
-    vm.try(this.children, null);
-  }
+  abstract evaluate(vm: UpdatingVM): void;
+
+  /** Called by the append VM when the block exits. */
+  abstract didExit(): void;
 }
 
+/*
+ * A try block records the combined tag of what its render consumed, the same
+ * way a component cache group does. While that tag validates, the updating VM
+ * skips the block's children, so a list of unchanged rows costs one
+ * validation per row instead of one per dynamic reference.
+ *
+ * Introduction and background in https://github.com/emberjs/ember.js/pull/21596
+ */
 export class TryOpcode extends BlockOpcode implements ExceptionHandler {
   public type = 'try';
 
   declare protected bounds: ResettableBlock; // Shadows property on base class
 
+  /** Combined tag of everything consumed during the last render or update of this block. */
+  private tag: Tag = CONSTANT_TAG;
+  private lastRevision = INITIAL;
+
   override evaluate(vm: UpdatingVM) {
-    vm.try(this.children, this);
+    let { tag } = this;
+
+    if (!vm.alwaysRevalidate && validateTag(tag, this.lastRevision)) {
+      consumeTag(tag);
+      return;
+    }
+
+    // `didExit` closes this frame.
+    beginTrackFrame();
+    vm.try(this.children, this, this);
+  }
+
+  /**
+   * Called when the block's tracking frame ends: from the append VM when the
+   * block exits, and from the updating VM when the block's opcodes are done.
+   */
+  didExit() {
+    let tag = endTrackFrame();
+
+    this.tag = tag;
+    this.lastRevision = valueForTag(tag);
+    consumeTag(tag);
   }
 
   handleException() {
@@ -193,7 +249,7 @@ export class TryOpcode extends BlockOpcode implements ExceptionHandler {
 
     vm.executeBlock((vm) => {
       vm.updateWith(this);
-      vm.pushUpdating(children);
+      vm.resumeBlock(this, children);
     });
   }
 }
@@ -270,8 +326,11 @@ export class ListBlockOpcode extends BlockOpcode {
     }
 
     // Run now-updated updating opcodes
-    super.evaluate(vm);
+    vm.try(this.children, null, null);
   }
+
+  /** A list has no guard of its own. Each item has one. */
+  didExit() {}
 
   private sync(iterator: OpaqueIterator) {
     let { opcodeMap: itemMap, children } = this;
@@ -451,7 +510,8 @@ class UpdatingVMFrame {
 
   constructor(
     private ops: UpdatingOpcode[],
-    private exceptionHandler: Nullable<ExceptionHandler>
+    private exceptionHandler: Nullable<ExceptionHandler>,
+    readonly block: Nullable<TryOpcode>
   ) {}
 
   goto(index: number) {
