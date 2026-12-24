@@ -1,4 +1,4 @@
-import { track, trackedArray, validateTag, valueForTag } from '@glimmer/validator';
+import { track, TrackedArray, trackedArray, validateTag, valueForTag } from '@glimmer/validator';
 import { expectTypeOf } from 'expect-type';
 
 import { module, test } from '../-utils';
@@ -116,6 +116,45 @@ module('@glimmer/validator: trackedArray()', () => {
 
     assert.deepEqual([...arr], ['a', 'b'], 'the elements are unchanged');
     assert.strictEqual(arr.length, 2);
+  });
+
+  test('Can skip creating a copy', (assert) => {
+    let original = [123];
+    let arr = trackedArray(original);
+    original[0]!++; // eslint-disable-line @typescript-eslint/no-non-null-assertion
+
+    assert.strictEqual(arr[0], 123);
+
+    arr = trackedArray(original, { unsafeSkipMakingCopy: true });
+    original[0]!++; // eslint-disable-line @typescript-eslint/no-non-null-assertion
+
+    assert.strictEqual(arr[0], 125);
+  });
+
+  test('allows creating subtypes', (assert) => {
+    class MyTrackedArray extends TrackedArray {
+      constructor() {
+        super(undefined, { equals: Object.is, description: undefined, unsafeSkipMakingCopy: true });
+      }
+
+      foo() {
+        return 42;
+      }
+    }
+
+    let arr = new MyTrackedArray();
+    arr.push(1, 2);
+
+    assert.strictEqual(Object.getPrototypeOf(arr).constructor, MyTrackedArray);
+    assert.strictEqual(arr.foo(), 42);
+    // @ts-expect-error unsure why this doesn't type-check
+    assert.deepEqual([].concat(arr), [1, 2]);
+    assert.deepEqual([...arr], [1, 2]);
+    let index = 0;
+    for (const element of arr) {
+      assert.strictEqual(element, ++index);
+    }
+    assert.strictEqual(index, 2);
   });
 
   module('methods', () => {
