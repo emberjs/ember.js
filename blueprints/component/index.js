@@ -5,8 +5,6 @@ import normalizeEntityName from 'ember-cli-normalize-entity-name';
 import SilentError from 'silent-error';
 import { generateComponentSignature } from '../-utils.js';
 
-import typescriptBlueprintPolyfill from 'ember-cli-typescript-blueprint-polyfill';
-
 // intentionally avoiding use-edition-detector
 export default {
   description: 'Generates a component.',
@@ -54,7 +52,6 @@ export default {
 
   init() {
     this._super && this._super.init.apply(this, arguments);
-    typescriptBlueprintPolyfill(this);
 
     this.skippedJsFiles = new Set();
     this.savedLocals = {};

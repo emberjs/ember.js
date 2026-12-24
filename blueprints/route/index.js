@@ -5,8 +5,6 @@ import stringUtil from 'ember-cli-string-utils';
 import EmberRouterGenerator from 'ember-router-generator';
 import SilentError from 'silent-error';
 
-import typescriptBlueprintPolyfill from 'ember-cli-typescript-blueprint-polyfill';
-
 export default {
   description: 'Generates a route and a template, and registers the route with the router.',
 
@@ -34,11 +32,6 @@ export default {
       aliases: [{ loose: 'loose' }, { strict: 'strict' }],
     },
   ],
-
-  init() {
-    this._super && this._super.init.apply(this, arguments);
-    typescriptBlueprintPolyfill(this);
-  },
 
   fileMapTokens: function () {
     return {
