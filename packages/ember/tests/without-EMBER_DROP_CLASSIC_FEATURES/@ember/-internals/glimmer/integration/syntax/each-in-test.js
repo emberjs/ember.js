@@ -14,7 +14,7 @@ import {
   FalsyGenerator,
   TogglingSyntaxConditionalsTest,
   TruthyGenerator,
-} from '../../../../../../../../@ember/-internals/glimmer/tests/utils/shared-conditional-tests';
+} from '../../utils/shared-conditional-tests';
 
 if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   function EmptyFunction() {}

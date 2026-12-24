@@ -13,7 +13,6 @@ import { DEPRECATIONS } from '@ember/-internals/deprecations';
 import { notifyPropertyChange } from '@ember/-internals/metal';
 import { get, set } from '@ember/object';
 import { A } from '@ember/array';
-import ArrayProxy from '@ember/array/proxy';
 import { RSVP } from '@ember/-internals/runtime';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
@@ -154,9 +153,6 @@ class TogglingEachTest extends TogglingSyntaxConditionalsTest {
 
 class BasicEachTest extends TogglingEachTest {}
 
-// `ArrayProxy` is deprecated; the deprecation itself is asserted by the
-// dedicated `ArrayProxy` tests, so it is silenced in these rendering fixtures.
-const ARRAY_PROXY_REMOVED = DEPRECATIONS.DEPRECATE_ARRAY_PROXY.isRemoved;
 const EMBER_A_REMOVED = DEPRECATIONS.DEPRECATE_EMBER_ARRAY_A.isRemoved;
 
 // The tests of `A` cover its deprecation.
@@ -164,17 +160,11 @@ function emberA(items) {
   return ignoreDeprecation(() => A(items));
 }
 
-function arrayProxy(props) {
-  return ignoreDeprecation(() => ArrayProxy.create(props));
-}
-
 const TRUTHY_CASES = [
   ['hello'],
   ...(EMBER_A_REMOVED ? [] : [emberA(['hello'])]),
   new Set(['hello']),
   new ForEachable(['hello']),
-  ...(ARRAY_PROXY_REMOVED ? [] : [arrayProxy({ content: ['hello'] })]),
-  ...(ARRAY_PROXY_REMOVED || EMBER_A_REMOVED ? [] : [arrayProxy({ content: emberA(['hello']) })]),
   new ArrayIterable(['hello']),
 ];
 
@@ -188,8 +178,6 @@ const FALSY_CASES = [
   ...(EMBER_A_REMOVED ? [] : [emberA([])]),
   new Set([]),
   new ForEachable([]),
-  ...(ARRAY_PROXY_REMOVED ? [] : [arrayProxy({ content: [] })]),
-  ...(ARRAY_PROXY_REMOVED || EMBER_A_REMOVED ? [] : [arrayProxy({ content: emberA([]) })]),
   new ArrayIterable([]),
 ];
 
@@ -1094,51 +1082,6 @@ moduleFor(
     }
   }
 );
-
-if (!ARRAY_PROXY_REMOVED && !EMBER_A_REMOVED) {
-  moduleFor(
-    'Syntax test: {{#each}} with array proxies, modifying itself',
-    class extends EachTest {
-      createList(items) {
-        let proxty = arrayProxy({ content: emberA(items) });
-        return { list: proxty, delegate: proxty };
-      }
-    }
-  );
-
-  moduleFor(
-    'Syntax test: {{#each}} with array proxies, replacing its content',
-    class extends EachTest {
-      createList(items) {
-        let wrapped = emberA(items);
-        return {
-          list: wrapped,
-          delegate: arrayProxy({ content: wrapped }),
-        };
-      }
-    }
-  );
-
-  moduleFor(
-    'Syntax test: {{#each}} with array proxies, content is updated after init',
-    class extends EachTest {
-      createList(items) {
-        let wrapped = emberA(items);
-        let proxy = ignoreDeprecation(() =>
-          ArrayProxy.extend({
-            init: function () {
-              this._super(...arguments);
-
-              this.set('content', wrapped);
-            },
-          }).create()
-        );
-
-        return { list: proxy, delegate: wrapped };
-      }
-    }
-  );
-}
 
 moduleFor(
   'Syntax test: {{#each}} keys and DOM identity',
