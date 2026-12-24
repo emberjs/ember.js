@@ -6,6 +6,43 @@ class TrackedWeakMapTest extends RenderTest {
   static suiteName = `trackedWeakMap() (rendering)`;
 
   @test
+  'has() with a primitive returns false, as on a native weak collection'(assert: Assert) {
+    const collection = trackedWeakMap();
+
+    const step = () => {
+      const result = String(collection.has('a' as unknown as object));
+      assert.step(result);
+      return result;
+    };
+
+    const Foo = defineComponent({ step }, '{{ (step) }}');
+
+    this.renderComponent(Foo);
+
+    this.assertHTML('false');
+    assert.verifySteps(['false']);
+  }
+
+  @test
+  'symbol keys are tracked'() {
+    this.assertReactivity(
+      class extends Component {
+        /** TypeScript allows symbols as weak keys only with `lib: es2023`. */
+        key = Symbol('key') as unknown as object;
+        collection = trackedWeakMap();
+
+        get value() {
+          return this.collection.get(this.key);
+        }
+
+        update() {
+          this.collection.set(this.key, 123);
+        }
+      }
+    );
+  }
+
+  @test
   'options.equals: default equals does not dirty on no-op changes'(assert: Assert) {
     const key = {};
     const obj = trackedWeakMap([[key, '123']]);
