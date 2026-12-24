@@ -2,10 +2,12 @@ import { meta as metaFor } from '@ember/-internals/meta/lib/meta';
 import { isEmberArray } from '@ember/array/-internals';
 import { assert } from '@ember/debug';
 import { DEBUG } from '@glimmer/env';
+import { debug } from '@glimmer/validator/lib/debug';
 import { consumeTag, untrack } from '@glimmer/validator/lib/tracking';
-import { dirtyTagFor, tagFor } from '@glimmer/validator/lib/meta';
-import { trackedData } from '@glimmer/validator/lib/tracked-data';
-import { trackedValue, type TrackedValue } from '@glimmer/validator/lib/tracked-value';
+import { unwrap } from '@glimmer/validator/lib/utils';
+import { dirtyTagFor, tagFor, tagMetaFor } from '@glimmer/validator/lib/meta';
+import { TAG, TrackedValue, trackedValue } from '@glimmer/validator/lib/tracked-value';
+import { UPDATE_TAG } from '@glimmer/validator/lib/validators';
 import type { ElementDescriptor } from '..';
 import { CHAIN_PASS_THROUGH } from './chain-tags';
 import type { ExtendedMethodDecorator, DecoratorPropertyDescriptor } from './decorator';
@@ -333,11 +335,46 @@ function descriptorForField(
     !desc || (!desc.value && !desc.get && !desc.set)
   );
 
-  let { getter, setter } = trackedData<any, any>(key, desc ? desc.initializer : undefined);
+  let initializer: ((this: object) => unknown) | undefined = desc ? desc.initializer : undefined;
   let equals = options?.equals;
+  let values = new WeakMap<object, TrackedValue<unknown>>();
+
+  function create(obj: object, value: unknown): TrackedValue<unknown> {
+    let tracked = new TrackedValue(value, ALWAYS_DIRTY);
+    let tag = tracked[TAG];
+    let tags = tagMetaFor(obj);
+    let earlier = tags.get(key);
+
+    /**
+     * A computed property can take the registry tag before the first read.
+     * That tag now follows the tag of the `TrackedValue`.
+     */
+    if (earlier !== undefined) {
+      UPDATE_TAG(earlier, tag);
+    }
+
+    tags.set(key, tag);
+    values.set(obj, tracked);
+
+    return tracked;
+  }
+
+  function initialValue(obj: object): unknown {
+    if (typeof initializer !== 'function') return undefined;
+
+    try {
+      return initializer.call(obj);
+    } catch (error) {
+      /** A `@cached` getter that keeps this error must run again after a write. */
+      consumeTag(tagFor(obj, key));
+      throw error;
+    }
+  }
 
   function get(this: object): unknown {
-    let value = getter(this);
+    let tracked = values.get(this) ?? create(this, initialValue(this));
+
+    let value = tracked.value;
 
     // Add the tag of the returned value if it is an array, since arrays
     // should always cause updates if they are consumed and then changed
@@ -352,14 +389,28 @@ function descriptorForField(
     if (
       equals !== undefined &&
       equals(
-        untrack(() => getter(this)),
+        untrack(() => get.call(this)),
         newValue
       )
     ) {
       return;
     }
 
-    setter(this, newValue);
+    let tracked = values.get(this);
+
+    if (tracked === undefined) {
+      /** A first write does not run the initializer. */
+      dirtyTagFor(this, key);
+      create(this, newValue);
+    } else {
+      if (DEBUG) {
+        /** `TrackedValue` has no object and no key for the message. */
+        unwrap(debug.assertTagNotConsumed)(tracked[TAG], this, key);
+      }
+
+      tracked.value = newValue;
+    }
+
     dirtyTagFor(this, SELF_TAG);
   }
 
@@ -395,6 +446,12 @@ export class TrackedDescriptor {
     this._set.call(obj, value);
   }
 }
+
+/**
+ * `this.items = this.items` must notify readers.
+ * The setter checks the `equals` option of `@tracked`.
+ */
+const ALWAYS_DIRTY = { equals: () => false, description: undefined };
 
 function tracked2023(
   args: Parameters<Decorator>,
