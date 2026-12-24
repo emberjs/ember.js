@@ -25,6 +25,10 @@ import {
   FalsyGenerator,
   ArrayTestCases,
 } from '../../../../../../../../@ember/-internals/glimmer/tests/utils/shared-conditional-tests';
+import {
+  ArrayTestCases as ClassicArrayTestCases,
+  TogglingSyntaxTestCases,
+} from '../../utils/shared-conditional-tests';
 
 if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   class ArrayDelegate {
@@ -151,6 +155,8 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
     }
   }
 
+  applyMixins(TogglingEachTest, TogglingSyntaxTestCases);
+
   class BasicEachTest extends TogglingEachTest {}
 
   // `ArrayProxy` is deprecated; the deprecation itself is asserted by the
@@ -196,7 +202,8 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
     BasicEachTest,
     new TruthyGenerator(TRUTHY_CASES),
     new FalsyGenerator(FALSY_CASES),
-    ArrayTestCases
+    ArrayTestCases,
+    ClassicArrayTestCases
   );
 
   moduleFor(

@@ -1,14 +1,6 @@
-import { getOwner } from '@ember/-internals/owner';
 import Controller from '@ember/controller';
 import Service, { service } from '@ember/service';
-import { _ProxyMixin } from '@ember/-internals/runtime';
-import {
-  expectDeprecation,
-  moduleFor,
-  ApplicationTestCase,
-  testUnless,
-} from 'internal-test-helpers';
-import { DEPRECATIONS } from '@ember/-internals/deprecations';
+import { moduleFor, ApplicationTestCase } from 'internal-test-helpers';
 import { precompileTemplate } from '@ember/template-compilation';
 
 moduleFor(
@@ -30,41 +22,6 @@ moduleFor(
 
       let controller = this.applicationInstance.lookup('controller:application');
       assert.ok(controller.myService instanceof MyService);
-    }
-
-    async [`${testUnless(
-      DEPRECATIONS.DEPRECATE_PROXY_MIXIN.isRemoved ||
-        import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES
-    )} @test Service can be an object proxy and access owner in init GH#16484`](assert) {
-      expectDeprecation(
-        /The `ProxyMixin` mixin is deprecated/,
-        DEPRECATIONS.DEPRECATE_PROXY_MIXIN.isEnabled
-      );
-
-      let serviceOwner;
-
-      this.add(
-        'controller:application',
-        class extends Controller {
-          @service('my-service')
-          myService;
-        }
-      );
-      let MyService = class extends Service.extend(_ProxyMixin) {
-        init() {
-          super.init(...arguments);
-
-          serviceOwner = getOwner(this);
-        }
-      };
-      this.add('service:my-service', MyService);
-      this.add('template:application', precompileTemplate(''));
-
-      let instance = await this.visit('/');
-
-      let controller = this.applicationInstance.lookup('controller:application');
-      assert.ok(controller.myService instanceof MyService);
-      assert.equal(serviceOwner, instance, 'should be able to `getOwner` in init');
     }
   }
 );

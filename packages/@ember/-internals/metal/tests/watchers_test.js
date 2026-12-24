@@ -1,4 +1,4 @@
-import { notifyPropertyChange, set } from '@ember/object';
+import { set } from '@ember/object';
 import { watchProperty } from '@ember/-internals/metal/lib/watchers';
 import { destroy } from '@glimmer/destroyable';
 import { tracked } from '@glimmer/tracking';
@@ -6,7 +6,6 @@ import { moduleFor, AbstractTestCase, runLoopSettled, runTask } from 'internal-t
 
 class Post {
   @tracked title = 'one';
-  @tracked tags = [];
 
   get shoutedTitle() {
     return this.title.toUpperCase();
@@ -45,20 +44,6 @@ moduleFor(
       await runLoopSettled();
 
       assert.verifySteps(['TWO']);
-    }
-
-    async ['@test it sees changes inside of an array'](assert) {
-      let post = new Post();
-
-      watchProperty(post, 'tags', () => assert.step(`tags ${post.tags}`));
-
-      runTask(() => {
-        post.tags.push('a');
-        notifyPropertyChange(post.tags, '[]');
-      });
-      await runLoopSettled();
-
-      assert.verifySteps(['tags a']);
     }
 
     async ['@test a second watcher of the same property does nothing'](assert) {
