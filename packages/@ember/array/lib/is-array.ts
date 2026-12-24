@@ -36,6 +36,14 @@ import type EmberArray from '@ember/array';
   @public
 */
 export default function isArray(obj: unknown): obj is ArrayLike<unknown> | EmberArray<unknown> {
+  // Check the brand before unwrapping the DEBUG proxy below: `init` brands
+  // the proxy wrapper (see `setEmberArray`), not its target, so looking the
+  // brand up on the unwrapped target misses ArrayProxy subclasses that
+  // define `unknownProperty`.
+  if (isEmberArray(obj)) {
+    return true;
+  }
+
   if (DEBUG && typeof obj === 'object' && obj !== null) {
     // SAFETY: Property read checks are safe if it's an object
     let possibleProxyContent = (obj as any)[PROXY_CONTENT];
