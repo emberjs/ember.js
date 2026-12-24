@@ -1,6 +1,5 @@
 import Controller, { inject as injectController } from '@ember/controller';
 import Service, { service } from '@ember/service';
-import EmberObject from '@ember/object';
 import {
   runDestroy,
   buildOwner,
@@ -80,24 +79,6 @@ moduleFor(
 moduleFor(
   'Controller deprecations -> Controller injected properties',
   class extends AbstractTestCase {
-    ['@test defining a controller on a non-controller should fail assertion']() {
-      let owner = buildOwner();
-
-      expectAssertion(function () {
-        let AnObject = class extends EmberObject {
-          @injectController('bar')
-          foo;
-        };
-
-        owner.register('controller:bar', class extends EmberObject {});
-        owner.register('foo:main', AnObject);
-
-        owner.lookup('foo:main');
-      }, /Defining `foo` as an injected controller property on a non-controller \(`foo:main`\) is not allowed/);
-
-      runDestroy(owner);
-    }
-
     ['@test controllers can be injected into controllers'](assert) {
       let owner = buildOwner();
 

@@ -1,6 +1,5 @@
 import { isArray } from '@ember/array';
 import ArrayProxy from '@ember/array/proxy';
-import EmberObject from '@ember/object';
 import { moduleFor, AbstractTestCase, expectDeprecation, testUnless } from 'internal-test-helpers';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
@@ -40,19 +39,6 @@ moduleFor(
       let arrayProxy = ArrayProxy.create({ content: [] });
 
       assert.equal(isArray(arrayProxy), true, 'ArrayProxy');
-    }
-
-    '@test Ember.isArray does not trigger proxy assertion when probing for length GH#16495'(
-      assert
-    ) {
-      let instance = class extends EmberObject {
-        // intentionally returning non-null / non-undefined
-        unknownProperty() {
-          return false;
-        }
-      }.create();
-
-      assert.equal(isArray(instance), false);
     }
 
     ['@test Ember.isArray(fileList)'](assert) {

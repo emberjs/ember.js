@@ -4,7 +4,7 @@ import { registerDestructor } from '@glimmer/destroyable';
 import { assert } from '@ember/debug';
 import { get } from '@ember/-internals/metal/lib/property_get';
 import { set } from '@ember/-internals/metal/lib/property_set';
-import EmberObject from '@ember/object';
+import EmberObject from '@ember/object/lib/ember-object';
 import { getElementView } from './utils';
 import type { BootEnvironment } from '@ember/engine/instance';
 import type Component from '@ember/-internals/glimmer/lib/component';

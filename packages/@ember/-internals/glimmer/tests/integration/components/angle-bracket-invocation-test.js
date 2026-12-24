@@ -1,6 +1,5 @@
 import { moduleFor, RenderingTestCase, strip, classes, runTask } from 'internal-test-helpers';
 import { setModifierManager, modifierCapabilities, setComponentTemplate } from '@glimmer/manager';
-import EmberObject from '@ember/object';
 
 import { set, setProperties } from '@ember/object';
 
@@ -41,7 +40,11 @@ let BaseModifier = setModifierManager(
   (owner) => {
     return new CustomModifierManager(owner);
   },
-  class extends EmberObject {
+  class {
+    static create(props) {
+      return Object.assign(new this(), props);
+    }
+
     didInsertElement() {}
     didUpdate() {}
     willDestroyElement() {}

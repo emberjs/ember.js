@@ -1,5 +1,5 @@
 import { RenderingTestCase, moduleFor, strip, runTask } from 'internal-test-helpers';
-import { set } from '@ember/object';
+import EmberObject, { set } from '@ember/object';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
 import Component from '@glimmer/component';
@@ -36,6 +36,17 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
     'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#if}}',
     class extends RenderingTestCase {
+      ['@test an EmberObject instance is truthy']() {
+        this.render('{{#if this.cond}}T{{else}}F{{/if}}', { cond: EmberObject.create() });
+        this.assertText('T');
+
+        runTask(() => set(this.context, 'cond', null));
+        this.assertText('F');
+
+        runTask(() => set(this.context, 'cond', EmberObject.create({ foo: 'bar' })));
+        this.assertText('T');
+      }
+
       ['@test using `if` with an `{{each}}` destroys components when transitioning to and from inverse (GH #12267)'](
         assert
       ) {

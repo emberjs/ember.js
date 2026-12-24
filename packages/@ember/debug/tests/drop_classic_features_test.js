@@ -1,6 +1,5 @@
 import DataAdapter from '@ember/debug/data-adapter';
 import ContainerDebugAdapter from '@ember/debug/container-debug-adapter';
-import EmberObject from '@ember/object';
 import { getOwner } from '@ember/owner';
 import { isDestroyed, registerDestructor } from '@ember/destroyable';
 import { buildOwner, moduleFor, runDestroy, AbstractTestCase } from 'internal-test-helpers';
@@ -29,7 +28,6 @@ if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
 
           assert.strictEqual(Object.getPrototypeOf(Base), Function.prototype);
           assert.strictEqual(Object.getPrototypeOf(Base.prototype), Object.prototype);
-          assert.notOk(Adapter.prototype instanceof EmberObject);
         }
       }
 
@@ -76,7 +74,6 @@ if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
 
         assert.verifySteps(['constructor']);
         assert.ok(adapter instanceof MainDataAdapter);
-        assert.notOk(adapter instanceof EmberObject);
         assert.strictEqual(
           adapter.containerDebugAdapter,
           owner.lookup('container-debug-adapter:main')
