@@ -773,6 +773,24 @@ export class AttributesTests extends RenderTest {
   }
 
   @test
+  'sanitized properties are removed when set to false'() {
+    this.render(
+      '<a href={{this.url}}></a><img src={{this.url}} /><form action={{this.url}}></form>',
+      { url: false }
+    );
+    this.assertHTML('<a></a><img /><form></form>');
+    this.assertStableRerender();
+
+    this.rerender({ url: '/a' });
+    this.assertHTML('<a href="/a"></a><img src="/a" /><form action="/a"></form>');
+    this.assertStableNodes();
+
+    this.rerender({ url: false });
+    this.assertHTML('<a></a><img /><form></form>');
+    this.assertStableNodes();
+  }
+
+  @test
   'sanitized attributes are removed when set to false'() {
     this.render(
       '<svg><a href={{this.foo}}><set attributeName="href" to={{this.foo}} /></a></svg><math><mtext href={{this.foo}}>x</mtext></math>',

@@ -207,6 +207,8 @@ export function sanitizeAttributeValue(
 
   const tagName = element.tagName;
 
+  if (value === false) return null;
+
   let str = normalizeStringValue(value);
 
   if (checkURI(tagName, attribute) || checkMathML(element.namespaceURI, attribute)) {
