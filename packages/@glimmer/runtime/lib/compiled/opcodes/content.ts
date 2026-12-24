@@ -25,7 +25,14 @@ import { isIndexable } from '@glimmer/util/lib/collections';
 import { ContentType } from '@glimmer/vm/lib/content';
 
 import { isCurriedType } from '../../curried-value';
-import { isEmpty, isFragment, isNode, isSafeString, shouldCoerce } from '../../dom/normalize';
+import {
+  isEmpty,
+  isFragment,
+  isNode,
+  isPlatformTrustedHTML,
+  isSafeString,
+  shouldCoerce,
+} from '../../dom/normalize';
 import { APPEND_OPCODES } from '../../opcodes';
 import DynamicTextContent from '../../vm/content/text';
 import { CheckReference } from './-debug-strip';
@@ -94,7 +101,13 @@ APPEND_OPCODES.add(VM_APPEND_HTML_OP, (vm) => {
   let rawValue = valueForRef(reference);
   let value = isEmpty(rawValue) ? '' : String(rawValue);
 
-  vm.tree().appendDynamicHTML(value);
+  // Under require-trusted-types-for 'script' without a default policy, insertAdjacentHTML
+  // throws for a string but takes a TrustedHTML, so an interactive render passes a TrustedHTML
+  // on as it is; an empty one renders like ''. A render that is not interactive, as on the
+  // server, gets the string.
+  vm.tree().appendDynamicHTML(
+    value !== '' && vm.env.isInteractive && isPlatformTrustedHTML(rawValue) ? rawValue : value
+  );
 });
 
 APPEND_OPCODES.add(VM_APPEND_SAFE_HTML_OP, (vm) => {

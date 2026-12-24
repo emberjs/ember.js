@@ -10,6 +10,7 @@ import type {
   Maybe,
   ModifierInstance,
   Nullable,
+  PlatformTrustedHTML,
   ResettableBlock,
   SimpleComment,
   SimpleDocumentFragment,
@@ -323,11 +324,11 @@ export class NewTreeBuilder implements TreeBuilder {
     }
   }
 
-  __appendHTML(html: string): Bounds {
+  __appendHTML(html: string | PlatformTrustedHTML): Bounds {
     return this.dom.insertHTMLBefore(this.element, this.nextSibling, html);
   }
 
-  appendDynamicHTML(value: string): void {
+  appendDynamicHTML(value: string | PlatformTrustedHTML): void {
     let bounds = this.trustedContent(value);
     this.didAppendBounds(bounds);
   }
@@ -349,7 +350,7 @@ export class NewTreeBuilder implements TreeBuilder {
     this.didAppendBounds(bounds);
   }
 
-  private trustedContent(value: string): Bounds {
+  private trustedContent(value: string | PlatformTrustedHTML): Bounds {
     return this.__appendHTML(value);
   }
 

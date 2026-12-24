@@ -28,6 +28,18 @@ import {
   withRoot,
 } from '@glimmer-workspace/integration-tests';
 
+// `trustedTypes` is missing in browsers that do not implement Trusted Types.
+const trustedTypesPolicy = (
+  globalThis as {
+    trustedTypes?: {
+      createPolicy(
+        name: string,
+        rules: { createHTML: (input: string) => string }
+      ): { createHTML(input: string): object };
+    };
+  }
+).trustedTypes?.createPolicy('glimmer-rehydration-test', { createHTML: (input) => input });
+
 class RenderTests extends InitialRenderSuite {
   static override suiteName = 'initial render (client)';
   override name = 'client';
@@ -162,6 +174,19 @@ class Rehydration extends AbstractRehydrationTests {
     this.renderServerSide(template, obj);
     this.renderClientSide(template, obj);
     this.assertHTML('<div></div>');
+  }
+
+  @test({ skip: !trustedTypesPolicy })
+  'handles TrustedHTML (triple-curlies)'() {
+    let template = '<div>{{{this.value}}}</div><table>{{{this.row}}}</table>';
+    let obj = {
+      value: trustedTypesPolicy!.createHTML('<b>foo</b>'),
+      row: trustedTypesPolicy!.createHTML('<tr><td>bar</td></tr>'),
+    };
+    this.renderServerSide(template, obj);
+    this.renderClientSide(template, obj);
+    this.assertHTML('<div><b>foo</b></div><table><tbody><tr><td>bar</td></tr></tbody></table>');
+    this.assertRehydrationStats({ nodesRemoved: 0 });
   }
 
   @test
