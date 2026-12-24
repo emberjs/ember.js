@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import chalk from 'chalk';
+import { styleText } from 'node:util';
 import stringUtil from 'ember-cli-string-utils';
 import EmberRouterGenerator from 'ember-router-generator';
 import SilentError from 'silent-error';
@@ -166,7 +166,7 @@ function updateRouter(action, options) {
     writeRoute(action, entity.name, options);
 
     this.ui.writeLine('updating router');
-    this._writeStatusToUI(chalk[color], action + ' route', entity.name);
+    this._writeStatusToUI((text) => styleText(color, text), action + ' route', entity.name);
   }
 }
 
