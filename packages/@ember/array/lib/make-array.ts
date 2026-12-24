@@ -1,3 +1,5 @@
+import { DEPRECATIONS, deprecateUntil } from '@ember/-internals/deprecations';
+
 const { isArray } = Array;
 /**
  @module @ember/array
@@ -28,9 +30,15 @@ const { isArray } = Array;
  @param {Object} obj the object
  @return {Array}
  @private
+ @deprecated Use native JavaScript instead.
  */
 function makeArray<T, TT>(obj: T): T extends TT[] ? T : T extends null | undefined ? [] : [T];
 function makeArray(obj: any | null | undefined): Array<any | null | undefined> {
+  deprecateUntil(
+    '`makeArray` from `@ember/array` is deprecated. Use native JavaScript instead.',
+    DEPRECATIONS.DEPRECATE_EMBER_ARRAY_FUNCTIONS
+  );
+
   if (obj === null || obj === undefined) {
     return [];
   }

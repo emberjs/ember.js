@@ -1,7 +1,7 @@
 import { isHTMLSafe } from './string';
 import { get } from '@ember/-internals/metal/lib/property_get';
 import { tagForProperty } from '@ember/-internals/metal/lib/tags';
-import isArray from '@ember/array/lib/is-array';
+import isArrayLike from '@ember/array/lib/is-array-like';
 import { isProxy } from '@ember/-internals/utils/lib/is_proxy';
 import { consumeTag } from '@glimmer/validator/lib/tracking';
 
@@ -10,7 +10,7 @@ export default function toBool(predicate: unknown): boolean {
     consumeTag(tagForProperty(predicate, 'content'));
 
     return Boolean(get(predicate, 'isTruthy'));
-  } else if (isArray(predicate)) {
+  } else if (isArrayLike(predicate)) {
     consumeTag(tagForProperty(predicate as object, '[]'));
 
     return (predicate as { length: number }).length !== 0;

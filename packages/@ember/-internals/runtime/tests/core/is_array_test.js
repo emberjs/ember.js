@@ -1,15 +1,25 @@
 import { isArray } from '@ember/array';
 import ArrayProxy from '@ember/array/proxy';
 import EmberObject from '@ember/object';
-import { moduleFor, AbstractTestCase, expectDeprecation, testUnless } from 'internal-test-helpers';
+import {
+  moduleFor,
+  AbstractTestCase,
+  expectDeprecation,
+  ignoreDeprecation,
+  testUnless,
+} from 'internal-test-helpers';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
 const global = this;
+const { isEnabled, isRemoved } = DEPRECATIONS.DEPRECATE_EMBER_ARRAY_FUNCTIONS;
+const IS_ARRAY_DEPRECATION = /`isArray` from `@ember\/array` is deprecated/;
 
 moduleFor(
   'Ember Type Checking',
   class extends AbstractTestCase {
-    ['@test Ember.isArray'](assert) {
+    [`${testUnless(isRemoved)} @test Ember.isArray`](assert) {
+      expectDeprecation(IS_ARRAY_DEPRECATION, isEnabled);
+
       let numarray = [1, 2, 3];
       let number = 23;
       let strarray = ['Hello', 'Hi'];
@@ -33,18 +43,22 @@ moduleFor(
     }
 
     [`${testUnless(
-      DEPRECATIONS.DEPRECATE_ARRAY_PROXY.isRemoved
+      isRemoved || DEPRECATIONS.DEPRECATE_ARRAY_PROXY.isRemoved
     )} @test Ember.isArray with an ArrayProxy`](assert) {
-      expectDeprecation(/`ArrayProxy` is deprecated/, DEPRECATIONS.DEPRECATE_ARRAY_PROXY.isEnabled);
+      let arrayProxy = ignoreDeprecation(() => ArrayProxy.create({ content: [] }));
 
-      let arrayProxy = ArrayProxy.create({ content: [] });
+      expectDeprecation(IS_ARRAY_DEPRECATION, isEnabled);
 
       assert.equal(isArray(arrayProxy), true, 'ArrayProxy');
     }
 
-    '@test Ember.isArray does not trigger proxy assertion when probing for length GH#16495'(
+    [`${testUnless(
+      isRemoved
+    )} @test Ember.isArray does not trigger proxy assertion when probing for length GH#16495`](
       assert
     ) {
+      expectDeprecation(IS_ARRAY_DEPRECATION, isEnabled);
+
       let instance = class extends EmberObject {
         // intentionally returning non-null / non-undefined
         unknownProperty() {
@@ -55,7 +69,9 @@ moduleFor(
       assert.equal(isArray(instance), false);
     }
 
-    ['@test Ember.isArray(fileList)'](assert) {
+    [`${testUnless(isRemoved)} @test Ember.isArray(fileList)`](assert) {
+      expectDeprecation(IS_ARRAY_DEPRECATION, isEnabled);
+
       let fileListElement = document.createElement('input');
       fileListElement.type = 'file';
       let fileList = fileListElement.files;

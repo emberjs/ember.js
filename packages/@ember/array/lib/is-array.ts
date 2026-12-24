@@ -1,7 +1,6 @@
-import { DEBUG } from '@glimmer/env';
-import { PROXY_CONTENT } from '@ember/-internals/metal/lib/property_get';
-import { isEmberArray } from '@ember/array/-internals';
+import { DEPRECATIONS, deprecateUntil } from '@ember/-internals/deprecations';
 import type EmberArray from '@ember/array';
+import isArrayLike from './is-array-like';
 
 /**
  @module @ember/array
@@ -34,38 +33,13 @@ import type EmberArray from '@ember/array';
   @param {Object} obj The object to test
   @return {Boolean} true if the passed object is an array or Array-like
   @public
+  @deprecated Use `Array.isArray` instead.
 */
 export default function isArray(obj: unknown): obj is ArrayLike<unknown> | EmberArray<unknown> {
-  if (DEBUG && typeof obj === 'object' && obj !== null) {
-    // SAFETY: Property read checks are safe if it's an object
-    let possibleProxyContent = (obj as any)[PROXY_CONTENT];
-    if (possibleProxyContent !== undefined) {
-      obj = possibleProxyContent;
-    }
-  }
+  deprecateUntil(
+    '`isArray` from `@ember/array` is deprecated. Use `Array.isArray` instead.',
+    DEPRECATIONS.DEPRECATE_EMBER_ARRAY_FUNCTIONS
+  );
 
-  // SAFETY: Property read checks are safe if it's an object
-  if (!obj || (obj as any).setInterval) {
-    return false;
-  }
-
-  // EmberArray's `init` brands every instance via `setEmberArray`; the only
-  // unbranded EmberArray objects are native arrays upgraded by `A()`, which
-  // `Array.isArray` catches. So this matches `EmberArray.detect` without
-  // pulling in the mixin's module.
-  if (Array.isArray(obj) || isEmberArray(obj)) {
-    return true;
-  }
-
-  if (typeof obj !== 'object' || obj instanceof String) {
-    return false;
-  }
-
-  // SAFETY: Property read checks are safe if it's an object
-  let length = (obj as any).length;
-  if (typeof length !== 'number' || length !== length) {
-    return false;
-  }
-
-  return Object.prototype.toString.call(obj) !== '[object FileList]';
+  return isArrayLike(obj);
 }
