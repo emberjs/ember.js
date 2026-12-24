@@ -207,7 +207,6 @@ export function sanitizeAttributeValue(
 
   const tagName = element.tagName;
 
-  // Otherwise this would be the URL "false".
   if (value === false) return null;
 
   let str = normalizeStringValue(value);
