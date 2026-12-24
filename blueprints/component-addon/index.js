@@ -1,7 +1,6 @@
 import path from 'node:path';
 import stringUtil from 'ember-cli-string-utils';
-import getPathOption from 'ember-cli-get-component-path-option';
-import normalizeEntityName from 'ember-cli-normalize-entity-name';
+import { getPathOption, normalizeEntityName } from '../-utils.js';
 
 export default {
   description: 'Generates a component.',

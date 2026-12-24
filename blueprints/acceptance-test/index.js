@@ -1,6 +1,5 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import pathUtil from 'ember-cli-path-utils';
 import stringUtils from 'ember-cli-string-utils';
 
 import typescriptBlueprintPolyfill from 'ember-cli-typescript-blueprint-polyfill';
@@ -20,7 +19,8 @@ export default {
     let testFolderRoot = stringUtils.dasherize(options.project.name());
 
     if (options.project.isEmberCLIAddon()) {
-      testFolderRoot = pathUtil.getRelativeParentPath(options.entity.name, -1, false);
+      let depth = options.entity.name.split('/').length + 1;
+      testFolderRoot = '../'.repeat(depth).slice(0, -1);
     }
 
     let destroyAppExists = fs.existsSync(

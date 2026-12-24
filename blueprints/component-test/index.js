@@ -1,10 +1,9 @@
 import path from 'node:path';
 import stringUtil from 'ember-cli-string-utils';
-import getPathOption from 'ember-cli-get-component-path-option';
 import semver from 'semver';
 
 import typescriptBlueprintPolyfill from 'ember-cli-typescript-blueprint-polyfill';
-import { modulePrefixForProject } from '../-utils.js';
+import { getPathOption, modulePrefixForProject } from '../-utils.js';
 
 function invocationFor(options) {
   let parts = options.entity.name.split('/');
