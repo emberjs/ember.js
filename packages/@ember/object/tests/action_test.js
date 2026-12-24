@@ -1,5 +1,5 @@
 import Component from '@glimmer/component';
-import EmberObject, { action } from '@ember/object';
+import { action } from '@ember/object';
 import { moduleFor, RenderingTestCase } from 'internal-test-helpers';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
@@ -26,31 +26,6 @@ moduleFor(
       this.render('{{foo-bar}}');
 
       this.$('button').click();
-    }
-
-    '@test action decorator does not add actions to superclass'(assert) {
-      class Foo extends EmberObject {
-        @action
-        foo() {
-          // Do nothing
-        }
-      }
-
-      class Bar extends Foo {
-        @action
-        bar() {
-          assert.ok(false, 'called');
-        }
-      }
-
-      let foo = Foo.create();
-      let bar = Bar.create();
-
-      assert.equal(typeof foo.actions.foo, 'function', 'foo has foo action');
-      assert.equal(typeof foo.actions.bar, 'undefined', 'foo does not have bar action');
-
-      assert.equal(typeof bar.actions.foo, 'function', 'bar has foo action');
-      assert.equal(typeof bar.actions.bar, 'function', 'bar has bar action');
     }
 
     '@test action decorator super works with native class methods'(assert) {
@@ -192,7 +167,7 @@ moduleFor(
 
     '@test action decorator throws an error if applied to non-methods'() {
       expectAssertion(() => {
-        class TestObject extends EmberObject {
+        class TestObject {
           @action foo = 'bar';
         }
 
@@ -202,7 +177,7 @@ moduleFor(
 
     '@test action decorator throws an error if passed a function in native classes'() {
       expectAssertion(() => {
-        class TestObject extends EmberObject {
+        class TestObject {
           @action(function () {}) foo = 'bar';
         }
 

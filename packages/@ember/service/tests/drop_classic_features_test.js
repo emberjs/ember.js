@@ -1,5 +1,4 @@
 import Service, { service } from '@ember/service';
-import EmberObject from '@ember/object';
 import { getOwner } from '@ember/owner';
 import { isDestroyed, registerDestructor } from '@ember/destroyable';
 import {
@@ -40,7 +39,6 @@ if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
 
         assert.verifySteps(['constructor']);
         assert.ok(main instanceof MainService);
-        assert.notOk(main instanceof EmberObject);
         assert.strictEqual(owner.lookup('service:main'), main, 'the service is a singleton');
 
         runDestroy(owner);

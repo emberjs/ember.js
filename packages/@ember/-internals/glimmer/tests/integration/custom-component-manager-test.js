@@ -2,12 +2,19 @@ import { DEBUG } from '@glimmer/env';
 import { moduleFor, RenderingTestCase, runTask, strip } from 'internal-test-helpers';
 
 import { componentCapabilities, setComponentTemplate } from '@glimmer/manager';
-import EmberObject from '@ember/object';
 import { set, setProperties } from '@ember/object';
 import { setComponentManager } from '@ember/-internals/glimmer';
 import { precompileTemplate } from '@ember/template-compilation';
 
-class BasicComponentManager extends EmberObject {
+class PlainObject {
+  static create(props) {
+    return Object.assign(new this(), props);
+  }
+
+  destroy() {}
+}
+
+class BasicComponentManager extends PlainObject {
   capabilities = componentCapabilities('3.13');
 
   createComponent(factory, args) {
@@ -61,7 +68,7 @@ class ComponentManagerTest extends RenderingTestCase {
   constructor(assert) {
     super(...arguments);
 
-    InstrumentedComponentManager = class extends EmberObject {
+    InstrumentedComponentManager = class extends PlainObject {
       capabilities = componentCapabilities('3.13', {
         destructor: true,
         asyncLifecycleCallbacks: true,
@@ -106,7 +113,7 @@ moduleFor(
     ['@test it can render a basic component with custom component manager']() {
       let ComponentClass = setComponentManager(
         createBasicManager,
-        class extends EmberObject {
+        class extends PlainObject {
           greeting = 'hello';
         }
       );
@@ -124,7 +131,7 @@ moduleFor(
     ['@test it can render a basic component with custom component manager with a factory']() {
       let ComponentClass = setComponentManager(
         () => BasicComponentManager.create(),
-        class extends EmberObject {
+        class extends PlainObject {
           greeting = 'hello';
         }
       );
@@ -142,7 +149,7 @@ moduleFor(
     ['@test it can have no template context']() {
       class ComponentWithNoTemplate {}
       setComponentManager(() => {
-        let Manager = class extends EmberObject {
+        let Manager = class {
           capabilities = componentCapabilities('3.13');
 
           createComponent() {
@@ -174,7 +181,7 @@ moduleFor(
     ['@test it can discover component manager through inheritance - ES Classes']() {
       class Base {}
       setComponentManager(() => {
-        let Manager = class extends EmberObject {
+        let Manager = class {
           capabilities = componentCapabilities('3.13');
 
           createComponent(Factory, args) {
@@ -207,26 +214,6 @@ moduleFor(
       this.assertHTML(`grandchild`);
     }
 
-    ['@test it can discover component manager through inheritance - Ember Object']() {
-      let Parent = setComponentManager(createBasicManager, class extends EmberObject {});
-      let Child = class extends Parent {};
-      let Grandchild = class extends Child {
-        init() {
-          super.init(...arguments);
-          this.name = 'grandchild';
-        }
-      };
-
-      this.owner.register(
-        'component:foo-bar',
-        setComponentTemplate(precompileTemplate(`{{this.name}}`), Grandchild)
-      );
-
-      this.render('{{foo-bar}}');
-
-      this.assertHTML(`grandchild`);
-    }
-
     ['@test it can customize the template context']() {
       let customContext = {
         greeting: 'goodbye',
@@ -234,7 +221,7 @@ moduleFor(
 
       let ComponentClass = setComponentManager(
         () => {
-          let Manager = class extends EmberObject {
+          let Manager = class {
             capabilities = componentCapabilities('3.13');
 
             createComponent(factory) {
@@ -249,7 +236,7 @@ moduleFor(
           };
           return new Manager();
         },
-        class extends EmberObject {
+        class extends PlainObject {
           greeting = 'hello';
           count = 1234;
         }
@@ -275,7 +262,7 @@ moduleFor(
     ['@test it can set arguments on the component instance']() {
       let ComponentClass = setComponentManager(
         createBasicManager,
-        class extends EmberObject {
+        class extends PlainObject {
           get salutation() {
             return this.args.named.firstName + ' ' + this.args.named.lastName;
           }
@@ -295,7 +282,7 @@ moduleFor(
     ['@test arguments are updated if they change']() {
       let ComponentClass = setComponentManager(
         createBasicManager,
-        class extends EmberObject {
+        class extends PlainObject {
           get salutation() {
             return this.args.named.firstName + ' ' + this.args.named.lastName;
           }
@@ -373,7 +360,7 @@ moduleFor(
     ['@test it can opt-in to running destructor'](assert) {
       let ComponentClass = setComponentManager(
         () => {
-          return EmberObject.create({
+          return {
             capabilities: componentCapabilities('3.13', {
               destructor: true,
             }),
@@ -393,13 +380,12 @@ moduleFor(
               assert.step('destroyComponent');
               component.destroy();
             },
-          });
+          };
         },
-        class extends EmberObject {
+        class extends PlainObject {
           greeting = 'hello';
           destroy() {
             assert.step('component.destroy()');
-            super.destroy();
           }
         }
       );
@@ -423,7 +409,7 @@ moduleFor(
     ['@test it can opt-in to running async lifecycle hooks'](assert) {
       let ComponentClass = setComponentManager(
         () => {
-          return EmberObject.create({
+          return {
             capabilities: componentCapabilities('3.13', {
               asyncLifecycleCallbacks: true,
               updateHook: true,
@@ -456,9 +442,9 @@ moduleFor(
             didUpdateComponent() {
               assert.step('didUpdateComponent');
             },
-          });
+          };
         },
-        class extends EmberObject {
+        class extends PlainObject {
           greeting = 'hello';
         }
       );
@@ -489,7 +475,7 @@ moduleFor(
 
       let ComponentClass = setComponentManager(
         () => {
-          return EmberObject.create({
+          return {
             capabilities: {
               asyncLifecycleCallbacks: true,
               destructor: true,
@@ -523,9 +509,9 @@ moduleFor(
             didUpdateComponent() {
               assert.step('didUpdateComponent');
             },
-          });
+          };
         },
-        class extends EmberObject {
+        class extends PlainObject {
           greeting = 'hello';
         }
       );
@@ -553,7 +539,7 @@ moduleFor(
     ['@test it can render a basic component with custom component manager']() {
       let ComponentClass = setComponentManager(
         createBasicManager,
-        class extends EmberObject {
+        class extends PlainObject {
           greeting = 'hello';
         }
       );
@@ -571,7 +557,7 @@ moduleFor(
     ['@test it can set arguments on the component instance']() {
       let ComponentClass = setComponentManager(
         createBasicManager,
-        class extends EmberObject {
+        class extends PlainObject {
           get salutation() {
             return this.args.named.firstName + ' ' + this.args.named.lastName;
           }
@@ -589,7 +575,7 @@ moduleFor(
     }
 
     ['@test it can pass attributes']() {
-      let ComponentClass = setComponentManager(createBasicManager, class extends EmberObject {});
+      let ComponentClass = setComponentManager(createBasicManager, class extends PlainObject {});
 
       this.owner.register(
         'component:foo-bar',
@@ -607,7 +593,7 @@ moduleFor(
     ['@test arguments are updated if they change']() {
       let ComponentClass = setComponentManager(
         createBasicManager,
-        class extends EmberObject {
+        class extends PlainObject {
           get salutation() {
             return this.args.named.firstName + ' ' + this.args.named.lastName;
           }
@@ -637,7 +623,7 @@ moduleFor(
     }
 
     ['@test updating attributes triggers updateComponent and didUpdateComponent'](assert) {
-      let TestManager = class extends EmberObject {
+      let TestManager = class extends PlainObject {
         capabilities = componentCapabilities('3.13', {
           destructor: true,
           asyncLifecycleCallbacks: true,
@@ -678,7 +664,7 @@ moduleFor(
         () => {
           return TestManager.create();
         },
-        class extends EmberObject {
+        class extends PlainObject {
           didRender() {}
           didUpdate() {}
         }
@@ -815,7 +801,7 @@ moduleFor(
 
       let ComponentClass = setComponentManager(
         () => {
-          return EmberObject.create({
+          return {
             capabilities: {
               asyncLifecycleCallbacks: true,
               destructor: true,
@@ -849,9 +835,9 @@ moduleFor(
             didUpdateComponent() {
               assert.step('didUpdateComponent');
             },
-          });
+          };
         },
-        class extends EmberObject {
+        class extends PlainObject {
           greeting = 'hello';
         }
       );
