@@ -836,6 +836,19 @@ export class AttributesTests extends RenderTest {
   }
 
   @test
+  'marks data: urls as unsafe on script[src]'() {
+    this.render('<script src={{this.source}}></script>', {
+      source: 'data:text/javascript,0',
+    });
+    this.assertHTML('<script src="unsafe:data:text/javascript,0"></script>');
+    this.assertStableRerender();
+
+    this.rerender({ source: 'data:text/javascript,1' });
+    this.assertHTML('<script src="unsafe:data:text/javascript,1"></script>');
+    this.assertStableNodes();
+  }
+
+  @test
   'object[data] marks data: and javascript: urls as unsafe but allows http'() {
     this.render('<object data={{this.foo}}></object>', {
       foo: 'data:text/html,<script>alert(1)</script>',

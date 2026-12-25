@@ -6,7 +6,7 @@ import { isSafeString, normalizeStringValue } from '../dom/normalize';
 const badProtocols = ['javascript:', 'vbscript:'];
 
 const badTags = ['A', 'AREA', 'BODY', 'LINK', 'IMG', 'IFRAME', 'BASE', 'FORM', 'BUTTON', 'INPUT'];
-const badTagsForDataURI = ['EMBED'];
+const badTagsForDataURI = ['EMBED', 'SCRIPT'];
 const badTagsForDataProtocol = ['IFRAME', 'OBJECT'];
 
 const badAttributes = ['href', 'src', 'background', 'action', 'formaction', 'xlink:href'];
