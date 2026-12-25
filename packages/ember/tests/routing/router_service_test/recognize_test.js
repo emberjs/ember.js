@@ -239,7 +239,7 @@ moduleFor(
         );
     }
 
-    '@test rejects a url outside rootURL without the assertion'(assert) {
+    '@test throws for a url outside rootURL without the assertion'(assert) {
       this.add('template:parent', precompileTemplate('Parent{{outlet}}'));
       this.add('template:parent.child', precompileTemplate('Child'));
 
@@ -251,28 +251,22 @@ moduleFor(
           }
       );
 
-      return this.visit('/app')
-        .then(() => {
-          // The assertion above is stripped from production builds, where the
-          // url is usually one a user typed or a link carried. Drop the
-          // assertion here to exercise that path.
-          let originalAssert = getDebugFunction('assert');
-          setDebugFunction('assert', () => {});
+      return this.visit('/app').then(() => {
+        // The assertion above is stripped from production builds, where the
+        // url is usually one a user typed or a link carried. Drop the
+        // assertion here to exercise that path.
+        let originalAssert = getDebugFunction('assert');
+        setDebugFunction('assert', () => {});
 
-          try {
-            return this.routerService.recognizeAndLoad('/docs/child');
-          } finally {
-            setDebugFunction('assert', originalAssert);
-          }
-        })
-        .then(
-          () => {
-            assert.ok(false, 'never');
-          },
-          (reason) => {
-            assert.equal(reason, 'URL /docs/child was not recognized');
-          }
-        );
+        try {
+          assert.throws(
+            () => this.routerService.recognizeAndLoad('/docs/child'),
+            /URL \/docs\/child was not recognized/
+          );
+        } finally {
+          setDebugFunction('assert', originalAssert);
+        }
+      });
     }
 
     '@test rejects if there is an unhandled error'(assert) {

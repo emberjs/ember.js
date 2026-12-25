@@ -38,7 +38,6 @@
     "dag-map": "^2.0.2",
     "expect-type": "^0.15.0",
     "internal-test-helpers": "workspace:*",
-    "router_js": "workspace:*",
-    "rsvp": "^4.8.5"
+    "router_js": "workspace:*"
   }
 }

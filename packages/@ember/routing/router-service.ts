@@ -5,7 +5,6 @@ import { getOwner } from '@ember/-internals/owner';
 import { assert } from '@ember/debug';
 import { dependentKeyCompat } from '@ember/object/compat';
 import Service from '@ember/service';
-import { Promise as RSVPPromise } from 'rsvp';
 import { consumeTag } from '@glimmer/validator/lib/tracking';
 import { tagFor } from '@glimmer/validator/lib/meta';
 import type { Transition } from 'router_js';
@@ -567,7 +566,7 @@ class RouterService extends Service {
     let internalURL = cleanURL(url, this.rootURL);
 
     if (internalURL === null) {
-      return RSVPPromise.reject(`URL ${url} was not recognized`);
+      throw new Error(`URL ${url} was not recognized`);
     }
 
     return this._router._routerMicrolib.recognizeAndLoad(internalURL);
