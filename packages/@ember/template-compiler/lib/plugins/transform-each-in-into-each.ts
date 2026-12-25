@@ -2,7 +2,7 @@ import type * as AST from '@glimmer/syntax/lib/v1/api';
 import type { ASTPlugin } from '@glimmer/syntax/lib/parser/tokenizer-event-handlers';
 import { generateSyntaxError } from '@glimmer/syntax/lib/syntax-error';
 import type { EmberASTPluginEnvironment } from '../types';
-import { isPath } from './utils';
+import { isPath, trackLocals } from './utils';
 
 /**
  @module ember
@@ -26,13 +26,15 @@ import { isPath } from './utils';
 */
 export default function transformEachInIntoEach(env: EmberASTPluginEnvironment): ASTPlugin {
   let { builders: b } = env.syntax;
+  let { hasLocal, visitor } = trackLocals(env);
 
   return {
     name: 'transform-each-in-into-each',
 
     visitor: {
+      ...visitor,
       BlockStatement(node: AST.BlockStatement): AST.Node | void {
-        if (isPath(node.path) && node.path.original === 'each-in') {
+        if (isPath(node.path) && node.path.original === 'each-in' && !hasLocal('each-in')) {
           if (node.params[0] === undefined) {
             throw generateSyntaxError(
               `{{#each-in}} requires an object to be passed as its first positional parameter, did not receive any parameters`,
