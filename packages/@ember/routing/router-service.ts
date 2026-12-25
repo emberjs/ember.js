@@ -33,6 +33,15 @@ function cleanURL(url: string, rootURL: string) {
 
 type EventName = 'routeWillChange' | 'routeDidChange';
 
+// A transition with only query params has no route name.
+function qualify(router: RouterService, routeName: string | undefined): string | undefined {
+  if (routeName === undefined) {
+    return undefined;
+  }
+
+  return router.qualifyRouteName(routeName);
+}
+
 /**
   A `@computed` property can depend on these getters only through
   `dependentKeyCompat`. With the flag, the getters stay plain.
@@ -247,7 +256,12 @@ class RouterService extends Service {
 
     let { routeName, models, queryParams } = extractRouteArgs(args);
 
-    let transition = this._router._doTransition(routeName, models, queryParams, true);
+    let transition = this._router._doTransition(
+      qualify(this, routeName),
+      models,
+      queryParams,
+      true
+    );
 
     return transition;
   }
@@ -374,7 +388,7 @@ class RouterService extends Service {
     ...args: ModelFor<R>[] | [...ModelFor<R>[], RouteOptions]
   ) {
     this._router.setupRouter();
-    return this._router.generate(routeName, ...args);
+    return this._router.generate(this.qualifyRouteName(routeName), ...args);
   }
 
   /**
@@ -426,6 +440,7 @@ class RouterService extends Service {
    */
   isActive(...args: RouteArgs) {
     let { routeName, models, queryParams } = extractRouteArgs(args);
+    routeName = qualify(this, routeName);
     this._router.setupRouter();
     let routerMicrolib = this._router._routerMicrolib;
 
@@ -701,10 +716,57 @@ class RouterService extends Service {
       return this._router._routerMicrolib.refresh();
     }
 
-    assert(`The route "${pivotRouteName}" was not found`, this._router.hasRoute(pivotRouteName));
+    let routeName = this.qualifyRouteName(pivotRouteName);
+
+    assert(`The route "${pivotRouteName}" was not found`, this._router.hasRoute(routeName));
     assert(`The route "${pivotRouteName}" is currently not active`, this.isActive(pivotRouteName));
 
-    return this._router._routerMicrolib.refresh(pivotRouteName);
+    return this._router._routerMicrolib.refresh(routeName);
+  }
+
+  /**
+    Returns the router's name for a route name given to this service.
+
+    `transitionTo`, `replaceWith`, `urlFor`, `isActive` and `refresh` call it
+    before they use a route name. URLs don't go through it.
+
+    It returns the route name unchanged. A subclass can override the method,
+    so that code with that service uses route names of its own. When the owner of a
+    `<LinkTo>` registers such a subclass as its `service:router`, the
+    `<LinkTo>` uses it for `@route` and `@current-when` too.
+
+    Names that the service returns, such as `currentRouteName` and the names in
+    `currentRoute` and in transitions, stay the router's names. A subclass maps
+    those itself if it needs to.
+
+    For example, a routable engine can register a subclass as its own
+    `service:router`, so that code in the engine uses route names relative to
+    where the engine is mounted:
+
+    ```js {data-filename="my-engine/services/router.js"}
+    import RouterService from '@ember/routing/router-service';
+    import { getOwner } from '@ember/owner';
+
+    export default class EngineRouterService extends RouterService {
+      qualifyRouteName(routeName) {
+        let { mountPoint } = getOwner(this);
+
+        if (routeName === 'application') {
+          return mountPoint;
+        }
+
+        return `${mountPoint}.${routeName}`;
+      }
+    }
+    ```
+
+    @method qualifyRouteName
+    @param {String} routeName the route name given to the service
+    @return {String} the name of the route in the router
+    @public
+  */
+  qualifyRouteName(routeName: string): string {
+    return routeName;
   }
 
   /**
