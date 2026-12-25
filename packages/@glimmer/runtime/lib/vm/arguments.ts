@@ -61,6 +61,8 @@ export class VMArgumentsImpl implements VMArguments {
   }
 
   empty(stack: EvaluationStack): this {
+    this.stack = stack;
+
     let base = stack.registers[$sp] + 1;
 
     this.named.empty(stack, base);

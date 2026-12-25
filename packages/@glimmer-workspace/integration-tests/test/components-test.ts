@@ -1,7 +1,20 @@
+import { CURRIED_COMPONENT } from '@glimmer/constants/lib/curried';
 import GlimmerComponent from '@glimmer/component';
-import type { Dict } from '@glimmer/interfaces';
+import { unwrapTemplate } from '@glimmer/debug-util/lib/template';
+import { destroy } from '@glimmer/destroyable';
+import type { Arguments, Dict } from '@glimmer/interfaces';
+import { componentCapabilities, setComponentManager } from '@glimmer/manager';
+import { createConstRef } from '@glimmer/reference';
+import { clientBuilder, createCapturedArgs, curry, renderMain, renderSync } from '@glimmer/runtime';
 import type { JitRenderDelegate } from '@glimmer-workspace/integration-tests';
-import { jitSuite, RenderTest, stripTight, test } from '@glimmer-workspace/integration-tests';
+import {
+  defineComponent,
+  jitSuite,
+  preprocess,
+  RenderTest,
+  stripTight,
+  test,
+} from '@glimmer-workspace/integration-tests';
 
 import { assert } from './support';
 
@@ -693,6 +706,63 @@ class AppendableTest extends RenderTest {
 
     this.rerender({ foo: 'lol' });
     this.assertHTML('lol');
+  }
+
+  @test
+  'it works on bare curried component with positional and named args on a fresh VM'(
+    assert: Assert
+  ) {
+    class PositionalBase {}
+    setComponentManager(
+      () => ({
+        capabilities: componentCapabilities('3.13', {}),
+        createComponent(_def: unknown, args: Arguments) {
+          return { args };
+        },
+        getContext(bucket: { args: Arguments }) {
+          return {
+            get summary() {
+              return `${String(bucket.args.positional[0])}:${String(bucket.args.named['label'])}`;
+            },
+          };
+        },
+      }),
+      PositionalBase
+    );
+
+    const PosComp = defineComponent({}, '{{this.summary}}', {
+      definition: class extends PositionalBase {},
+    });
+
+    const owner = {};
+    const definition = curry(
+      CURRIED_COMPONENT,
+      PosComp,
+      owner,
+      createCapturedArgs(
+        Object.assign(Object.create(null), { label: createConstRef('world', 'label') }),
+        [createConstRef('hello', 'arg')]
+      )
+    );
+
+    const { context } = this.delegate;
+    const layout = unwrapTemplate(
+      preprocess('{{this.foo}}|{{this.after}}', undefined, owner)
+    ).asLayout();
+    const element = this.delegate.createElement('div');
+    const result = renderSync(
+      context.env,
+      renderMain(
+        context,
+        owner,
+        createConstRef({ foo: definition, after: 'tail' }, 'self'),
+        clientBuilder(context.env, { element, nextSibling: null }),
+        layout
+      )
+    );
+
+    assert.strictEqual((element as unknown as HTMLElement).textContent, 'hello:world|tail');
+    destroy(result);
   }
 }
 
