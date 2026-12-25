@@ -127,6 +127,10 @@ const BUILTIN_MODIFIERS: Record<string, object> = {
 
 const CLASSIC_HELPER_MANAGER_ASSOCIATED = new WeakSet();
 
+function lookupOwn<T>(table: Record<string, T>, name: string): T | undefined {
+  return Object.prototype.hasOwnProperty.call(table, name) ? table[name] : undefined;
+}
+
 export default class ResolverImpl implements ClassicResolver<InternalOwner> {
   private componentDefinitionCache: Map<object, ResolvedComponentDefinition | null> = new Map();
 
@@ -135,12 +139,12 @@ export default class ResolverImpl implements ClassicResolver<InternalOwner> {
   }
 
   lookupHelper(name: string, owner: InternalOwner): Nullable<HelperDefinitionState> {
+    let helper = lookupOwn(BUILTIN_HELPERS, name);
     assert(
       `You attempted to overwrite the built-in helper "${name}" which is not allowed. Please rename the helper.`,
-      !(BUILTIN_HELPERS[name] && owner.hasRegistration(`helper:${name}`))
+      !(helper && owner.hasRegistration(`helper:${name}`))
     );
 
-    let helper = BUILTIN_HELPERS[name];
     if (helper !== undefined) {
       return helper;
     }
@@ -192,11 +196,11 @@ export default class ResolverImpl implements ClassicResolver<InternalOwner> {
       name !== '-outlet' && name !== '-mount'
     );
 
-    return BUILTIN_KEYWORD_HELPERS[name] ?? null;
+    return lookupOwn(BUILTIN_KEYWORD_HELPERS, name) ?? null;
   }
 
   lookupModifier(name: string, owner: InternalOwner): Nullable<ModifierDefinitionState> {
-    let builtin = BUILTIN_MODIFIERS[name];
+    let builtin = lookupOwn(BUILTIN_MODIFIERS, name);
 
     if (builtin !== undefined) {
       return builtin;
@@ -216,7 +220,7 @@ export default class ResolverImpl implements ClassicResolver<InternalOwner> {
   ): (typeof BUILTIN_KEYWORD_MODIFIERS)[K];
   lookupBuiltInModifier(name: string): null;
   lookupBuiltInModifier(name: string): ModifierDefinitionState | null {
-    return BUILTIN_KEYWORD_MODIFIERS[name] ?? null;
+    return lookupOwn(BUILTIN_KEYWORD_MODIFIERS, name) ?? null;
   }
 
   lookupComponent(name: string, owner: InternalOwner): ResolvedComponentDefinition | null {
