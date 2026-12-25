@@ -153,12 +153,19 @@ export function calculateCacheKey(prefix: string, parts: string[] = [], values: 
     let cacheValuePrefix = _calculateCacheValuePrefix(prefix, part);
     let value;
     if (values) {
-      if (cacheValuePrefix && cacheValuePrefix in values) {
+      if (cacheValuePrefix && Object.prototype.hasOwnProperty.call(values, cacheValuePrefix)) {
         let partRemovedPrefix =
           part.indexOf(cacheValuePrefix) === 0 ? part.substring(cacheValuePrefix.length + 1) : part;
         value = get((values as any)[cacheValuePrefix], partRemovedPrefix);
       } else {
-        value = get(values, part);
+        let dotIndex = part.indexOf('.');
+        let rootKey = dotIndex === -1 ? part : part.slice(0, dotIndex);
+        if (
+          !Object.prototype.hasOwnProperty.call(Object.prototype, rootKey) ||
+          Object.prototype.hasOwnProperty.call(values, rootKey)
+        ) {
+          value = get(values, part);
+        }
       }
     }
     suffixes += `::${part}:${value}`;
@@ -199,7 +206,7 @@ export function calculateCacheKey(prefix: string, parts: string[] = [], values: 
   'Array of fully defined objects' style.
 */
 export function normalizeControllerQueryParams(queryParams: Readonly<ControllerQueryParam[]>) {
-  let qpMap: Record<string, ExpandedControllerQueryParam> = {};
+  let qpMap: Record<string, ExpandedControllerQueryParam> = Object.create(null);
 
   for (let queryParam of queryParams) {
     accumulateQueryParamDescriptors(queryParam, qpMap);
@@ -216,13 +223,16 @@ function accumulateQueryParamDescriptors(
 
   for (let key in desc) {
     if (!Object.prototype.hasOwnProperty.call(desc, key)) {
-      return;
+      continue;
     }
 
     let _singleDesc = desc[key];
     let singleDesc = typeof _singleDesc === 'string' ? { as: _singleDesc } : _singleDesc;
 
-    let partialVal = accum[key] || { as: null, scope: 'model' };
+    let partialVal = (Object.prototype.hasOwnProperty.call(accum, key) && accum[key]) || {
+      as: null,
+      scope: 'model',
+    };
     let val = { ...partialVal, ...singleDesc };
 
     accum[key] = val;
@@ -274,7 +284,7 @@ export function shallowEqual<A extends object, B extends object>(a: A, b: B): bo
   let bCount = 0;
   for (let kA in a) {
     if (Object.prototype.hasOwnProperty.call(a, kA)) {
-      if (a[kA] !== (b as any)[kA]) {
+      if (!Object.prototype.hasOwnProperty.call(b, kA) || a[kA] !== (b as any)[kA]) {
         return false;
       }
       aCount++;
