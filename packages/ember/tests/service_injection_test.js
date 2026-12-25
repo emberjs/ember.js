@@ -1,6 +1,9 @@
 import { getOwner } from '@ember/-internals/owner';
 import Controller from '@ember/controller';
-import Service, { service } from '@ember/service';
+import Application from '@ember/application';
+import Component from '@glimmer/component';
+import { setComponentTemplate } from '@glimmer/manager';
+import Service, { overrideService, service } from '@ember/service';
 import { _ProxyMixin } from '@ember/-internals/runtime';
 import {
   expectDeprecation,
@@ -93,6 +96,52 @@ moduleFor(
       let controller = this.applicationInstance.lookup('controller:application');
       assert.ok(controller.myService instanceof MyService);
       assert.equal(controller.myService.name, 'The service name', 'service property accessible');
+    }
+  }
+);
+
+moduleFor(
+  'Service Injection with class keys',
+  class extends ApplicationTestCase {
+    // Keeps `instanceInitializer` from leaking between tests.
+    createApplication(options) {
+      return super.createApplication(options, class extends Application {});
+    }
+
+    async ['@test a component injects by class, and an instance initializer overrides it'](assert) {
+      class Greeter {
+        greet() {
+          return 'hello';
+        }
+      }
+
+      class MockGreeter extends Greeter {
+        greet() {
+          return 'stubbed';
+        }
+      }
+
+      class Greeting extends Component {
+        @service(Greeter) greeter;
+      }
+
+      this.application.instanceInitializer({
+        name: 'override-greeter',
+        initialize(applicationInstance) {
+          overrideService(applicationInstance, Greeter, MockGreeter);
+        },
+      });
+
+      this.add(
+        'component:greeting',
+        setComponentTemplate(precompileTemplate('{{this.greeter.greet}}'), Greeting)
+      );
+      this.add('template:application', precompileTemplate('<Greeting />'));
+
+      await this.visit('/');
+
+      this.assertText('stubbed');
+      assert.ok(service(this.applicationInstance, Greeter) instanceof MockGreeter);
     }
   }
 );
