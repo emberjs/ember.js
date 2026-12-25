@@ -1,4 +1,4 @@
-import { getTemplateLocals } from '@glimmer/syntax';
+import { getTemplateLocals, isKeyword } from '@glimmer/syntax';
 
 QUnit.module('[glimmer-syntax] getTemplateLocals');
 
@@ -166,4 +166,36 @@ QUnit.test('it can include html elements', (assert) => {
   );
 
   assert.deepEqual(locals, ['button']);
+});
+
+QUnit.test('isKeyword ignores Object.prototype properties', (assert) => {
+  for (let name of [
+    'toString',
+    'valueOf',
+    'constructor',
+    'hasOwnProperty',
+    'isPrototypeOf',
+    '__proto__',
+  ]) {
+    assert.false(isKeyword(name), `isKeyword(${name}) is false`);
+    assert.false(isKeyword(name, 'Append'), `isKeyword(${name}, 'Append') is false`);
+    assert.false(isKeyword(name, 'Block'), `isKeyword(${name}, 'Block') is false`);
+    assert.false(isKeyword(name, 'Call'), `isKeyword(${name}, 'Call') is false`);
+    assert.false(isKeyword(name, 'Modifier'), `isKeyword(${name}, 'Modifier') is false`);
+  }
+
+  assert.true(isKeyword('if'), 'real keyword returns true');
+  assert.true(isKeyword('if', 'Block'), 'real keyword matches valid type');
+  assert.false(isKeyword('if', 'Modifier'), 'real keyword rejects invalid type');
+});
+
+QUnit.test('getTemplateLocals does not exclude Object.prototype property names', (assert) => {
+  let locals = getTemplateLocals(`
+    {{toString}}
+    {{valueOf}}
+    {{constructor}}
+    {{hasOwnProperty}}
+  `);
+
+  assert.deepEqual(locals, ['toString', 'valueOf', 'constructor', 'hasOwnProperty']);
 });

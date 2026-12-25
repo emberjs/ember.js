@@ -16,6 +16,7 @@ import {
   unicode,
   WireFormatDebugger,
 } from '@glimmer/compiler';
+import { deflateAttrName, deflateTagName, getAttrNamespace } from '@glimmer/compiler/lib/utils';
 import { BUILDER_APPEND, BUILDER_CONCAT } from '@glimmer/constants';
 import { assign, strip } from '@glimmer/util';
 
@@ -674,4 +675,81 @@ test(
   'a more involved block',
   `{{#render-else}}Nope{{else}}<div id="test">123</div>{{/render-else}}`,
   ['#^render-else', { default: [s`Nope`], else: [['<div>', { id: s`test` }, [s`123`]]] }]
+);
+
+QUnit.test(
+  'deflateTagName, deflateAttrName, and getAttrNamespace ignore Object.prototype keys',
+  (assert) => {
+    for (let name of [
+      'toString',
+      'valueOf',
+      'constructor',
+      'hasOwnProperty',
+      'isPrototypeOf',
+      '__proto__',
+    ]) {
+      assert.strictEqual(deflateTagName(name), name, `deflateTagName(${name}) preserves string`);
+      assert.strictEqual(deflateAttrName(name), name, `deflateAttrName(${name}) preserves string`);
+      assert.strictEqual(
+        getAttrNamespace(name),
+        undefined,
+        `getAttrNamespace(${name}) returns undefined`
+      );
+    }
+
+    assert.strictEqual(deflateTagName('div'), 0, 'well-known tag still deflates');
+    assert.strictEqual(deflateAttrName('class'), 0, 'well-known attr still deflates');
+    assert.strictEqual(
+      getAttrNamespace('xlink:href'),
+      'http://www.w3.org/1999/xlink',
+      'whitelisted namespaced attr still resolves'
+    );
+  }
+);
+
+test(
+  'Object.prototype element and attribute names compile cleanly',
+  `<toString><constructor toString="a" constructor="b" valueOf={{val}} hasOwnProperty="c"></constructor></toString>`,
+  [
+    '<toString>',
+    [
+      [
+        '<constructor>',
+        {
+          toString: s`a`,
+          constructor: s`b`,
+          valueOf: '^val',
+          hasOwnProperty: s`c`,
+        },
+      ],
+    ],
+  ]
+);
+
+QUnit.test(
+  'Object.prototype helper, modifier, block, and expression names compile cleanly',
+  (assert) => {
+    let result = compile(
+      `{{toString}}{{valueOf 1}}<div {{constructor}} data-x={{toString}} data-y="a-{{valueOf}}"></div>{{#hasOwnProperty}}{{pass-through foo=constructor}}{{/hasOwnProperty}}`
+    );
+
+    let [statements, , upvars] = result.block;
+    assert.ok(statements.length > 0, 'compiled statements cleanly');
+    assert.ok(upvars.includes('toString'), 'upvars includes toString');
+    assert.ok(upvars.includes('valueOf'), 'upvars includes valueOf');
+    assert.ok(upvars.includes('constructor'), 'upvars includes constructor');
+    assert.ok(upvars.includes('hasOwnProperty'), 'upvars includes hasOwnProperty');
+
+    // Verify convertPathToCallIfKeyword does not turn Object.prototype names in
+    // named args or attribute expressions into Call expressions.
+    let namedArgCompiled = compile(`{{pass-through foo=toString}}`);
+    let fooValue = JSON.stringify(namedArgCompiled.block[0]);
+    let barCompiled = compile(`{{pass-through foo=regularName}}`);
+    let barValue = JSON.stringify(barCompiled.block[0]);
+    assert.strictEqual(
+      fooValue,
+      barValue,
+      'Object.prototype name in named arg compiles identically to a regular identifier'
+    );
+  }
 );
