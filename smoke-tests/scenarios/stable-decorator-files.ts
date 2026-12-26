@@ -153,6 +153,30 @@ export const stableDecoratorFiles = {
             r.myExample = { message: 'overridden' };
             assert.strictEqual(r.myExample.message, 'overridden');
           });
+
+          test('a named service works on an accessor', function(assert) {
+            class Named extends Service {
+              @service('my-example') accessor example;
+            }
+            this.owner.register('named:main', Named);
+            let named = this.owner.lookup('named:main');
+            assert.strictEqual(named.example, this.owner.lookup('service:my-example'));
+          });
+
+          test('a class key works on an accessor', function(assert) {
+            class Counter {
+              count = 0;
+            }
+            class ViaClass extends Service {
+              @service(Counter) accessor counter;
+              @service(() => Counter) accessor viaThunk;
+            }
+            this.owner.register('via-class:main', ViaClass);
+            let viaClass = this.owner.lookup('via-class:main');
+            assert.ok(viaClass.counter instanceof Counter);
+            assert.strictEqual(viaClass.viaThunk, viaClass.counter);
+            assert.strictEqual(service(this.owner, Counter), viaClass.counter);
+          });
         });
       `
     },
