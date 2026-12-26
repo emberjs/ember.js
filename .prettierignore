@@ -16,3 +16,15 @@ package.json
 pnpm-lock.yaml
 internal-docs/**/*.md
 tracerbench-testing/
+dist-gxt-package/
+test-results/
+# The GXT backends' templates and the template tests of this series: their
+# whitespace is part of what they render, and the template printer changes it
+# (it puts a one-line template on lines of its own, adding text nodes, and turns
+# `<X></X>` into `<X />`).
+packages/@ember/-internals/gxt-backend/**/*.gjs
+packages/@ember/-internals/gxt-backend/**/*.gts
+packages/@ember/-internals/glimmer/tests/integration/components/class-body-template-test.gjs
+packages/@ember/-internals/glimmer/tests/integration/components/template-tag-by-name-test.gjs
+packages/@ember/-internals/glimmer/tests/integration/template-tag-attribute-test.gjs
+packages/@ember/-internals/glimmer/tests/integration/template-tag-content-test.gjs

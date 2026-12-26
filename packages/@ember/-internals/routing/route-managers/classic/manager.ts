@@ -3,7 +3,7 @@
   behaviour behind the `RouteManager` API.
 */
 
-import type { TemplateFactory } from '@glimmer/interfaces';
+import type { Template, TemplateFactory } from '@glimmer/interfaces';
 import { hasInternalComponentManager } from '@glimmer/manager/lib/internal/api';
 import { DEBUG } from '@glimmer/env';
 import { assert, info } from '@ember/debug';
@@ -581,5 +581,22 @@ function buildClassicInvokable(bucket: ClassicRouteBucket): object {
     );
   }
 
+  // GXT mode: a route template compiled at build time from a bare top-level
+  // `<template>` in a `.gjs`/`.gts` file resolves to a raw GXT template
+  // function. It is not an Ember `TemplateFactory` (no `asLayout`) and carries
+  // none of the gxt wrapper brands (`__gxtCompiled` / `__gxtFactory`); calling
+  // it as `factory(owner)` would crash because no GXT root context or args
+  // exist yet. GXT renders route templates through its own outlet machinery
+  // (gxt-backend/outlet.ts), which sets those up, so keep it uninvoked here.
+  if (__GXT_MODE__ && isRawGxtTemplate(templateFactoryOrComponent)) {
+    let rawTemplate = templateFactoryOrComponent as unknown as Template;
+    return cachedRouteTemplate(owner, name, () => rawTemplate);
+  }
+
   return cachedRouteTemplate(owner, name, templateFactoryOrComponent);
+}
+
+function isRawGxtTemplate(value: TemplateFactory): boolean {
+  const candidate = value as unknown as Record<string, unknown>;
+  return !('asLayout' in value) && !candidate['__gxtCompiled'] && !candidate['__gxtFactory'];
 }

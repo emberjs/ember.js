@@ -1,0 +1,13 @@
+{
+  "extends": "@ember/app-tsconfig",
+  "include": ["app", "tests", "vite.config.mjs"],
+  "compilerOptions": {
+    "allowJs": true,
+    "paths": {
+      "@glimmer/component": [
+        "./node_modules/ember-source/dist/glimmer-component/component/src/index.d.ts"
+      ]
+    },
+    "types": ["ember-source/types", "@glint/ember-tsc/types"]
+  }
+}
