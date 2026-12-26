@@ -26,14 +26,14 @@ function getLocalName(node: string | AST.VarHead): string {
 }
 
 export function trackLocals(env: EmberASTPluginEnvironment) {
-  let locals = new Map();
+  let locals = new Map<string, number>();
 
   let node = {
     enter(node: AST.Template | AST.Block | AST.ElementNode) {
       let params = 'params' in node ? node.params : node.blockParams;
       for (let param of params) {
         let name = getLocalName(param);
-        let value = locals.get(param) || 0;
+        let value = locals.get(name) || 0;
         locals.set(name, value + 1);
       }
     },
@@ -42,9 +42,9 @@ export function trackLocals(env: EmberASTPluginEnvironment) {
       let params = 'params' in node ? node.params : node.blockParams;
       for (let param of params) {
         let name = getLocalName(param);
-        let value = locals.get(name) - 1;
+        let value = (locals.get(name) || 0) - 1;
 
-        if (value === 0) {
+        if (value <= 0) {
           locals.delete(name);
         } else {
           locals.set(name, value);
@@ -58,7 +58,11 @@ export function trackLocals(env: EmberASTPluginEnvironment) {
     node,
     visitor: {
       Template: node,
-      ElementNode: node,
+      ElementNode: {
+        keys: {
+          children: node,
+        },
+      },
       Block: node,
     },
   };

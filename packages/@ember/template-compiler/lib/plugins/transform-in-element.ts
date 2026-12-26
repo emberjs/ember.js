@@ -2,7 +2,7 @@ import { assert } from '@ember/debug';
 import type * as AST from '@glimmer/syntax/lib/v1/api';
 import type { ASTPlugin } from '@glimmer/syntax/lib/parser/tokenizer-event-handlers';
 import type { EmberASTPluginEnvironment } from '../types';
-import { isPath } from './utils';
+import { isPath, trackLocals } from './utils';
 
 /**
  @module ember
@@ -24,13 +24,15 @@ import { isPath } from './utils';
 */
 export default function transformInElement(env: EmberASTPluginEnvironment): ASTPlugin {
   let { builders: b } = env.syntax;
+  let { hasLocal, visitor } = trackLocals(env);
 
   return {
     name: 'transform-in-element',
 
     visitor: {
+      ...visitor,
       BlockStatement(node: AST.BlockStatement) {
-        if (!isPath(node.path)) return;
+        if (!isPath(node.path) || hasLocal('in-element')) return;
 
         if (node.path.original === 'in-element') {
           let originalValue = node.params[0];

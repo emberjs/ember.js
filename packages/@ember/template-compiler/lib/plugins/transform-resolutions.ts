@@ -68,28 +68,24 @@ const TARGETS = Object.freeze(['helper', 'modifier']);
 export default function transformResolutions(env: EmberASTPluginEnvironment): ASTPlugin {
   let { builders: b } = env.syntax;
   let moduleName = env.meta?.moduleName;
-  let { hasLocal, node: tracker } = trackLocals(env);
+  let { hasLocal, node: tracker, visitor } = trackLocals(env);
   let seen: Set<AST.Node> | undefined;
 
   return {
     name: 'transform-resolutions',
 
     visitor: {
+      ...visitor,
+
       Template: {
-        enter() {
+        enter(node: AST.Template) {
           seen = new Set();
+          tracker.enter(node);
         },
 
-        exit() {
+        exit(node: AST.Template) {
+          tracker.exit(node);
           seen = undefined;
-        },
-      },
-
-      Block: tracker,
-
-      ElementNode: {
-        keys: {
-          children: tracker,
         },
       },
 
@@ -150,7 +146,7 @@ export default function transformResolutions(env: EmberASTPluginEnvironment): AS
 }
 
 function isLocalVariable(node: AST.PathExpression, hasLocal: (k: string) => boolean): boolean {
-  return !(node.head.type === 'ThisHead') && node.tail.length === 1 && hasLocal(node.head.original);
+  return node.head.type === 'VarHead' && node.tail.length === 0 && hasLocal(node.head.name);
 }
 
 function transformParams(
