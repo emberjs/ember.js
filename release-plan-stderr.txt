@@ -1,0 +1,5 @@
+# Unlabeled Changes
+
+* [#21959](https://github.com/emberjs/ember.js/pull/21959) [BUGFIX] Improve error for named blocks nested inside other blocks ([@MAmmaadTehseen](https://github.com/MAmmaadTehseen))
+
+*Cannot plan release until the above changes are labeled*.
