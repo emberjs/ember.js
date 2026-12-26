@@ -87,7 +87,6 @@
     "@embroider/addon-shim": "^1.11.0",
     "@simple-dom/interface": "^1.4.0",
     "backburner.js": "^2.8.0",
-    "chalk": "^4.0.0",
     "ember-cli-get-component-path-option": "^1.0.0",
     "ember-cli-normalize-entity-name": "^1.0.0",
     "ember-cli-path-utils": "^1.0.0",
@@ -178,7 +177,7 @@
   },
   "packageManager": "pnpm@10.33.2",
   "engines": {
-    "node": ">= 20.19"
+    "node": "^20.19.0 || ^22.13.0 || >= 24.0.0"
   },
   "release-plan": {
     "ignore": true
