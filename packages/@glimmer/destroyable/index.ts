@@ -35,6 +35,8 @@ let DESTROYABLE_META:
 const branded = Symbol('BrandedArray');
 type BrandedArray<T> = T[] & { [branded]: true };
 
+const NO_ERROR = {};
+
 function isBrandedArray<T>(collection: OneOrMany<T>): collection is BrandedArray<T> {
   return Array.isArray(collection) && branded in collection;
 }
@@ -66,27 +68,68 @@ function iterate<T extends object, A>(
   }
 }
 
-function remove<T extends object>(collection: OneOrMany<T>, item: T, message: string | false) {
-  if (DEBUG) {
-    let collectionIsItem = collection === item;
-    let collectionContainsItem = isBrandedArray(collection) && collection.indexOf(item) !== -1;
+function iterateAll<T extends object, A>(
+  collection: OneOrMany<T>,
+  fn: (item: T, arg: A) => void,
+  arg: A
+): unknown {
+  if (collection === null) {
+    return NO_ERROR;
+  }
 
-    if (!collectionIsItem && !collectionContainsItem) {
-      throw new Error(String(message));
+  let firstError: unknown = NO_ERROR;
+
+  if (isBrandedArray(collection)) {
+    for (let i = 0; i < collection.length; i++) {
+      try {
+        fn(collection[i] as T, arg);
+      } catch (error) {
+        if (firstError === NO_ERROR) {
+          firstError = error;
+        }
+      }
+    }
+  } else {
+    try {
+      fn(collection, arg);
+    } catch (error) {
+      firstError = error;
     }
   }
 
-  if (isBrandedArray(collection) && collection.length > 1) {
-    let index = collection.indexOf(item);
-    let lastIndex = collection.length - 1;
-    if (index !== lastIndex) {
-      collection[index] = collection[lastIndex] as T;
-    }
-    collection.length = lastIndex;
-    return collection;
-  } else {
+  return firstError;
+}
+
+function remove<T extends object>(
+  collection: OneOrMany<T>,
+  item: T,
+  message: string | false
+): OneOrMany<T> {
+  if (collection === item) {
     return null;
   }
+
+  if (isBrandedArray(collection)) {
+    let index = collection.indexOf(item);
+
+    if (index !== -1) {
+      let lastIndex = collection.length - 1;
+      if (lastIndex === 0) {
+        return null;
+      }
+      if (index !== lastIndex) {
+        collection[index] = collection[lastIndex] as T;
+      }
+      collection.length = lastIndex;
+      return collection;
+    }
+  }
+
+  if (DEBUG) {
+    throw new Error(String(message));
+  }
+
+  return collection;
 }
 
 function createMeta<T extends Destroyable>(): DestroyableMeta<T> {
@@ -129,14 +172,26 @@ function getDestroyableMeta<T extends Destroyable>(destroyable: T): DestroyableM
 }
 
 export function associateDestroyableChild<T extends Destroyable>(parent: Destroyable, child: T): T {
-  if (DEBUG && isDestroying(parent)) {
-    throw new Error(
-      'Attempted to associate a destroyable child with an object that is already destroying or destroyed'
-    );
+  let existingParentMeta = peekDestroyableMeta(parent);
+
+  if (existingParentMeta !== undefined && existingParentMeta.state >= DESTROYING_STATE) {
+    if (DEBUG) {
+      throw new Error(
+        'Attempted to associate a destroyable child with an object that is already destroying or destroyed'
+      );
+    }
+
+    return child;
   }
 
-  let parentMeta = getDestroyableMeta(parent);
-  let childMeta = getDestroyableMeta(child);
+  let existingChildMeta = peekDestroyableMeta(child);
+
+  if (existingChildMeta !== undefined && existingChildMeta.state >= DESTROYING_STATE) {
+    return child;
+  }
+
+  let parentMeta = existingParentMeta ?? getDestroyableMeta(parent);
+  let childMeta = existingChildMeta ?? getDestroyableMeta(child);
 
   parentMeta.children = push(parentMeta.children, child);
   childMeta.parents = push(childMeta.parents, parent);
@@ -149,13 +204,19 @@ export function registerDestructor<T extends Destroyable>(
   destructor: Destructor<T>,
   eager = false
 ): Destructor<T> {
-  if (DEBUG && isDestroying(destroyable)) {
-    throw new Error(
-      'Attempted to register a destructor with an object that is already destroying or destroyed'
-    );
+  let existingMeta = peekDestroyableMeta(destroyable);
+
+  if (existingMeta !== undefined && existingMeta.state >= DESTROYING_STATE) {
+    if (DEBUG) {
+      throw new Error(
+        'Attempted to register a destructor with an object that is already destroying or destroyed'
+      );
+    }
+
+    return destructor;
   }
 
-  let meta = getDestroyableMeta(destroyable);
+  let meta = existingMeta ?? getDestroyableMeta(destroyable);
 
   let destructorsKey: 'eagerDestructors' | 'destructors' = eager
     ? 'eagerDestructors'
@@ -171,13 +232,27 @@ export function unregisterDestructor<T extends Destroyable>(
   destructor: Destructor<T>,
   eager = false
 ): void {
-  if (DEBUG && isDestroying(destroyable)) {
-    throw new Error(
-      'Attempted to unregister a destructor with an object that is already destroying or destroyed'
-    );
+  let meta = peekDestroyableMeta(destroyable);
+
+  if (meta === undefined) {
+    if (DEBUG) {
+      throw new Error(
+        'attempted to remove a destructor that was not registered with the destroyable'
+      );
+    }
+
+    return;
   }
 
-  let meta = getDestroyableMeta(destroyable);
+  if (meta.state >= DESTROYING_STATE) {
+    if (DEBUG) {
+      throw new Error(
+        'Attempted to unregister a destructor with an object that is already destroying or destroyed'
+      );
+    }
+
+    return;
+  }
 
   let destructorsKey: 'eagerDestructors' | 'destructors' = eager
     ? 'eagerDestructors'
@@ -209,21 +284,44 @@ export function destroy(destroyable: Destroyable) {
 
   meta.state = DESTROYING_STATE;
 
-  iterate(children, destroy, undefined);
-  iterate(eagerDestructors, runDestructor, destroyable);
-  iterate(destructors, deferDestructor, destroyable);
+  let error = iterateAll(children, destroy, undefined);
+  let eagerError = iterateAll(eagerDestructors, runDestructor, destroyable);
 
-  scheduleDestroyed(() => {
-    iterate(parents, removeChildFromParent, destroyable);
-    meta.state = DESTROYED_STATE;
+  if (error === NO_ERROR) {
+    error = eagerError;
+  }
 
-    /**
-     * A destroyed object does not use these lists again.
-     * A destructor or a parent often holds the object itself, and V8's minor GC
-     * keeps a `WeakMap` entry whose value holds its own key until the next major GC.
-     */
-    meta.parents = meta.children = meta.eagerDestructors = meta.destructors = null;
-  });
+  let deferError = iterateAll(destructors, deferDestructor, destroyable);
+
+  if (error === NO_ERROR) {
+    error = deferError;
+  }
+
+  let finalizeError: unknown = NO_ERROR;
+
+  try {
+    scheduleDestroyed(() => {
+      iterate(parents, removeChildFromParent, destroyable);
+      meta.state = DESTROYED_STATE;
+
+      /**
+       * A destroyed object does not use these lists again.
+       * A destructor or a parent often holds the object itself, and V8's minor GC
+       * keeps a `WeakMap` entry whose value holds its own key until the next major GC.
+       */
+      meta.parents = meta.children = meta.eagerDestructors = meta.destructors = null;
+    });
+  } catch (e) {
+    finalizeError = e;
+  }
+
+  if (error !== NO_ERROR) {
+    throw error;
+  }
+
+  if (finalizeError !== NO_ERROR) {
+    throw finalizeError;
+  }
 }
 
 function removeChildFromParent(parent: Destroyable, child: Destroyable) {
@@ -240,15 +338,25 @@ function removeChildFromParent(parent: Destroyable, child: Destroyable) {
 }
 
 export function destroyChildren(destroyable: Destroyable) {
-  iterate(getDestroyableMeta(destroyable).children, destroy, undefined);
+  let meta = peekDestroyableMeta(destroyable);
+
+  if (meta !== undefined) {
+    let error = iterateAll(meta.children, destroy, undefined);
+
+    if (error !== NO_ERROR) {
+      throw error;
+    }
+  }
 }
 
 /** Meta if there is any, without creating it. Mirrors `getDestroyableMeta`. */
-function peekDestroyableMeta(destroyable: Destroyable): DestroyableMeta<Destroyable> | undefined {
+function peekDestroyableMeta<T extends Destroyable>(
+  destroyable: T
+): DestroyableMeta<T> | undefined {
   let slotted = destroyable as HasDestroyableMetaSlot;
   let own = slotted[DESTROYABLE_META_KEY];
 
-  if (own !== undefined) return own as DestroyableMeta<Destroyable>;
+  if (own !== undefined) return own as DestroyableMeta<T>;
 
   // An empty slot is proof there is no meta, so the map can be skipped.
   if (DESTROYABLE_META_KEY in slotted) return undefined;
@@ -285,6 +393,7 @@ if (DEBUG) {
   enableDestroyableTracking = () => {
     if (isTesting) {
       // Reset destroyable meta just in case, before throwing the error
+      isTesting = false;
       DESTROYABLE_META = new WeakMap();
       throw new Error(
         'Attempted to start destroyable testing, but you did not end the previous destroyable test. Did you forget to call `assertDestroyablesDestroyed()`'

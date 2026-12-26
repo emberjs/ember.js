@@ -476,7 +476,354 @@ module('Destroyables', (hooks) => {
     assert.verifySteps(['child', 'parent'], 'each destructor was run once');
   });
 
+  test('unregisterDestructor with an unregistered destructor does not remove sibling destructors', (assert) => {
+    const unknown = () => {};
+
+    // Case 1: single registered destructor
+    {
+      const obj = {};
+      let ran = 0;
+      registerDestructor(obj, () => ran++);
+
+      if (DEBUG) {
+        assert.throws(
+          () => unregisterDestructor(obj, unknown),
+          /attempted to remove a destructor that was not registered with the destroyable/u
+        );
+      } else {
+        unregisterDestructor(obj, unknown);
+      }
+
+      destroy(obj);
+      flush();
+      assert.strictEqual(ran, 1, 'single sibling destructor still ran');
+    }
+
+    // Case 2: multiple registered destructors (BrandedArray length > 1)
+    {
+      const obj = {};
+      const order: string[] = [];
+      const first = registerDestructor(obj, () => order.push('first'));
+      registerDestructor(obj, () => order.push('second'));
+
+      if (DEBUG) {
+        assert.throws(
+          () => unregisterDestructor(obj, unknown),
+          /attempted to remove a destructor that was not registered with the destroyable/u
+        );
+      } else {
+        unregisterDestructor(obj, unknown);
+      }
+
+      // Remove first normally, leaving a length-1 BrandedArray containing only second
+      unregisterDestructor(obj, first);
+
+      // Case 3: double-unregistering first against a length-1 BrandedArray
+      if (DEBUG) {
+        assert.throws(
+          () => unregisterDestructor(obj, first),
+          /attempted to remove a destructor that was not registered with the destroyable/u
+        );
+      } else {
+        unregisterDestructor(obj, first);
+      }
+
+      destroy(obj);
+      flush();
+      assert.deepEqual(order, ['second'], 'remaining sibling destructor still ran');
+    }
+  });
+
+  test('destroy completes teardown when an eager destructor throws', (assert) => {
+    const parent = {};
+    const child = {};
+    const boom = new Error('eager boom');
+
+    associateDestroyableChild(parent, child);
+    registerDestructor(
+      child,
+      () => {
+        assert.step('eager-1');
+        throw boom;
+      },
+      true
+    );
+    registerDestructor(child, () => assert.step('eager-2'), true);
+    registerDestructor(child, () => assert.step('deferred-1'));
+    registerDestructor(child, () => assert.step('deferred-2'));
+
+    let caught: unknown;
+    try {
+      destroy(child);
+    } catch (error) {
+      caught = error;
+    }
+
+    assert.strictEqual(caught, boom, 'rethrows the eager destructor error');
+    assert.true(isDestroying(child), 'child is destroying');
+    assert.false(isDestroyed(child), 'child is not yet destroyed before flush');
+    assert.verifySteps(['eager-1', 'eager-2'], 'remaining eager destructors ran');
+
+    flush();
+
+    assert.true(isDestroyed(child), 'child transitioned to destroyed after flush');
+    assert.false(
+      _hasDestroyableChildren(parent),
+      'destroyed child was removed from parent after flush'
+    );
+    assert.verifySteps(['deferred-1', 'deferred-2'], 'deferred destructors still ran');
+  });
+
+  test('destroy on a parent still tears down sibling children and parent destructors if a child eager destructor throws', (assert) => {
+    const grandParent = {};
+    const parent = {};
+    const child1 = {};
+    const child2 = {};
+    const boom = new Error('child1 eager boom');
+
+    associateDestroyableChild(grandParent, parent);
+    associateDestroyableChild(parent, child1);
+    associateDestroyableChild(parent, child2);
+
+    registerDestructor(
+      child1,
+      () => {
+        assert.step('child1-eager-1');
+        throw boom;
+      },
+      true
+    );
+    registerDestructor(child1, () => assert.step('child1-eager-2'), true);
+    registerDestructor(child1, () => assert.step('child1-deferred'));
+
+    registerDestructor(child2, () => assert.step('child2-eager'), true);
+    registerDestructor(child2, () => assert.step('child2-deferred'));
+
+    registerDestructor(parent, () => assert.step('parent-eager'), true);
+    registerDestructor(parent, () => assert.step('parent-deferred'));
+
+    let caught: unknown;
+    try {
+      destroy(parent);
+    } catch (error) {
+      caught = error;
+    }
+
+    assert.strictEqual(caught, boom, 'rethrows first error from child eager destructor');
+    assert.true(isDestroying(child1), 'child1 is destroying');
+    assert.true(isDestroying(child2), 'child2 is destroying');
+    assert.true(isDestroying(parent), 'parent is destroying');
+    assert.verifySteps(['child1-eager-1', 'child1-eager-2', 'child2-eager', 'parent-eager']);
+
+    flush();
+
+    assert.true(isDestroyed(child1), 'child1 is destroyed');
+    assert.true(isDestroyed(child2), 'child2 is destroyed');
+    assert.true(isDestroyed(parent), 'parent is destroyed');
+    assert.false(_hasDestroyableChildren(grandParent), 'parent removed from grandParent');
+    assert.verifySteps(['child1-deferred', 'child2-deferred', 'parent-deferred']);
+  });
+
+  test('destroy rethrows falsy values thrown by an eager destructor after completing teardown', (assert) => {
+    const obj = {};
+    const falsyError: unknown = undefined;
+
+    registerDestructor(
+      obj,
+      () => {
+        assert.step('eager-throws-undefined');
+        throw falsyError;
+      },
+      true
+    );
+    registerDestructor(obj, () => assert.step('deferred'));
+
+    let didThrow = false;
+    let caught: unknown = 'sentinel';
+    try {
+      destroy(obj);
+    } catch (error) {
+      didThrow = true;
+      caught = error;
+    }
+
+    assert.true(didThrow, 'falsy thrown value was rethrown');
+    assert.strictEqual(caught, undefined, 'exact falsy value preserved');
+
+    flush();
+
+    assert.true(isDestroyed(obj), 'object still completed destruction');
+    assert.verifySteps(['eager-throws-undefined', 'deferred']);
+  });
+
+  test('destroyChildren continues destroying sibling children when one throws in an eager destructor', (assert) => {
+    const parent = {};
+    const child1 = {};
+    const child2 = {};
+    const boom = new Error('child1 boom');
+
+    associateDestroyableChild(parent, child1);
+    associateDestroyableChild(parent, child2);
+
+    registerDestructor(
+      child1,
+      () => {
+        assert.step('child1-eager');
+        throw boom;
+      },
+      true
+    );
+    registerDestructor(child1, () => assert.step('child1-deferred'));
+    registerDestructor(child2, () => assert.step('child2-eager'), true);
+    registerDestructor(child2, () => assert.step('child2-deferred'));
+
+    let caught: unknown;
+    try {
+      destroyChildren(parent);
+    } catch (error) {
+      caught = error;
+    }
+
+    assert.strictEqual(caught, boom, 'rethrows first child error');
+    assert.false(isDestroying(parent), 'parent itself is not destroying');
+    assert.true(isDestroying(child1), 'child1 is destroying');
+    assert.true(isDestroying(child2), 'child2 is destroying');
+    assert.verifySteps(['child1-eager', 'child2-eager']);
+
+    flush();
+
+    assert.true(isDestroyed(child1), 'child1 destroyed');
+    assert.true(isDestroyed(child2), 'child2 destroyed');
+    assert.false(_hasDestroyableChildren(parent), 'parent no longer references destroyed children');
+    assert.verifySteps(['child1-deferred', 'child2-deferred']);
+  });
+
+  test('associateDestroyableChild ignores already destroying or destroyed children without leaking references', (assert) => {
+    const parent1 = {};
+    const alreadyDestroyed = {};
+    destroy(alreadyDestroyed);
+    flush();
+
+    const returned1 = associateDestroyableChild(parent1, alreadyDestroyed);
+    assert.strictEqual(returned1, alreadyDestroyed, 'returns the child');
+    assert.false(
+      _hasDestroyableChildren(parent1),
+      'does not attach an already-destroyed child to parent'
+    );
+
+    const parent2 = {};
+    const currentlyDestroying = {};
+    destroy(currentlyDestroying);
+
+    const returned2 = associateDestroyableChild(parent2, currentlyDestroying);
+    assert.strictEqual(returned2, currentlyDestroying, 'returns the destroying child');
+    assert.false(
+      _hasDestroyableChildren(parent2),
+      'does not attach an already-destroying child to parent'
+    );
+
+    flush();
+
+    assert.true(isDestroyed(currentlyDestroying), 'destroying child finished destroying');
+    assert.false(
+      _hasDestroyableChildren(parent2),
+      'parent does not retain orphaned reference after flush'
+    );
+  });
+
+  if (!DEBUG) {
+    test('production builds ignore mutating already destroying or destroyed destroyables', (assert) => {
+      const destroyedParent = {};
+      const child = {};
+      destroy(destroyedParent);
+      flush();
+
+      assert.strictEqual(
+        associateDestroyableChild(destroyedParent, child),
+        child,
+        'returns child when parent is already destroyed'
+      );
+      assert.false(
+        _hasDestroyableChildren(destroyedParent),
+        'does not re-populate children on a destroyed parent'
+      );
+      assert.false(isDestroying(child), 'child remains live');
+
+      let lateRan = false;
+      const lateFn = () => {
+        lateRan = true;
+      };
+      assert.strictEqual(
+        registerDestructor(destroyedParent, lateFn),
+        lateFn,
+        'returns destructor when target is already destroyed'
+      );
+      assert.false(lateRan, 'late destructor does not run');
+
+      // Mutating during an eager destructor must not corrupt scheduled deferred destructors
+      const obj = {};
+      const deferred = registerDestructor(obj, () => assert.step('deferred'));
+      registerDestructor(
+        obj,
+        () => {
+          assert.step('eager');
+          unregisterDestructor(obj, deferred);
+          registerDestructor(obj, () => assert.step('late-in-eager'));
+        },
+        true
+      );
+
+      destroy(obj);
+      flush();
+
+      assert.true(isDestroyed(obj), 'object destroyed');
+      assert.verifySteps(['eager', 'deferred'], 'in-flight deferred destructor preserved');
+
+      // Unregistering on an untouched object is a clean no-op
+      const untouched = {};
+      unregisterDestructor(untouched, () => {});
+      assert.false(isDestroying(untouched), 'untouched object is not destroying');
+      assert.false(isDestroyed(untouched), 'untouched object is not destroyed');
+      assert.false(_hasDestroyableChildren(untouched), 'untouched object has no children');
+    });
+  }
+
   if (DEBUG) {
+    test('destroyChildren on an object with no children does not trigger undestroyed tracking', () => {
+      unwrap(enableDestroyableTracking)();
+
+      const obj = {};
+      destroyChildren(obj);
+
+      unwrap(assertDestroyablesDestroyed)();
+    });
+
+    test('assertDestroyablesDestroyed passes after a throwing eager destructor completes teardown', (assert) => {
+      unwrap(enableDestroyableTracking)();
+
+      const parent = {};
+      const child1 = {};
+      const child2 = {};
+      const boom = new Error('boom');
+
+      associateDestroyableChild(parent, child1);
+      associateDestroyableChild(parent, child2);
+      registerDestructor(
+        child1,
+        () => {
+          throw boom;
+        },
+        true
+      );
+      registerDestructor(child2, () => assert.step('child2-cleaned'));
+
+      assert.throws(() => destroy(parent), /boom/u);
+      flush();
+
+      assert.verifySteps(['child2-cleaned']);
+      unwrap(assertDestroyablesDestroyed)();
+    });
+
     test('attempting to unregister a destructor that was not registered throws an error', (assert) => {
       assert.throws(() => {
         unregisterDestructor({}, () => 123);
@@ -574,6 +921,28 @@ module('Destroyables', (hooks) => {
         unwrap(enableDestroyableTracking)();
         unwrap(enableDestroyableTracking)();
       }, /Attempted to start destroyable testing, but you did not end the previous destroyable test. Did you forget to call `assertDestroyablesDestroyed\(\)`/u);
+    });
+
+    test('enableDestroyableTracking resets tracking state cleanly after throwing on double start', (assert) => {
+      unwrap(enableDestroyableTracking)();
+
+      assert.throws(() => {
+        unwrap(enableDestroyableTracking)();
+      }, /Attempted to start destroyable testing, but you did not end the previous destroyable test/u);
+
+      assert.throws(() => {
+        unwrap(assertDestroyablesDestroyed)();
+      }, /Attempted to assert destroyables destroyed, but you did not start a destroyable test/u);
+
+      unwrap(enableDestroyableTracking)();
+      try {
+        const obj = {};
+        registerDestructor(obj, () => {});
+        destroy(obj);
+        flush();
+      } finally {
+        unwrap(assertDestroyablesDestroyed)();
+      }
     });
   }
 });
