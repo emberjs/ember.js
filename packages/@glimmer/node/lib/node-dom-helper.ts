@@ -29,13 +29,4 @@ export default class NodeDOMTreeConstruction extends DOMTreeConstruction {
     return new ConcreteBounds(parent, raw, raw);
   }
 
-  // override to avoid SVG detection/work when in node (this is not needed in SSR)
-  override createElement(tag: string) {
-    return this.document.createElement(tag);
-  }
-
-  // override to avoid namespace shenanigans when in node (this is not needed in SSR)
-  override setAttribute(element: SimpleElement, name: string, value: string) {
-    element.setAttribute(name, value);
-  }
 }

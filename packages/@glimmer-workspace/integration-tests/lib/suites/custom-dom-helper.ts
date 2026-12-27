@@ -20,6 +20,16 @@ export class DOMHelperTests extends AbstractNodeTest {
 
     this.assert.ok(!!helper, 'helper was instantiated without errors');
   }
+
+  @test
+  'NodeDOMTreeConstruction gives svg and math elements their namespaces'() {
+    let helper = new NodeDOMTreeConstruction(null as any);
+    let math = helper.createElement('math');
+    this.assert.strictEqual(math.namespaceURI, 'http://www.w3.org/1998/Math/MathML');
+    let svg = helper.createElement('svg');
+    this.assert.strictEqual(svg.namespaceURI, 'http://www.w3.org/2000/svg');
+    this.assert.strictEqual(helper.createElement('set', svg).namespaceURI, svg.namespaceURI);
+  }
 }
 
 export class CompilationTests extends RenderTest {
