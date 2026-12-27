@@ -132,6 +132,35 @@ module('Helpers test: helper managers', function (hooks) {
     assert.dom().hasText('456');
   });
 
+  // https://github.com/emberjs/ember.js/issues/19130
+  test('named arguments can be wrapped in a native Proxy', async function (assert) {
+    let named;
+
+    class Hello extends TestHelper {
+      value() {
+        named = this.args.named;
+
+        let wrapped = new Proxy(named, {
+          get(target, prop, receiver) {
+            return Reflect.get(target, prop, receiver);
+          },
+        });
+
+        return `${wrapped.foo} ${wrapped.missing}`;
+      }
+    }
+
+    await render(<template>{{Hello foo=123}}</template>);
+
+    assert.dom().hasText('123 undefined');
+
+    let hasOwn = (prop) => Object.prototype.hasOwnProperty.call(named, prop);
+
+    assert.true(hasOwn('foo'), 'a passed argument is an own property');
+    assert.false(hasOwn('missing'), 'a missing argument is not an own property');
+    assert.deepEqual(Object.keys(named), ['foo'], 'only passed arguments are enumerated');
+  });
+
   test('tracks changes to tracked properties', async function (assert) {
     let count = 0;
     let instance;

@@ -86,13 +86,9 @@ class NamedArgsProxy implements ProxyHandler<{}> {
 
   // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- @fixme
   getOwnPropertyDescriptor(_target: {}, prop: string | number | symbol) {
-    if (DEBUG && !(prop in this.named)) {
-      throw new Error(
-        `args proxies do not have real property descriptors, so you should never need to call getOwnPropertyDescriptor yourself. This code exists for enumerability, such as in for-in loops and Object.keys(). Attempted to get the descriptor for \`${String(
-          prop
-        )}\``
-      );
-    }
+    // Engines also call this trap when `args` is the target of another Proxy, so
+    // a missing arg must be reported as missing rather than throw.
+    if (!(prop in this.named)) return undefined;
 
     return {
       enumerable: true,
