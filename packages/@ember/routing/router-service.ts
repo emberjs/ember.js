@@ -23,9 +23,22 @@ import {
 
 export const ROUTER = Symbol('ROUTER');
 
-function cleanURL(url: string, rootURL: string) {
+/**
+  `recognize` and `recognizeAndLoad` take a url that includes the app's
+  `rootURL`, but that is only asserted, and assertions are stripped from
+  production builds. There, slicing `rootURL.length` characters off a url from
+  outside the app leaves an unrelated in-app path, so report a url that is not
+  under `rootURL` as unrecognized instead.
+
+  @private
+*/
+function cleanURL(url: string, rootURL: string): string | null {
   if (rootURL === '/') {
-    return url;
+    return url.charAt(0) === '/' ? url : null;
+  }
+
+  if (url.indexOf(rootURL) !== 0) {
+    return null;
   }
 
   return url.substring(rootURL.length);
@@ -524,6 +537,11 @@ class RouterService extends Service {
     );
     this._router.setupRouter();
     let internalURL = cleanURL(url, this.rootURL);
+
+    if (internalURL === null) {
+      return null;
+    }
+
     return this._router._routerMicrolib.recognize(internalURL);
   }
 
@@ -546,6 +564,11 @@ class RouterService extends Service {
     );
     this._router.setupRouter();
     let internalURL = cleanURL(url, this.rootURL);
+
+    if (internalURL === null) {
+      throw new Error(`URL ${url} was not recognized`);
+    }
+
     return this._router._routerMicrolib.recognizeAndLoad(internalURL);
   }
 
