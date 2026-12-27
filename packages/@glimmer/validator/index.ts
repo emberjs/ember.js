@@ -1,4 +1,5 @@
-const GLIMMER_VALIDATOR_REGISTRATION = Symbol('GLIMMER_VALIDATOR_REGISTRATION');
+// This has to be `Symbol.for`, because every copy of the package needs the same key.
+const GLIMMER_VALIDATOR_REGISTRATION = Symbol.for('GLIMMER_VALIDATOR_REGISTRATION');
 
 if (Reflect.has(globalThis, GLIMMER_VALIDATOR_REGISTRATION)) {
   throw new Error(
