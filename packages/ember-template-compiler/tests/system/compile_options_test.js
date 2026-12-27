@@ -5,6 +5,8 @@ import {
   STRICT_MODE_TRANSFORMS,
 } from '../../index';
 import { moduleFor, AbstractTestCase, RenderingTestCase } from 'internal-test-helpers';
+import templateOnly from '@ember/component/template-only';
+import { setComponentTemplate } from '@glimmer/manager';
 
 moduleFor(
   'ember-template-compiler: default compile options',
@@ -75,6 +77,86 @@ moduleFor(
           ast: [customTransform],
         },
       });
+    }
+  }
+);
+
+moduleFor(
+  'ember-template-compiler: compile without dynamic code evaluation',
+  class extends RenderingTestCase {
+    ['@test compile does not invoke globalThis.Function'](assert) {
+      let originalFunction = globalThis.Function;
+      let functionCalled = false;
+      let compiled;
+
+      globalThis.Function = function () {
+        functionCalled = true;
+        throw new Error('Unexpected dynamic Function evaluation');
+      };
+
+      try {
+        compiled = compile('<div>Hello {{this.name}}</div>', {
+          moduleName: 'test/csp-compile.hbs',
+        });
+      } finally {
+        globalThis.Function = originalFunction;
+      }
+
+      assert.false(functionCalled, 'globalThis.Function was not called');
+      assert.ok(compiled, 'returns a compiled template factory');
+    }
+
+    ['@test compile supports strictMode locals from globalThis without new Function']() {
+      let compiled = compile('{{Math.PI}}', {
+        strictMode: true,
+        locals: ['Math'],
+      });
+
+      this.owner.register('component:math-locals', setComponentTemplate(compiled, templateOnly()));
+      this.render('<MathLocals />');
+      this.assertText(String(Math.PI));
+    }
+
+    ['@test compile supports strictMode lexicalScope from globalThis without new Function']() {
+      let compiled = compile('{{Math.PI}}', {
+        strictMode: true,
+        lexicalScope: (name) => name === 'Math',
+      });
+
+      this.owner.register('component:math-lexical', setComponentTemplate(compiled, templateOnly()));
+      this.render('<MathLexical />');
+      this.assertText(String(Math.PI));
+    }
+
+    ['@test compile throws ReferenceError for locals not present on globalThis without invoking Function'](
+      assert
+    ) {
+      let originalFunction = globalThis.Function;
+      let functionCalled = false;
+      let compiled;
+
+      globalThis.Function = function () {
+        functionCalled = true;
+        throw new Error('Unexpected dynamic Function evaluation');
+      };
+
+      try {
+        compiled = compile('{{__emberNonExistentGlobalLocal__}}', {
+          strictMode: true,
+          locals: ['__emberNonExistentGlobalLocal__'],
+        });
+      } finally {
+        globalThis.Function = originalFunction;
+      }
+
+      assert.false(functionCalled, 'globalThis.Function was not called');
+      assert.throws(() => {
+        this.owner.register(
+          'component:missing-local',
+          setComponentTemplate(compiled, templateOnly())
+        );
+        this.render('<MissingLocal />');
+      }, ReferenceError);
     }
   }
 );

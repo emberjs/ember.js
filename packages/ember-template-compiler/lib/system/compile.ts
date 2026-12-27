@@ -1,10 +1,16 @@
 /**
 @module ember
 */
-import type { EmberPrecompileOptions } from '../types';
-import precompile from './precompile';
+import { defaultId, precompileJSON } from '@glimmer/compiler';
 import type { SerializedTemplateWithLazyBlock, TemplateFactory } from '@glimmer/interfaces';
 import { template } from '@ember/-internals/glimmer';
+import type { EmberPrecompileOptions } from '../types';
+import compileOptions from './compile-options';
+
+function isArrayIndex(key: string): boolean {
+  const num = Number(key);
+  return Number.isInteger(num) && num >= 0 && num < 0xffffffff && String(num) === key;
+}
 
 /**
   Uses HTMLBars `compile` function to process a string into a compiled template.
@@ -24,9 +30,48 @@ export default function compile(
     );
   }
 
-  return template(evaluate(precompile(templateString, options)));
-}
+  const normalizedOptions = compileOptions(options);
+  const [block, usedLocals] = precompileJSON(templateString, normalizedOptions);
+  const blockJSON = JSON.stringify(block);
+  const idFn = normalizedOptions.id || defaultId;
 
-function evaluate(precompiled: string): SerializedTemplateWithLazyBlock {
-  return new Function(`return ${precompiled}`)();
+  let scope: (() => Record<string, unknown>) | null = null;
+
+  // Resolve any referenced `locals` / `lexicalScope` bindings strictly against
+  // `globalThis` without dynamic `new Function` evaluation (CSP-safe). Classic
+  // script top-level `let`/`const`/`class` declarations that are not properties
+  // of `globalThis` are intentionally not dynamically evaluated; callers needing
+  // lexical bindings should use `template(..., { scope })` from
+  // `@ember/template-compiler/runtime`.
+  if (usedLocals.length > 0) {
+    scope = () => {
+      const reifiedScope = Object.create(null) as Record<string, unknown>;
+
+      for (const name of usedLocals) {
+        if (isArrayIndex(name)) {
+          throw new SyntaxError(`Invalid lexical scope identifier: ${name}`);
+        }
+
+        if (name === 'this') {
+          reifiedScope[name] = globalThis;
+        } else if (name in globalThis) {
+          reifiedScope[name] = (globalThis as Record<string, unknown>)[name];
+        } else {
+          throw new ReferenceError(`${name} is not defined`);
+        }
+      }
+
+      return reifiedScope;
+    };
+  }
+
+  const wire: SerializedTemplateWithLazyBlock = {
+    id: idFn(JSON.stringify(normalizedOptions.meta) + blockJSON),
+    block: blockJSON,
+    moduleName: normalizedOptions.meta?.moduleName ?? '(unknown template module)',
+    scope,
+    isStrictMode: normalizedOptions.strictMode ?? false,
+  };
+
+  return template(wire);
 }

@@ -1,9 +1,4 @@
-import type {
-  Nullable,
-  SerializedTemplateBlock,
-  SerializedTemplateWithLazyBlock,
-  TemplateJavascript,
-} from '@glimmer/interfaces';
+import type { Nullable, SerializedTemplateBlock, TemplateJavascript } from '@glimmer/interfaces';
 import type {
   PrecompileOptions,
   PrecompileOptionsWithLexicalScope,
@@ -66,18 +61,12 @@ const defaultOptions: PrecompileOptions = {
 };
 
 /*
- * Compile a string into a template javascript string.
+ * Compile a template string into its JSON-serializable wire-format block and
+ * list of referenced lexical scope names.
  *
- * Example usage:
- *     import { precompile } from '@glimmer/compiler';
- *     import { templateFactory } from 'glimmer-runtime';
- *     let templateJs = precompile("Howdy {{name}}");
- *     let factory = templateFactory(new Function("return " + templateJs)());
- *     let template = factory.create(env);
- *
- * @method precompile
+ * @method precompileJSON
  * @param {string} string a Glimmer template string
- * @return {string} a template javascript string
+ * @return {[SerializedTemplateBlock, string[]]} compiled block and used locals
  */
 export function precompileJSON(
   string: Nullable<string>,
@@ -100,10 +89,6 @@ export function precompileJSON(
   }
 }
 
-// UUID used as a unique placeholder for placing a snippet of JS code into
-// the otherwise JSON stringified value below.
-const SCOPE_PLACEHOLDER = '796d24e6-2450-4fb0-8cdf-b65638b5ef70';
-
 /*
  * Compile a string into a template javascript string.
  *
@@ -111,7 +96,8 @@ const SCOPE_PLACEHOLDER = '796d24e6-2450-4fb0-8cdf-b65638b5ef70';
  *     import { precompile } from '@glimmer/compiler';
  *     import { templateFactory } from 'glimmer-runtime';
  *     let templateJs = precompile("Howdy {{name}}");
- *     let factory = templateFactory(new Function("return " + templateJs)());
+ *     // Note: JSON.parse works when no lexical scope function is emitted
+ *     let factory = templateFactory(JSON.parse(templateJs));
  *     let template = factory.create(env);
  *
  * @method precompile
@@ -127,22 +113,16 @@ export function precompile(
   const moduleName = options.meta?.moduleName;
   const idFn = options.id || defaultId;
   const blockJSON = JSON.stringify(block);
-  const templateJSONObject: SerializedTemplateWithLazyBlock = {
-    id: idFn(JSON.stringify(options.meta) + blockJSON),
-    block: blockJSON,
-    moduleName: moduleName ?? '(unknown template module)',
-    // lying to the type checker here because we're going to
-    // replace it just below, after stringification
-    scope: SCOPE_PLACEHOLDER as unknown as null,
-    isStrictMode: options.strictMode ?? false,
-  };
+  const id: unknown = idFn(JSON.stringify(options.meta) + blockJSON);
 
-  if (usedLocals.length === 0) {
-    delete templateJSONObject.scope;
+  const fields: string[] = [];
+
+  if (id !== undefined) {
+    fields.push(`"id":${JSON.stringify(id)}`);
   }
 
-  // JSON is javascript
-  let stringified = JSON.stringify(templateJSONObject);
+  fields.push(`"block":${JSON.stringify(blockJSON)}`);
+  fields.push(`"moduleName":${JSON.stringify(moduleName ?? '(unknown template module)')}`);
 
   if (usedLocals.length > 0) {
     const scopeEntries = usedLocals.map((name) => {
@@ -153,11 +133,12 @@ export function precompile(
       return name;
     });
     const scopeFn = `()=>({${scopeEntries.join(',')}})`;
-
-    stringified = stringified.replace(`"${SCOPE_PLACEHOLDER}"`, scopeFn);
+    fields.push(`"scope":${scopeFn}`);
   }
 
-  return stringified;
+  fields.push(`"isStrictMode":${JSON.stringify(options.strictMode ?? false)}`);
+
+  return `{${fields.join(',')}}`;
 }
 
 export type { PrecompileOptions };

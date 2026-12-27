@@ -1,5 +1,10 @@
+import { assert } from '@ember/debug';
 import templateOnly, { type TemplateOnlyComponent } from '@ember/component/template-only';
-import { precompile as glimmerPrecompile } from '@glimmer/compiler/lib/compiler';
+import {
+  defaultId,
+  precompile as glimmerPrecompile,
+  precompileJSON,
+} from '@glimmer/compiler/lib/compiler';
 import type { SerializedTemplateWithLazyBlock } from '@glimmer/interfaces';
 import { setComponentTemplate } from '@glimmer/manager/lib/public/template';
 import templateFactory from '@glimmer/opcode-compiler/lib/template';
@@ -237,73 +242,141 @@ export function template(
   templateString: string,
   providedOptions?: BaseTemplateOptions | BaseClassTemplateOptions<any>
 ): object {
-  const options = { strictMode: true, ...providedOptions };
+  const options: Partial<EmberPrecompileOptions> = { strictMode: true, ...providedOptions };
 
-  const evaluate = buildEvaluator(options);
-  const normalizedOptions = compileOptions(options);
-  const component = normalizedOptions.component ?? templateOnly();
+  assert(
+    'Cannot pass both `eval` and `scope` options to `template()`.',
+    !(options.eval && options.scope)
+  );
 
-  const source = glimmerPrecompile(templateString, normalizedOptions);
-  const wire = evaluate(`(${source})`) as SerializedTemplateWithLazyBlock;
+  let wire: SerializedTemplateWithLazyBlock;
+  let component: object;
 
-  const template = templateFactory(wire);
+  if (options.eval) {
+    const evaluate = buildImplicitEvaluator(options.eval);
+    const optionsForCompile = { ...options };
+    delete optionsForCompile.scope;
+    const normalizedOptions = compileOptions(optionsForCompile);
+    component = normalizedOptions.component ?? templateOnly();
 
-  setComponentTemplate(template, component);
+    const source = glimmerPrecompile(templateString, normalizedOptions);
+    wire = evaluate(`(${source})`) as SerializedTemplateWithLazyBlock;
+  } else {
+    let ownScope: Record<string, unknown> | undefined;
+    const optionsForCompile = { ...options };
+
+    if ('scope' in optionsForCompile && optionsForCompile.scope === undefined) {
+      delete optionsForCompile.scope;
+    } else if (typeof optionsForCompile.scope === 'function') {
+      const rawScope = optionsForCompile.scope();
+      ownScope = normalizeExplicitScope(rawScope);
+      optionsForCompile.scope = () => ownScope!;
+    }
+
+    const normalizedOptions = compileOptions(optionsForCompile);
+    component = normalizedOptions.component ?? templateOnly();
+
+    wire = compileWithoutEval(templateString, normalizedOptions, ownScope);
+  }
+
+  const compiledTemplate = templateFactory(wire);
+
+  setComponentTemplate(compiledTemplate, component);
 
   return component;
 }
 
 /**
- * Builds the source wireformat JSON block
- *
- * @param options
- * @returns
+ * Builds the source wireformat JSON block for the implicit eval() form.
  */
-function buildEvaluator(options: Partial<EmberPrecompileOptions>) {
-  if (options.eval) {
-    const userEval = options.eval;
+function buildImplicitEvaluator(userEval: NonNullable<EmberPrecompileOptions['eval']>) {
+  // Wrap the compiled source in a function that receives the keywords
+  // container as a parameter. The user's eval evaluates this in the
+  // caller's scope, so local variables (like `handleClick`) are captured
+  // via closure, while `__keywords__` comes from the function parameter.
+  return (source: string) => {
+    let wrapperFn = userEval(`(function(${RUNTIME_KEYWORDS_NAME}){ return (${source}); })`) as (
+      ...args: unknown[]
+    ) => unknown;
 
-    // Wrap the compiled source in a function that receives the keywords
-    // container as a parameter. The user's eval evaluates this in the
-    // caller's scope, so local variables (like `handleClick`) are captured
-    // via closure, while `__keywords__` comes from the function parameter.
-    return (source: string) => {
-      let wrapperFn = userEval(`(function(${RUNTIME_KEYWORDS_NAME}){ return (${source}); })`) as (
-        ...args: unknown[]
-      ) => unknown;
+    return wrapperFn(keywords);
+  };
+}
 
-      return wrapperFn(keywords);
-    };
-  } else {
-    let scope = options.scope?.();
+/**
+ * Compiles a template directly to its wireformat object without dynamic code
+ * evaluation (`new Function`), avoiding CSP `unsafe-eval` requirements and
+ * code injection via non-identifier scope keys.
+ */
+function compileWithoutEval(
+  templateString: string,
+  normalizedOptions: EmberPrecompileOptions,
+  ownScope: Record<string, unknown> | undefined
+): SerializedTemplateWithLazyBlock {
+  const [block, usedLocals] = precompileJSON(templateString, normalizedOptions);
+  const blockJSON = JSON.stringify(block);
+  const idFn = normalizedOptions.id || defaultId;
+  const id = idFn(JSON.stringify(normalizedOptions.meta) + blockJSON);
+  const moduleName = normalizedOptions.meta?.moduleName ?? '(unknown template module)';
 
-    if (!scope) {
-      return (source: string) => {
-        return new Function(RUNTIME_KEYWORDS_NAME, `return (${source})`)(keywords);
-      };
+  let scope: (() => Record<string, unknown>) | null = null;
+
+  if (usedLocals.length > 0) {
+    const reifiedScope = Object.create(null) as Record<string, unknown>;
+
+    for (const name of usedLocals) {
+      if (ownScope !== undefined && name in ownScope) {
+        reifiedScope[name] = ownScope[name];
+      } else if (name === RUNTIME_KEYWORDS_NAME) {
+        reifiedScope[name] = keywords;
+      } else {
+        throw new ReferenceError(`${name} is not defined`);
+      }
     }
 
-    scope = Object.assign({ [RUNTIME_KEYWORDS_NAME]: keywords }, scope);
-
-    return (source: string) => {
-      let hasThis = Object.prototype.hasOwnProperty.call(scope, 'this');
-      let thisValue = hasThis ? (scope as { this?: unknown }).this : undefined;
-
-      let argNames: string[] = [];
-      let argValues: unknown[] = [];
-
-      for (let [name, value] of Object.entries(scope)) {
-        if (name === 'this') {
-          continue;
-        }
-
-        argNames.push(name);
-        argValues.push(value);
-      }
-
-      let fn = new Function(...argNames, `return (${source})`);
-
-      return hasThis ? fn.call(thisValue, ...argValues) : fn(...argValues);
-    };
+    scope = () => reifiedScope;
   }
+
+  return {
+    id,
+    block: blockJSON,
+    moduleName,
+    scope,
+    isStrictMode: normalizedOptions.strictMode ?? false,
+  };
+}
+
+function isArrayIndex(key: string): boolean {
+  const num = Number(key);
+  return Number.isInteger(num) && num >= 0 && num < 0xffffffff && String(num) === key;
+}
+
+/**
+ * Copies own enumerable non-array-index properties into a null-prototype
+ * record so compiler lexical-scope membership (`variable in scope`) matches
+ * runtime materialization exactly:
+ * - Inherited properties (such as `Object.prototype.toString`) are excluded.
+ * - Integer array-index keys are excluded because `Object.keys`/`Object.values`
+ *   reorder them ahead of string keys, which would shift Glimmer's positional
+ *   lexical slots.
+ */
+function normalizeExplicitScope(rawScope: Record<string, unknown>): Record<string, unknown> {
+  const normalized = Object.create(null) as Record<string, unknown>;
+
+  for (const key of Object.keys(rawScope)) {
+    if (isArrayIndex(key)) {
+      continue;
+    }
+
+    // Re-verify own enumerable descriptor on each iteration so an earlier
+    // getter deleting a later own property cannot fall through to the
+    // prototype chain.
+    const descriptor = Object.getOwnPropertyDescriptor(rawScope, key);
+    if (descriptor && descriptor.enumerable) {
+      normalized[key] =
+        'get' in descriptor && descriptor.get ? descriptor.get.call(rawScope) : descriptor.value;
+    }
+  }
+
+  return normalized;
 }
