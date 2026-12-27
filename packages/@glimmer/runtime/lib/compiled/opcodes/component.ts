@@ -9,6 +9,7 @@ import type {
   ComponentInstance,
   ComponentInstanceState,
   ComponentInstanceWithCreate,
+  CurriedComponent,
   Dict,
   DynamicScope,
   ElementOperations,
@@ -89,7 +90,7 @@ import type { BlockArgumentsImpl } from '../../vm/arguments';
 import { ConcreteBounds } from '../../bounds';
 import { hasCustomDebugRenderTreeLifecycle } from '../../component/interfaces';
 import { resolveComponent } from '../../component/resolve';
-import { isCurriedType, isCurriedValue, resolveCurriedValue } from '../../curried-value';
+import { isCurriedType, resolveCurriedValue } from '../../curried-value';
 import { getDebugName } from '../../debug-render-tree';
 import { APPEND_OPCODES } from '../../opcodes';
 import createClassListRef from '../../references/class-list';
@@ -174,7 +175,7 @@ APPEND_OPCODES.add(VM_RESOLVE_DYNAMIC_COMPONENT_OP, (vm, { op1: _isStrict }) => 
       component === null ||
         component === undefined ||
         typeof component === 'string' ||
-        isCurriedValue(component) ||
+        isCurriedType(component, CURRIED_COMPONENT) ||
         ((typeof component === 'object' || typeof component === 'function') &&
           hasInternalComponentManager(component)),
       isStrict
@@ -183,7 +184,7 @@ APPEND_OPCODES.add(VM_RESOLVE_DYNAMIC_COMPONENT_OP, (vm, { op1: _isStrict }) => 
     );
   }
 
-  let definition: ComponentDefinition | CurriedValue;
+  let definition: ComponentDefinition | CurriedValue<CurriedComponent>;
 
   if (typeof component === 'string') {
     if (DEBUG && isStrict) {
@@ -195,13 +196,18 @@ APPEND_OPCODES.add(VM_RESOLVE_DYNAMIC_COMPONENT_OP, (vm, { op1: _isStrict }) => 
     let resolvedDefinition = resolveComponent(vm.context.resolver, constants, component, owner);
 
     definition = expect(resolvedDefinition, `Could not find a component named "${component}"`);
-  } else if (isCurriedValue(component)) {
+  } else if (isCurriedType(component, CURRIED_COMPONENT)) {
     definition = component;
   } else {
     definition = constants.component(component, owner);
   }
 
-  if (DEBUG && !isCurriedValue(definition) && !definition.resolvedName && !definition.debugName) {
+  if (
+    DEBUG &&
+    !isCurriedType(definition, CURRIED_COMPONENT) &&
+    !definition.resolvedName &&
+    !definition.debugName
+  ) {
     let debugLabel = ref.debugLabel;
     if (debugLabel) {
       definition.debugName = debugLabel;
@@ -217,7 +223,7 @@ APPEND_OPCODES.add(VM_RESOLVE_CURRIED_COMPONENT_OP, (vm) => {
   let value = valueForRef(ref);
   let constants = vm.constants;
 
-  let definition: CurriedValue | ComponentDefinition | null;
+  let definition: CurriedValue<CurriedComponent> | ComponentDefinition | null;
 
   if (DEBUG && !(typeof value === 'function' || (typeof value === 'object' && value !== null))) {
     throw new Error(
@@ -225,7 +231,7 @@ APPEND_OPCODES.add(VM_RESOLVE_CURRIED_COMPONENT_OP, (vm) => {
     );
   }
 
-  if (isCurriedValue(value)) {
+  if (isCurriedType(value, CURRIED_COMPONENT)) {
     definition = value;
   } else {
     definition = constants.component(value as object, vm.getOwner(), true);
@@ -246,7 +252,7 @@ APPEND_OPCODES.add(VM_RESOLVE_CURRIED_COMPONENT_OP, (vm) => {
   if (
     DEBUG &&
     definition &&
-    !isCurriedValue(definition) &&
+    !isCurriedType(definition, CURRIED_COMPONENT) &&
     !definition.resolvedName &&
     !definition.debugName
   ) {
@@ -265,7 +271,7 @@ APPEND_OPCODES.add(VM_PUSH_DYNAMIC_COMPONENT_INSTANCE_OP, (vm) => {
 
   let capabilities, manager;
 
-  if (isCurriedValue(definition)) {
+  if (isCurriedType(definition, CURRIED_COMPONENT)) {
     manager = capabilities = null;
   } else {
     manager = definition.manager;
@@ -338,8 +344,7 @@ APPEND_OPCODES.add(VM_PREPARE_ARGS_OP, (vm, { op1: register }) => {
     }
 
     if (named !== undefined) {
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-      args.named.merge(assign({}, ...named));
+      args.named.merge(assign(dict<Reference>(), ...named) as Record<string, Reference>);
     }
 
     if (positional !== undefined) {

@@ -1,5 +1,6 @@
 import { DEBUG } from '@glimmer/env';
 import type {
+  CapturedNamedArguments,
   CapturedPositionalArguments,
   CurriedType,
   Helper,
@@ -51,13 +52,13 @@ import {
   valueForRef,
 } from '@glimmer/reference/lib/reference';
 import { assign } from '@glimmer/util/lib/object-utils';
-import { isIndexable } from '@glimmer/util/lib/collections';
+import { dict, isIndexable } from '@glimmer/util/lib/collections';
 import { $v0 } from '@glimmer/vm/lib/registers';
 
 import { isCurriedType, resolveCurriedValue } from '../../curried-value';
 import { APPEND_OPCODES } from '../../opcodes';
 import createCurryRef from '../../references/curry-value';
-import { reifyPositional } from '../../vm/arguments';
+import { createCapturedArgs, reifyPositional } from '../../vm/arguments';
 import { createConcatRef } from '../expressions/concat';
 import {
   CheckArguments,
@@ -95,14 +96,17 @@ APPEND_OPCODES.add(VM_CURRY_OP, (vm, { op1: type, op2: _isStrict }) => {
 APPEND_OPCODES.add(VM_DYNAMIC_HELPER_OP, (vm) => {
   let stack = vm.stack;
   let ref = check(stack.pop(), CheckReference);
-  let args = check(stack.pop(), CheckArguments).capture();
+  let outerArgs = check(stack.pop(), CheckArguments).capture();
+  let { positional: outerPositional, named: outerNamed } = outerArgs;
 
   let helperRef: Initializable<Reference>;
+  let destroyableHelperRef: Reference | undefined;
   let initialOwner = vm.getOwner();
 
   let helperInstanceRef = createComputeRef(() => {
-    if (helperRef !== undefined) {
-      destroy(helperRef);
+    if (destroyableHelperRef !== undefined) {
+      destroy(destroyableHelperRef);
+      destroyableHelperRef = undefined;
     }
 
     let definition = valueForRef(ref);
@@ -111,25 +115,34 @@ APPEND_OPCODES.add(VM_DYNAMIC_HELPER_OP, (vm) => {
       let { definition: resolvedDef, owner, positional, named } = resolveCurriedValue(definition);
 
       let helper = resolveHelper(resolvedDef, ref);
+      let helperArgs = outerArgs;
 
-      if (named !== undefined) {
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-        args.named = assign({}, ...named, args.named);
+      if (named !== undefined || positional !== undefined) {
+        let mergedNamed =
+          named !== undefined
+            ? (assign(dict<Reference>(), ...named, outerNamed) as CapturedNamedArguments)
+            : outerNamed;
+        let mergedPositional =
+          positional !== undefined
+            ? (positional.concat(outerPositional) as CapturedPositionalArguments)
+            : outerPositional;
+
+        helperArgs = createCapturedArgs(mergedNamed, mergedPositional);
       }
 
-      if (positional !== undefined) {
-        args.positional = positional.concat(args.positional) as CapturedPositionalArguments;
-      }
-
-      helperRef = helper(args, owner);
-
-      associateDestroyableChild(helperInstanceRef, helperRef);
-    } else if (isIndexable(definition)) {
-      let helper = resolveHelper(definition, ref);
-      helperRef = helper(args, initialOwner);
+      helperRef = helper(helperArgs, owner);
 
       if (_hasDestroyableChildren(helperRef)) {
         associateDestroyableChild(helperInstanceRef, helperRef);
+        destroyableHelperRef = helperRef;
+      }
+    } else if (isIndexable(definition)) {
+      let helper = resolveHelper(definition, ref);
+      helperRef = helper(outerArgs, initialOwner);
+
+      if (_hasDestroyableChildren(helperRef)) {
+        associateDestroyableChild(helperInstanceRef, helperRef);
+        destroyableHelperRef = helperRef;
       }
     } else {
       helperRef = UNDEFINED_REFERENCE;

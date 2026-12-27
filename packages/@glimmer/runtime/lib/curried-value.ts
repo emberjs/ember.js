@@ -69,6 +69,7 @@ export function resolveCurriedValue(
   curriedValue: CurriedValue
 ): ResolvedCurriedValue<object | string> {
   let currentWrapper = curriedValue;
+  let expectedType = curriedValue[TYPE];
   let positional: Reference[] | undefined;
   let named: Record<string, Reference>[] | undefined;
   let definition, owner, resolved;
@@ -91,7 +92,7 @@ export function resolveCurriedValue(
       named.unshift(curriedNamed);
     }
 
-    if (!isCurriedValue(inner)) {
+    if (!isCurriedType(inner, expectedType)) {
       // Save off the owner that this helper was curried with. Later on,
       // we'll fetch the value of this register and set it as the owner on the
       // new root scope.

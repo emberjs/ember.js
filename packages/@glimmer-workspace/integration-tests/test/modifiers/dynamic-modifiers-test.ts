@@ -249,6 +249,102 @@ class DynamicModifiersResolutionModeTest extends RenderTest {
     this.destroy();
     assert.verifySteps(['destroy']);
   }
+
+  @test
+  'Switching from a curried modifier to an uncurried modifier or positional-less curried modifier does not leak args'(
+    assert: Assert
+  ) {
+    let observed: Array<{ positional: unknown[]; named: Record<string, unknown> }> = [];
+    const record = defineSimpleModifier(
+      (_element: Element, positional: unknown[], named: Record<string, unknown>) => {
+        observed.push({
+          positional: [...positional],
+          named: Object.fromEntries(Object.entries(named)),
+        });
+      }
+    );
+
+    this.render(
+      `
+      {{~#let (modifier this.record 'curriedPos' leaked='yes') (modifier this.record onlyNamed='two') as |curriedBoth curriedNamedOnly|~}}
+        {{~#let (if this.isBoth curriedBoth (if this.isNamedOnly curriedNamedOnly this.record)) as |active|~}}
+          <div {{active 'callerPos' keep='ok'}}></div>
+        {{~/let~}}
+      {{~/let~}}
+      `,
+      { record, isBoth: true, isNamedOnly: false }
+    );
+
+    assert.deepEqual(observed[0], {
+      positional: ['curriedPos', 'callerPos'],
+      named: { leaked: 'yes', keep: 'ok' },
+    });
+
+    this.rerender({ isBoth: false, isNamedOnly: false });
+    assert.deepEqual(observed[1], {
+      positional: ['callerPos'],
+      named: { keep: 'ok' },
+    });
+
+    this.rerender({ isBoth: true, isNamedOnly: false });
+    this.rerender({ isBoth: false, isNamedOnly: true });
+    assert.deepEqual(observed[3], {
+      positional: ['callerPos'],
+      named: { onlyNamed: 'two', keep: 'ok' },
+    });
+  }
+
+  @test
+  'Curried dynamic modifier named args do not inherit Object.prototype'(assert: Assert) {
+    const inspect = defineSimpleModifier(
+      (_element: Element, _positional: unknown[], named: Record<string, unknown>) => {
+        assert.false('toString' in named, 'toString is not inherited');
+        assert.strictEqual(named['toString'], undefined, 'toString lookup is undefined');
+        assert.strictEqual(named['constructor'], undefined, 'constructor lookup is undefined');
+        assert.strictEqual(named['a'], 'ok');
+      }
+    );
+
+    this.render(
+      `{{#let (modifier this.inspect a='ok') as |curried|}}<div {{curried b='two'}}></div>{{/let}}`,
+      { inspect }
+    );
+  }
+
+  @test
+  'Clearing a reactive dynamic modifier to null and updating tracked args does not crash'(
+    assert: Assert
+  ) {
+    const mod = defineSimpleModifier((element: Element, [count]: [number]) => {
+      element.textContent = `count:${count}`;
+      assert.step(`run:${count}`);
+    });
+
+    const Bar = defineComponent({}, '<div {{@mod @count}}></div>');
+    const args = trackedObject<Record<string, unknown>>({ mod, count: 1 });
+
+    this.renderComponent(Bar, args);
+    this.assertHTML('<div>count:1</div>');
+    assert.verifySteps(['run:1']);
+
+    args['count'] = 2;
+    this.rerender();
+    this.assertHTML('<div>count:2</div>');
+    assert.verifySteps(['run:2']);
+
+    args['mod'] = null;
+    this.rerender();
+    assert.verifySteps([]);
+
+    args['count'] = 3;
+    this.rerender();
+    assert.verifySteps([]);
+
+    args['mod'] = mod;
+    this.rerender();
+    this.assertHTML('<div>count:3</div>');
+    assert.verifySteps(['run:3']);
+  }
 }
 
 jitSuite(DynamicModifiersResolutionModeTest);

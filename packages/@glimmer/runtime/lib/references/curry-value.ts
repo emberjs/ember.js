@@ -24,17 +24,19 @@ export default function createCurryRef(
   resolver: Nullable<ClassicResolver>,
   isStrict: boolean
 ) {
-  let lastValue: Maybe<Dict> | string, curriedDefinition: object | string | null;
+  let initialized = false;
+  let lastValue: Maybe<Dict> | string;
+  let curriedDefinition: object | string | null = null;
 
   return createComputeRef(() => {
     let value = valueForRef(inner) as Maybe<Dict> | string;
 
-    if (value === lastValue) {
+    if (initialized && value === lastValue) {
       return curriedDefinition;
     }
 
     if (isCurriedType(value, type)) {
-      curriedDefinition = args ? curry(type, value, owner, args) : args;
+      curriedDefinition = args ? curry(type, value, owner, args) : value;
     } else if (type === CURRIED_COMPONENT && typeof value === 'string' && value) {
       // Only components should enter this path, as helpers and modifiers do not
       // support string based resolution
@@ -67,6 +69,7 @@ export default function createCurryRef(
     }
 
     lastValue = value;
+    initialized = true;
 
     return curriedDefinition;
   });

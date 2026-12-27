@@ -1,5 +1,6 @@
 import { DEBUG } from '@glimmer/env';
 import type {
+  CapturedNamedArguments,
   CapturedPositionalArguments,
   Environment,
   ModifierDefinition,
@@ -41,7 +42,8 @@ import { expect } from '@glimmer/debug-util/lib/platform-utils';
 import { associateDestroyableChild, destroy, registerDestructor } from '@glimmer/destroyable';
 import { getInternalModifierManager } from '@glimmer/manager/lib/internal/api';
 import { createComputeRef, isConstRef, valueForRef } from '@glimmer/reference/lib/reference';
-import { isIndexable } from '@glimmer/util/lib/collections';
+import { assign } from '@glimmer/util/lib/object-utils';
+import { dict, isIndexable } from '@glimmer/util/lib/collections';
 import { consumeTag } from '@glimmer/validator/lib/tracking';
 import { CURRENT_TAG, validateTag, valueForTag } from '@glimmer/validator/lib/validators';
 import { $t0 } from '@glimmer/vm/lib/registers';
@@ -213,12 +215,13 @@ APPEND_OPCODES.add(VM_DYNAMIC_MODIFIER_OP, (vm) => {
     return;
   }
 
-  let capturedArgs = args.capture();
+  let outerArgs = args.capture();
 
-  let { positional: outerPositional, named: outerNamed } = capturedArgs;
+  let { positional: outerPositional, named: outerNamed } = outerArgs;
 
   let { constructing } = vm.tree();
   let initialOwner = vm.getOwner();
+  let lastCapturedArgs = outerArgs;
 
   let instanceRef = createComputeRef(() => {
     let value = valueForRef(ref);
@@ -229,6 +232,7 @@ APPEND_OPCODES.add(VM_DYNAMIC_MODIFIER_OP, (vm) => {
     }
 
     let hostDefinition: CurriedValue | ModifierDefinitionState;
+    let modifierArgs = outerArgs;
 
     if (isCurriedType(value, CURRIED_MODIFIER)) {
       let {
@@ -241,13 +245,17 @@ APPEND_OPCODES.add(VM_DYNAMIC_MODIFIER_OP, (vm) => {
       hostDefinition = resolvedDefinition;
       owner = curriedOwner;
 
-      if (positional !== undefined) {
-        capturedArgs.positional = positional.concat(outerPositional) as CapturedPositionalArguments;
-      }
+      if (positional !== undefined || named !== undefined) {
+        let mergedPositional =
+          positional !== undefined
+            ? (positional.concat(outerPositional) as CapturedPositionalArguments)
+            : outerPositional;
+        let mergedNamed =
+          named !== undefined
+            ? (assign(dict<Reference>(), ...named, outerNamed) as CapturedNamedArguments)
+            : outerNamed;
 
-      if (named !== undefined) {
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-        capturedArgs.named = Object.assign({}, ...named, outerNamed);
+        modifierArgs = createCapturedArgs(mergedNamed, mergedPositional);
       }
     } else {
       hostDefinition = value;
@@ -280,8 +288,10 @@ APPEND_OPCODES.add(VM_DYNAMIC_MODIFIER_OP, (vm) => {
       owner,
       expect(constructing, 'BUG: ElementModifier could not find the element it applies to'),
       definition.state,
-      capturedArgs
+      modifierArgs
     );
+
+    lastCapturedArgs = modifierArgs;
 
     return {
       manager,
@@ -299,7 +309,7 @@ APPEND_OPCODES.add(VM_DYNAMIC_MODIFIER_OP, (vm) => {
       'BUG: ElementModifier could not find operations to append to'
     );
 
-    operations.addModifier(vm, instance, capturedArgs);
+    operations.addModifier(vm, instance, lastCapturedArgs);
 
     tag = instance.manager.getTag(instance.state);
 
@@ -381,6 +391,8 @@ export class UpdateDynamicModifierOpcode implements UpdatingOpcode {
 
         this.tag = tag;
         vm.env.scheduleInstallModifier(newInstance);
+      } else {
+        tag = this.tag = null;
       }
 
       this.instance = newInstance;
