@@ -675,3 +675,40 @@ test(
   `{{#render-else}}Nope{{else}}<div id="test">123</div>{{/render-else}}`,
   ['#^render-else', { default: [s`Nope`], else: [['<div>', { id: s`test` }, [s`123`]]] }]
 );
+
+QUnit.test('precompile does not corrupt moduleName matching legacy scope placeholder', (assert) => {
+  const placeholder = '796d24e6-2450-4fb0-8cdf-b65638b5ef70';
+  const result = precompile('{{foo}}', {
+    strictMode: true,
+    locals: ['foo'],
+    meta: { moduleName: placeholder },
+  });
+
+  assert.ok(
+    result.includes(`"moduleName":"${placeholder}"`),
+    'moduleName remains a JSON string literal'
+  );
+  assert.ok(result.includes('"scope":()=>({foo})'), 'scope function is emitted in the scope field');
+});
+
+QUnit.test('precompile preserves $$ in local identifier names', (assert) => {
+  const result = precompile('{{$$}}', {
+    strictMode: true,
+    locals: ['$$'],
+  });
+
+  assert.ok(
+    result.includes('"scope":()=>({$$})'),
+    '$$ is not collapsed by String.prototype.replace'
+  );
+});
+
+QUnit.test('precompile omits id when custom id callback returns undefined', (assert) => {
+  const result = precompile('Hello', {
+    id: () => undefined as unknown as string | null,
+  });
+
+  const parsed = JSON.parse(result) as Record<string, unknown>;
+  assert.false('id' in parsed, 'undefined id is omitted to keep output valid JSON');
+  assert.strictEqual(parsed['moduleName'], '(unknown template module)');
+});

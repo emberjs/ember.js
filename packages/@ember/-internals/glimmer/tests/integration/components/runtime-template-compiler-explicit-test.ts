@@ -379,3 +379,178 @@ moduleFor(
     }
   }
 );
+
+moduleFor(
+  'Strict Mode - Runtime Template Compiler (explicit) - security hardening',
+  class extends RenderingTestCase {
+    async '@test default-initializer scope key with undefined value does not execute code'(
+      assert: QUnit['assert']
+    ) {
+      let executed = false;
+      const markerKey = '__ember_scope_injection_test__';
+      (globalThis as Record<string, unknown>)[markerKey] = () => {
+        executed = true;
+      };
+
+      try {
+        await this.renderComponentModule(() => {
+          return template('{{greeting}}', {
+            scope: () => ({
+              greeting: 'safe',
+              [`a=globalThis.${markerKey}()`]: undefined,
+            }),
+          });
+        });
+
+        assert.false(executed, 'malicious scope key was not evaluated as JavaScript');
+        this.assertHTML('safe');
+        this.assertStableRerender();
+      } finally {
+        delete (globalThis as Record<string, unknown>)[markerKey];
+      }
+    }
+
+    async '@test non-identifier scope keys do not crash compilation'() {
+      await this.renderComponentModule(() => {
+        return template('{{greeting}}', {
+          scope: () => ({
+            greeting: 'ok',
+            'non-identifier-key': 'ignored',
+          }),
+        });
+      });
+
+      this.assertHTML('ok');
+      this.assertStableRerender();
+    }
+
+    async '@test explicit scope and no-scope template() do not invoke globalThis.Function'(
+      assert: QUnit['assert']
+    ) {
+      const originalFunction = globalThis.Function;
+      let functionCalled = false;
+      let Outer: object;
+
+      globalThis.Function = function () {
+        functionCalled = true;
+        throw new Error('Unexpected dynamic Function evaluation');
+      } as unknown as FunctionConstructor;
+
+      try {
+        const Inner = template('Hello');
+        Outer = template('<Inner /> {{name}}', {
+          scope: () => ({ Inner, name: 'CSP' }),
+        });
+      } finally {
+        globalThis.Function = originalFunction;
+      }
+
+      assert.false(functionCalled, 'globalThis.Function was not called during template()');
+      await this.renderComponentModule(() => Outer);
+      this.assertHTML('Hello CSP');
+      this.assertStableRerender();
+    }
+
+    async '@test inherited prototype keys do not shift subsequent lexical bindings'() {
+      await this.renderComponentModule(() => {
+        const proto = { inheritedVal: 'from-proto' };
+        const scopeObj = Object.create(proto) as Record<string, unknown>;
+        scopeObj['first'] = 'one';
+        scopeObj['second'] = 'two';
+
+        return template('{{first}}-{{second}}', {
+          scope: () => scopeObj,
+        });
+      });
+
+      this.assertHTML('one-two');
+      this.assertStableRerender();
+    }
+
+    async '@test inherited prototype bindings are excluded without shifting subsequent lexical bindings'() {
+      await this.renderComponentModule(() => {
+        const proto = { inheritedVal: 'from-proto' };
+        const scopeObj = Object.create(proto) as Record<string, unknown>;
+        scopeObj['value'] = 'second';
+
+        return template('{{inheritedVal}}|{{value}}', {
+          strictMode: false,
+          scope: () => scopeObj,
+        });
+      });
+
+      this.assertHTML('|second');
+      this.assertStableRerender();
+    }
+
+    async '@test integer-index scope keys are excluded and do not reorder subsequent lexical bindings'() {
+      await this.renderComponentModule(() => {
+        return template('{{first}}-{{[0]}}-{{second}}', {
+          strictMode: false,
+          scope: () => ({
+            first: 'one',
+            0: 'zero',
+            second: 'two',
+          }),
+        });
+      });
+
+      this.assertHTML('one--two');
+      this.assertStableRerender();
+    }
+
+    async '@test getter deleting a subsequent own property does not capture inherited prototype value'() {
+      await this.renderComponentModule(() => {
+        const proto = { victim: 'inherited' };
+        const scopeObj = Object.create(proto) as Record<string, unknown>;
+        Object.defineProperty(scopeObj, 'first', {
+          enumerable: true,
+          get() {
+            delete scopeObj['victim'];
+            return 'one';
+          },
+        });
+        scopeObj['victim'] = 'own';
+        scopeObj['last'] = 'two';
+
+        return template('{{first}}|{{victim}}|{{last}}', {
+          strictMode: false,
+          scope: () => scopeObj,
+        });
+      });
+
+      this.assertHTML('one||two');
+      this.assertStableRerender();
+    }
+
+    async '@test explicit scope callback is invoked once and preserves nullish this'(
+      assert: QUnit['assert']
+    ) {
+      let calls = 0;
+
+      await this.renderComponentModule(() => {
+        return template('{{if this "truthy" "falsy"}}', {
+          scope: () => {
+            calls++;
+            return { this: null };
+          },
+        });
+      });
+
+      assert.strictEqual(calls, 1, 'scope callback is invoked once during compilation');
+      this.assertHTML('falsy');
+      this.assertStableRerender();
+    }
+
+    async '@test passing scope: undefined behaves identically to omitting scope'() {
+      await this.renderComponentModule(() => {
+        return template('Hello', {
+          scope: undefined as unknown as () => Record<string, unknown>,
+        });
+      });
+
+      this.assertHTML('Hello');
+      this.assertStableRerender();
+    }
+  }
+);
