@@ -96,10 +96,16 @@ export class DOMOperations {
       }
     }
 
-    if (tag === 'svg') {
-      return this.document.createElementNS(NS_SVG, tag);
-    } else if (tag === 'math') {
-      return this.document.createElementNS(NS_MATHML, tag);
+    // The HTML parser lowercases tag names, so `<sVg>` and `<mAth>` in
+    // server-rendered output become SVG and MathML elements. Create them in
+    // that namespace here too, or their children skip the namespace-gated
+    // attribute sanitisation.
+    let root = tag.toLowerCase();
+
+    if (root === 'svg') {
+      return this.document.createElementNS(NS_SVG, root);
+    } else if (root === 'math') {
+      return this.document.createElementNS(NS_MATHML, root);
     } else {
       return this.document.createElement(tag);
     }

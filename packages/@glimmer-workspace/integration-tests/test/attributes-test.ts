@@ -865,6 +865,21 @@ export class AttributesTests extends RenderTest {
     this.rerender({ foo: 'http://foo.bar/derp' });
     this.assert.strictEqual(this.readDOMAttr('formAction', button), 'http://foo.bar/derp');
   }
+
+  @test
+  'mixed-case math and svg roots still sanitize their children'() {
+    this.render('<mAth><mtext href={{this.foo}}>x</mtext></mAth>', { foo: 'javascript:foo()' });
+    let mtext = (this.element.firstChild as SimpleElement).firstChild as SimpleElement;
+    this.assert.strictEqual(this.readDOMAttr('href', mtext), 'unsafe:javascript:foo()');
+    this.rerender({ foo: 'http://foo.bar' });
+    this.assert.strictEqual(this.readDOMAttr('href', mtext), 'http://foo.bar');
+  }
+  @test
+  'mixed-case svg root still sanitizes animation values'() {
+    this.render('<sVg><a><animate attributeName="href" values={{this.foo}} /></a></sVg>', { foo: 'javascript:foo()' });
+    let animate = ((this.element.firstChild as SimpleElement).firstChild as SimpleElement).firstChild as SimpleElement;
+    this.assert.strictEqual(this.readDOMAttr('values', animate), 'unsafe:javascript:foo()');
+  }
 }
 
 jitSuite(AttributesTests);
