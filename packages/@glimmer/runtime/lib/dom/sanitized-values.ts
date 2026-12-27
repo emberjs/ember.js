@@ -5,9 +5,21 @@ import { isSafeString, normalizeStringValue } from '../dom/normalize';
 
 const badProtocols = ['javascript:', 'vbscript:'];
 
-const badTags = ['A', 'AREA', 'BODY', 'LINK', 'IMG', 'IFRAME', 'BASE', 'FORM', 'BUTTON', 'INPUT'];
+const badTags = [
+  'A',
+  'AREA',
+  'BODY',
+  'LINK',
+  'IMG',
+  'IFRAME',
+  'FRAME',
+  'BASE',
+  'FORM',
+  'BUTTON',
+  'INPUT',
+];
 const badTagsForDataURI = ['EMBED'];
-const badTagsForDataProtocol = ['IFRAME', 'OBJECT'];
+const badTagsForDataProtocol = ['IFRAME', 'FRAME', 'OBJECT'];
 
 const badAttributes = ['href', 'src', 'background', 'action', 'formaction', 'xlink:href'];
 const badAttributesForDataURI = ['src'];

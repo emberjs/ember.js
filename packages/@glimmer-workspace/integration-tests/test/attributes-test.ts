@@ -865,6 +865,17 @@ export class AttributesTests extends RenderTest {
     this.rerender({ foo: 'http://foo.bar/derp' });
     this.assert.strictEqual(this.readDOMAttr('formAction', button), 'http://foo.bar/derp');
   }
+
+  @test
+  'frame[src] marks javascript: and data: urls as unsafe'() {
+    this.render('<frameset><frame src={{this.foo}} /></frameset>', { foo: 'javascript:foo()' });
+    let frame = (this.element.firstChild as SimpleElement).firstChild as SimpleElement;
+    this.assert.strictEqual(this.readDOMAttr('src', frame), 'unsafe:javascript:foo()');
+    this.rerender({ foo: 'data:text/html,<script>void(0)</script>' });
+    this.assert.strictEqual(this.readDOMAttr('src', frame), 'unsafe:data:text/html,<script>void(0)</script>');
+    this.rerender({ foo: 'https://example.com/page' });
+    this.assert.strictEqual(this.readDOMAttr('src', frame), 'https://example.com/page');
+  }
 }
 
 jitSuite(AttributesTests);
