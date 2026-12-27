@@ -1,4 +1,10 @@
-import type { Dict, Indexable, SimpleDocumentFragment, SimpleNode } from '@glimmer/interfaces';
+import type {
+  Dict,
+  Indexable,
+  PlatformTrustedHTML,
+  SimpleDocumentFragment,
+  SimpleNode,
+} from '@glimmer/interfaces';
 
 export interface SafeString {
   toHTML(): string;
@@ -57,6 +63,18 @@ export function isNode(value: unknown): value is SimpleNode {
 
 export function isFragment(value: unknown): value is SimpleDocumentFragment {
   return isIndexable(value) && value['nodeType'] === 11;
+}
+
+/**
+ * Whether `value` is a `TrustedHTML` from the browser's Trusted Types API.
+ * Without an implementation of the API (Node, FastBoot, older browsers, a
+ * polyfill without `isHTML`) nothing is.
+ */
+export function isPlatformTrustedHTML(value: unknown): value is PlatformTrustedHTML {
+  if (typeof value !== 'object' || value === null) return false;
+  let trustedTypes = (globalThis as { trustedTypes?: { isHTML?: (value: unknown) => boolean } })
+    .trustedTypes;
+  return typeof trustedTypes?.isHTML === 'function' && trustedTypes.isHTML(value);
 }
 
 export function isString(value: unknown): value is string {

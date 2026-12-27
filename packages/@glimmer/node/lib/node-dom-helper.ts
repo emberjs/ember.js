@@ -1,6 +1,7 @@
 import type {
   Bounds,
   Nullable,
+  PlatformTrustedHTML,
   SimpleDocument,
   SimpleElement,
   SimpleNode,
@@ -21,10 +22,10 @@ export default class NodeDOMTreeConstruction extends DOMTreeConstruction {
   override insertHTMLBefore(
     parent: SimpleElement,
     reference: Nullable<SimpleNode>,
-    html: string
+    html: string | PlatformTrustedHTML
   ): Bounds {
     // eslint-disable-next-line @typescript-eslint/no-deprecated, @typescript-eslint/no-non-null-assertion
-    let raw = this.document.createRawHTMLSection!(html);
+    let raw = this.document.createRawHTMLSection!(String(html));
     parent.insertBefore(raw, reference);
     return new ConcreteBounds(parent, raw, raw);
   }

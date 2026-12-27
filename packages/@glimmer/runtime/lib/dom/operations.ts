@@ -3,6 +3,7 @@ import type {
   Dict,
   Namespace,
   Nullable,
+  PlatformTrustedHTML,
   SimpleComment,
   SimpleDocument,
   SimpleElement,
@@ -109,21 +110,29 @@ export class DOMOperations {
     parent.insertBefore(node, reference);
   }
 
-  insertHTMLBefore(parent: SimpleElement, nextSibling: Nullable<SimpleNode>, html: string): Bounds {
+  insertHTMLBefore(
+    parent: SimpleElement,
+    nextSibling: Nullable<SimpleNode>,
+    html: string | PlatformTrustedHTML
+  ): Bounds {
     if (html === '') {
       const comment = this.createComment('');
       parent.insertBefore(comment, nextSibling);
       return new ConcreteBounds(parent, comment, comment);
     }
 
+    // simple-dom types insertAdjacentHTML as string only; browsers also take a TrustedHTML,
+    // which only an interactive render passes.
+    const markup = html as string;
+
     const prev = nextSibling ? nextSibling.previousSibling : parent.lastChild;
     let last: SimpleNode;
 
     if (nextSibling === null) {
-      parent.insertAdjacentHTML(INSERT_BEFORE_END, html);
+      parent.insertAdjacentHTML(INSERT_BEFORE_END, markup);
       last = expect(parent.lastChild, 'bug in insertAdjacentHTML?');
     } else if (nextSibling instanceof HTMLElement) {
-      nextSibling.insertAdjacentHTML('beforebegin', html);
+      nextSibling.insertAdjacentHTML('beforebegin', markup);
       last = expect(nextSibling.previousSibling, 'bug in insertAdjacentHTML?');
     } else {
       // Non-element nodes do not support insertAdjacentHTML, so add an
@@ -131,7 +140,7 @@ export class DOMOperations {
       const { uselessElement } = this;
 
       parent.insertBefore(uselessElement, nextSibling);
-      uselessElement.insertAdjacentHTML(INSERT_BEFORE_BEGIN, html);
+      uselessElement.insertAdjacentHTML(INSERT_BEFORE_BEGIN, markup);
       last = expect(uselessElement.previousSibling, 'bug in insertAdjacentHTML?');
       parent.removeChild(uselessElement);
     }

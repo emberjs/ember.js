@@ -5,6 +5,7 @@ import type { Bounds, Cursor } from './bounds.js';
 import type { GlimmerTreeChanges, GlimmerTreeConstruction } from './changes.js';
 import type {
   AttrNamespace,
+  PlatformTrustedHTML,
   SimpleComment,
   SimpleDocumentFragment,
   SimpleElement,
@@ -60,7 +61,7 @@ export interface DOMStack {
   appendText(string: string): SimpleText;
   appendComment(string: string): SimpleComment;
 
-  appendDynamicHTML(value: string): void;
+  appendDynamicHTML(value: string | PlatformTrustedHTML): void;
   appendDynamicText(value: string): SimpleText;
   appendDynamicFragment(value: SimpleDocumentFragment): void;
   appendDynamicNode(value: SimpleNode): void;
@@ -84,7 +85,7 @@ export interface TreeOperations {
   __appendText(text: string): SimpleText;
   __appendComment(string: string): SimpleComment;
   __appendNode(node: SimpleNode): SimpleNode;
-  __appendHTML(html: string): Bounds;
+  __appendHTML(html: string | PlatformTrustedHTML): Bounds;
   __setAttribute(name: string, value: string, namespace: Nullable<string>): void;
   __setProperty(name: string, value: unknown): void;
 }
