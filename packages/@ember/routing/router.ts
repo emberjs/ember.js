@@ -1219,6 +1219,9 @@ class EmberRouter extends EmberObject {
   ) {
     let qps = this._queryParamsFor(routeInfos);
     for (let key in queryParams) {
+      if (!Object.prototype.hasOwnProperty.call(queryParams, key)) {
+        continue;
+      }
       let qp = qps.map[key];
       if (qp && qp.serializedDefaultValue === queryParams[key]) {
         delete queryParams[key];
@@ -1272,7 +1275,7 @@ class EmberRouter extends EmberObject {
     let qpUpdates = this._qpUpdates;
     let params = getFullQueryParams(this, this._routerMicrolib.activeTransition[STATE_SYMBOL]);
     for (let key in params) {
-      if (!qpUpdates.has(key)) {
+      if (Object.prototype.hasOwnProperty.call(params, key) && !qpUpdates.has(key)) {
         unchangedQPs[key] = params[key];
       }
     }
@@ -1349,9 +1352,9 @@ class EmberRouter extends EmberObject {
     }
 
     let shouldCache = true;
-    let map: QueryParamMeta['map'] = {};
+    let map: QueryParamMeta['map'] = Object.create(null);
     let qps = [];
-    let qpsByUrlKey: Record<string, QueryParam> | null = DEBUG ? {} : null;
+    let qpsByUrlKey: Record<string, QueryParam> | null = DEBUG ? Object.create(null) : null;
     let qpMeta;
     let urlKey;
     let qpOther;
@@ -1421,9 +1424,10 @@ class EmberRouter extends EmberObject {
 
       for (let qp of qpMeta.qps) {
         let presentProp =
-          (qp.prop in queryParams && qp.prop) ||
-          (qp.scopedPropertyName in queryParams && qp.scopedPropertyName) ||
-          (qp.urlKey in queryParams && qp.urlKey);
+          (Object.prototype.hasOwnProperty.call(queryParams, qp.prop) && qp.prop) ||
+          (Object.prototype.hasOwnProperty.call(queryParams, qp.scopedPropertyName) &&
+            qp.scopedPropertyName) ||
+          (Object.prototype.hasOwnProperty.call(queryParams, qp.urlKey) && qp.urlKey);
 
         if (presentProp) {
           if (presentProp !== qp.scopedPropertyName) {
@@ -1470,9 +1474,10 @@ class EmberRouter extends EmberObject {
         assert('expected qp', qp);
 
         presentProp =
-          (qp.prop in queryParams && qp.prop) ||
-          (qp.scopedPropertyName in queryParams && qp.scopedPropertyName) ||
-          (qp.urlKey in queryParams && qp.urlKey);
+          (Object.prototype.hasOwnProperty.call(queryParams, qp.prop) && qp.prop) ||
+          (Object.prototype.hasOwnProperty.call(queryParams, qp.scopedPropertyName) &&
+            qp.scopedPropertyName) ||
+          (Object.prototype.hasOwnProperty.call(queryParams, qp.urlKey) && qp.urlKey);
 
         assert(
           `You passed the \`${presentProp}\` query parameter during a transition into ${qp.fullRouteName}, please update to ${qp.urlKey}`,

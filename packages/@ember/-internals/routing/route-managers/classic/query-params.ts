@@ -62,12 +62,12 @@ export function queryParamsDidChange(
 
   let totalChanged = Object.keys(changed).concat(Object.keys(removed));
   for (let change of totalChanged) {
-    let qp = qpMap[change];
+    let qp = Object.prototype.hasOwnProperty.call(qpMap, change) ? qpMap[change] : undefined;
     if (qp) {
       let options = route._optionsForQueryParam(qp);
       assert('options exists', options && typeof options === 'object');
       if ((get(options, 'refreshModel') as boolean) && route._router.currentState) {
-        if (change in changed) {
+        if (Object.prototype.hasOwnProperty.call(changed, change)) {
           let newSerializedValue = (changed as Record<string, unknown>)[change];
           if (newSerializedValue === qp.serializedValue) {
             continue;
@@ -129,7 +129,7 @@ export function finalizeQueryParamChange(
   for (let qp of qpMeta.qps) {
     let { manager: qpManager, bucket: qpBucket } = managementForQp(routeInfos, qp);
     let controller = qpBucket.route.controller;
-    let presentKey = qp.urlKey in params && qp.urlKey;
+    let presentKey = Object.prototype.hasOwnProperty.call(params, qp.urlKey) && qp.urlKey;
 
     // Do a reverse lookup to see if the changed query
     // param URL key corresponds to a QP property on

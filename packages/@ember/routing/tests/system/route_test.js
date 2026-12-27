@@ -14,7 +14,7 @@ import { isDestroyed } from '@ember/destroyable';
 import ObjectProxy from '@ember/object/proxy';
 import { getDebugFunction, setDebugFunction } from '@ember/debug';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
-import { get } from '@ember/object';
+import EmberObject, { get } from '@ember/object';
 
 let route, routeOne, routeTwo, lookupHash;
 
@@ -111,6 +111,208 @@ moduleFor(
           urlKey: 'foobar',
         }),
         route.queryParams['nested.foo']
+      );
+    }
+
+    ['@test _optionsForQueryParam does not return inherited Object.prototype properties'](assert) {
+      let route = class extends EmberRoute {}.create();
+
+      assert.deepEqual(
+        route._optionsForQueryParam({
+          prop: 'filter',
+          urlKey: 'toString',
+        }),
+        {},
+        'returns empty options object instead of Object.prototype.toString'
+      );
+
+      assert.deepEqual(
+        route._optionsForQueryParam({
+          prop: 'constructor',
+          urlKey: 'valueOf',
+        }),
+        {},
+        'returns empty options object instead of Object.prototype properties'
+      );
+
+      assert.deepEqual(
+        route._optionsForQueryParam({
+          prop: 'filter',
+          urlKey: '__proto__',
+        }),
+        {},
+        'returns empty options object instead of Object.prototype.__proto__'
+      );
+
+      let configuredRoute = class extends EmberRoute {
+        queryParams = {
+          toString: { refreshModel: true },
+        };
+      }.create();
+
+      assert.strictEqual(
+        configuredRoute._optionsForQueryParam({
+          prop: 'filter',
+          urlKey: 'toString',
+        }),
+        configuredRoute.queryParams.toString,
+        'returns own configured options when explicitly defined'
+      );
+
+      let baseQP = {
+        toString: { refreshModel: true },
+        'nested.foo': { replace: true },
+      };
+      let protoInheritedRoute = class extends EmberRoute {
+        queryParams = Object.create(baseQP);
+      }.create();
+
+      assert.strictEqual(
+        protoInheritedRoute._optionsForQueryParam({
+          prop: 'filter',
+          urlKey: 'toString',
+        }),
+        baseQP.toString,
+        'returns options inherited from a custom prototype for Object.prototype-named keys'
+      );
+      assert.strictEqual(
+        protoInheritedRoute._optionsForQueryParam({
+          prop: 'nested.foo',
+          urlKey: 'foobar',
+        }),
+        baseQP['nested.foo'],
+        'returns dotted flat key options inherited from a custom prototype'
+      );
+      assert.deepEqual(
+        protoInheritedRoute._optionsForQueryParam({
+          prop: 'filter',
+          urlKey: 'valueOf',
+        }),
+        {},
+        'still ignores Object.prototype properties not overridden on custom prototype'
+      );
+
+      let EmberObjectQP = EmberObject.extend({
+        toString: { refreshModel: true },
+      });
+      let emberObjectRoute = class extends EmberRoute {
+        queryParams = EmberObjectQP.create();
+      }.create();
+
+      assert.deepEqual(
+        emberObjectRoute._optionsForQueryParam({
+          prop: 'filter',
+          urlKey: 'toString',
+        }),
+        { refreshModel: true },
+        'returns options defined on an EmberObject.extend prototype'
+      );
+      assert.deepEqual(
+        emberObjectRoute._optionsForQueryParam({
+          prop: 'filter',
+          urlKey: '__proto__',
+        }),
+        {},
+        'does not leak EmberObject prototype via __proto__'
+      );
+
+      class GetterQueryParams {
+        get toString() {
+          return { refreshModel: true };
+        }
+      }
+      let getterRoute = class extends EmberRoute {
+        queryParams = new GetterQueryParams();
+      }.create();
+
+      assert.deepEqual(
+        getterRoute._optionsForQueryParam({
+          prop: 'filter',
+          urlKey: 'toString',
+        }),
+        { refreshModel: true },
+        'returns options defined via a class prototype getter'
+      );
+
+      let unknownPropertyRoute = class extends EmberRoute {
+        queryParams = EmberObject.create({
+          unknownProperty(key) {
+            return { refreshModel: true, key };
+          },
+        });
+      }.create();
+
+      assert.deepEqual(
+        unknownPropertyRoute._optionsForQueryParam({
+          prop: 'filter',
+          urlKey: 'toString',
+        }),
+        { refreshModel: true, key: 'filter' },
+        'falls back past CoreObject.prototype.toString to unknownProperty for qp.prop'
+      );
+      assert.deepEqual(
+        unknownPropertyRoute._optionsForQueryParam({
+          prop: 'filter',
+          urlKey: '__proto__',
+        }),
+        { refreshModel: true, key: 'filter' },
+        'falls back past __proto__ to unknownProperty for qp.prop'
+      );
+      assert.deepEqual(
+        unknownPropertyRoute._optionsForQueryParam({
+          prop: '__proto__',
+          urlKey: '__proto__',
+        }),
+        {},
+        'never resolves __proto__ even with unknownProperty'
+      );
+
+      let nullProtoUnknownPropertyRoute = class extends EmberRoute {
+        queryParams = Object.assign(Object.create(null), {
+          unknownProperty(key) {
+            if (key === 'toString') {
+              return { refreshModel: true };
+            }
+          },
+        });
+      }.create();
+
+      assert.deepEqual(
+        nullProtoUnknownPropertyRoute._optionsForQueryParam({
+          prop: 'toString',
+          urlKey: 'toString',
+        }),
+        { refreshModel: true },
+        'allows unknownProperty on null-prototype queryParams to resolve toString'
+      );
+
+      let plainEmberObjectRoute = class extends EmberRoute {
+        queryParams = EmberObject.create();
+      }.create();
+
+      assert.deepEqual(
+        plainEmberObjectRoute._optionsForQueryParam({
+          prop: 'filter',
+          urlKey: '__proto__',
+        }),
+        {},
+        'plain EmberObject queryParams does not leak prototype via __proto__'
+      );
+
+      let secretProto = { refreshModel: true };
+      let nestedProtoRoute = class extends EmberRoute {
+        queryParams = {
+          nested: Object.create(secretProto),
+        };
+      }.create();
+
+      assert.deepEqual(
+        nestedProtoRoute._optionsForQueryParam({
+          prop: 'nested.__proto__',
+          urlKey: 'foo',
+        }),
+        {},
+        'rejects nested __proto__ path segments instead of returning prototype objects'
       );
     }
 

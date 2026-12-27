@@ -1,4 +1,3 @@
-/* eslint-disable no-prototype-builtins */
 import type { MatchCallback, Params, QueryParams } from 'route-recognizer';
 import RouteRecognizer from 'route-recognizer';
 import { Promise } from 'rsvp';
@@ -1194,7 +1193,7 @@ export default abstract class Router<R = unknown> {
     // from the URL.
 
     for (let k in newQueryParams) {
-      if (newQueryParams.hasOwnProperty(k) && newQueryParams[k] === null) {
+      if (Object.prototype.hasOwnProperty.call(newQueryParams, k) && newQueryParams[k] === null) {
         delete newQueryParams[k];
       }
     }
@@ -1487,7 +1486,10 @@ export default abstract class Router<R = unknown> {
 
     let activeQueryParams = state.queryParams;
     for (let key in activeQueryParams) {
-      if (activeQueryParams.hasOwnProperty(key) && activeQPsOnNewHandler.hasOwnProperty(key)) {
+      if (
+        Object.prototype.hasOwnProperty.call(activeQueryParams, key) &&
+        Object.prototype.hasOwnProperty.call(activeQPsOnNewHandler, key)
+      ) {
         activeQPsOnNewHandler[key] = activeQueryParams[key];
       }
     }

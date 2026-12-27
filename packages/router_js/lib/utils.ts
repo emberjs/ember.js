@@ -66,6 +66,9 @@ function isQueryParamsContainer(obj: unknown): obj is QueryParamsContainer {
 **/
 export function coerceQueryParamsToString(queryParams: Dict<unknown>) {
   for (let key in queryParams) {
+    if (!hasOwnProperty.call(queryParams, key)) {
+      continue;
+    }
     let val = queryParams[key];
     if (typeof val === 'number') {
       queryParams[key] = String(val);
@@ -144,7 +147,7 @@ export function getChangelist(
   // Calculate changes
   for (key in newObject) {
     if (hasOwnProperty.call(newObject, key)) {
-      let oldElement = oldObject[key];
+      let oldElement = hasOwnProperty.call(oldObject, key) ? oldObject[key] : undefined;
       let newElement = newObject[key];
       if (isArray(oldElement) && isArray(newElement)) {
         if (oldElement.length !== newElement.length) {
@@ -158,7 +161,7 @@ export function getChangelist(
             }
           }
         }
-      } else if (oldObject[key] !== newObject[key]) {
+      } else if (oldElement !== newElement) {
         results.changed[key] = newObject[key];
         didChange = true;
       }

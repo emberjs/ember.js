@@ -717,13 +717,16 @@ class Route<Model = unknown> extends RouteBase {
     let state = transition ? transition[STATE_SYMBOL] : this._router._routerMicrolib.state;
 
     let fullName = route.fullRouteName;
-    let params = { ...(state!.params[fullName] as Record<string, unknown>) };
+    let routeParams = Object.prototype.hasOwnProperty.call(state!.params, fullName)
+      ? (state!.params[fullName] as Record<string, unknown>)
+      : undefined;
+    let params = { ...routeParams };
     let queryParams = getQueryParamsFor(route, state!);
 
     return Object.entries(queryParams).reduce((params, [key, value]) => {
       assert(
         `The route '${this.routeName}' has both a dynamic segment and query param with name '${key}'. Please rename one to avoid collisions.`,
-        !params[key]
+        !Object.prototype.hasOwnProperty.call(params, key) || !params[key]
       );
       params[key] = value;
       return params;
@@ -782,10 +785,8 @@ class Route<Model = unknown> extends RouteBase {
   _optionsForQueryParam(qp: QueryParam): {} {
     const queryParams = get(this, 'queryParams');
     return (
-      get(queryParams, qp.urlKey) ||
-      get(queryParams, qp.prop) ||
-      queryParams[qp.urlKey] ||
-      queryParams[qp.prop] ||
+      getQueryParamOptions(queryParams, qp.urlKey) ||
+      getQueryParamOptions(queryParams, qp.prop) ||
       {}
     );
   }
@@ -1710,7 +1711,7 @@ class Route<Model = unknown> extends RouteBase {
     }
 
     let qps: QueryParam[] = [];
-    let map: Record<string, QueryParam> = {};
+    let map: Record<string, QueryParam> = Object.create(null);
     let propertyNames: string[] = [];
 
     for (let propName in combinedQueryParameterConfiguration) {
@@ -1894,18 +1895,59 @@ export function getFullQueryParams(router: EmberRouter, state: RouteTransitionSt
   return fullQueryParamsState;
 }
 
+function hasPropertyBeforeObjectPrototype(obj: object, key: string): boolean {
+  let current: object | null = obj;
+  while (current !== null && current !== Object.prototype) {
+    if (Object.prototype.hasOwnProperty.call(current, key)) {
+      return true;
+    }
+    current = Object.getPrototypeOf(current);
+  }
+  return false;
+}
+
+function getQueryParamOptions(
+  queryParams: Record<string, unknown> | null | undefined,
+  key: string
+): Record<string, unknown> | undefined {
+  if (!queryParams || typeof queryParams !== 'object' || key === '__proto__') {
+    return undefined;
+  }
+
+  if (hasPropertyBeforeObjectPrototype(queryParams, key)) {
+    let value = queryParams[key];
+    return value && typeof value === 'object' && value !== Object.prototype
+      ? (value as Record<string, unknown>)
+      : undefined;
+  }
+
+  if (key.split('.').includes('__proto__')) {
+    return undefined;
+  }
+
+  if (!Object.prototype.hasOwnProperty.call(Object.prototype, key) || !(key in queryParams)) {
+    let value = get(queryParams, key);
+    if (value && typeof value === 'object' && value !== Object.prototype) {
+      return value as Record<string, unknown>;
+    }
+  }
+
+  return undefined;
+}
+
 function getQueryParamsFor(route: Route, state: RouteTransitionState): Record<string, unknown> {
-  state.queryParamsFor = state.queryParamsFor || {};
+  let queryParamsFor: Record<string, Record<string, unknown>> = (state.queryParamsFor =
+    state.queryParamsFor || Object.create(null));
   let name = route.fullRouteName;
 
-  let existing = state.queryParamsFor[name];
+  let existing = queryParamsFor[name];
   if (existing) {
     return existing;
   }
 
   let fullQueryParams = getFullQueryParams(route._router, state);
 
-  let params: Record<string, unknown> = (state.queryParamsFor[name] = {});
+  let params: Record<string, unknown> = (queryParamsFor[name] = {});
 
   // Copy over all the query params for this route/controller into params hash.
   // SAFETY: Since `_qp` is protected we can't infer the type
@@ -1913,7 +1955,7 @@ function getQueryParamsFor(route: Route, state: RouteTransitionState): Record<st
 
   for (let qp of qps) {
     // Put deserialized qp on params hash.
-    let qpValueWasPassedIn = qp.prop in fullQueryParams;
+    let qpValueWasPassedIn = Object.prototype.hasOwnProperty.call(fullQueryParams, qp.prop);
     params[qp.prop] = qpValueWasPassedIn
       ? fullQueryParams[qp.prop]
       : copyDefaultValue(qp.defaultValue);
@@ -1940,13 +1982,13 @@ function mergeEachQueryParams(
       refreshModel?: boolean;
       scope?: string;
     }
-  > = {};
-  let keysAlreadyMergedOrSkippable: Record<string, true> = {
+  > = Object.create(null);
+  let keysAlreadyMergedOrSkippable: Record<string, true> = Object.assign(Object.create(null), {
     defaultValue: true,
     type: true,
     scope: true,
     as: true,
-  };
+  });
 
   // first loop over all controller qps, merging them with any matching route qps
   // into a new empty object to avoid mutating.
@@ -1955,7 +1997,10 @@ function mergeEachQueryParams(
       continue;
     }
 
-    qps[cqpName] = { ...controllerQP[cqpName], ...routeQP[cqpName] };
+    let routeConfig = Object.prototype.hasOwnProperty.call(routeQP, cqpName)
+      ? routeQP[cqpName]
+      : undefined;
+    qps[cqpName] = { ...controllerQP[cqpName], ...routeConfig };
 
     // allows us to skip this QP when we check route QPs.
     keysAlreadyMergedOrSkippable[cqpName] = true;
@@ -1971,7 +2016,10 @@ function mergeEachQueryParams(
       continue;
     }
 
-    qps[rqpName] = { ...routeQP[rqpName], ...controllerQP[rqpName] };
+    let controllerConfig = Object.prototype.hasOwnProperty.call(controllerQP, rqpName)
+      ? controllerQP[rqpName]
+      : undefined;
+    qps[rqpName] = { ...routeQP[rqpName], ...controllerConfig };
   }
 
   return qps;

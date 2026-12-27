@@ -637,4 +637,48 @@ scenarios.forEach(function (scenario) {
       assert.notOk(router.isActive('index', { queryParams: { foo: [] } }), 'Empty Array');
     }
   );
+
+  QUnit.test(
+    'handles query params named after Object.prototype properties such as hasOwnProperty and toString',
+    async function (assert) {
+      assert.expect(4);
+
+      handlers['index'] = createHandler('index', {
+        events: {
+          finalizeQueryParamChange: function (params: Dict<unknown>, finalParams: Dict<unknown>[]) {
+            if (Object.prototype.hasOwnProperty.call(params, 'hasOwnProperty')) {
+              finalParams.push({ key: 'hasOwnProperty', value: params['hasOwnProperty'] });
+            }
+            if (Object.prototype.hasOwnProperty.call(params, 'toString')) {
+              finalParams.push({ key: 'toString', value: params['toString'] });
+            }
+          },
+        },
+      });
+
+      await router.transitionTo('/index?hasOwnProperty=yes&toString=hello');
+      assert.deepEqual(router.state!.queryParams, {
+        hasOwnProperty: 'yes',
+        toString: 'hello',
+      });
+      assert.ok(
+        router.isActive('index', {
+          queryParams: { hasOwnProperty: 'yes', toString: 'hello' },
+        }),
+        'isActive matches hasOwnProperty and toString query params'
+      );
+      assert.notOk(
+        router.isActive('index', {
+          queryParams: { hasOwnProperty: 'no', toString: 'hello' },
+        }),
+        'isActive detects mismatch on hasOwnProperty query param'
+      );
+      assert.notOk(
+        router.isActive('index', {
+          queryParams: { hasOwnProperty: 'yes', toString: 'other' },
+        }),
+        'isActive detects mismatch on toString query param'
+      );
+    }
+  );
 });
