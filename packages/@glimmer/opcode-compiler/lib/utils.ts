@@ -16,24 +16,24 @@ export class NamedBlocksImpl implements NamedBlocks {
   }
 
   get(name: string): Nullable<SerializedInlineBlock> {
-    if (!this.blocks) return null;
+    let { blocks } = this;
+    if (blocks === null || !Object.prototype.hasOwnProperty.call(blocks, name)) {
+      return null;
+    }
 
-    return this.blocks[name] || null;
+    return blocks[name] || null;
   }
 
   has(name: string): boolean {
     let { blocks } = this;
-    return blocks !== null && name in blocks;
+    return blocks !== null && Object.prototype.hasOwnProperty.call(blocks, name);
   }
 
   with(name: string, block: Nullable<SerializedInlineBlock>): NamedBlocks {
     let { blocks } = this;
-
-    if (blocks) {
-      return new NamedBlocksImpl(assign({}, blocks, { [name]: block }));
-    } else {
-      return new NamedBlocksImpl({ [name]: block });
-    }
+    let out: NamedBlocksDict = blocks ? assign(dict(), blocks) : dict();
+    out[name] = block;
+    return new NamedBlocksImpl(out);
   }
 
   get hasAny(): boolean {

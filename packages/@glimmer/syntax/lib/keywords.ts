@@ -4,7 +4,7 @@ export type KeywordType = 'Call' | 'Modifier' | 'Append' | 'Block';
 export function isKeyword(word: string): word is Keywords;
 export function isKeyword(word: string, type: KeywordType): boolean;
 export function isKeyword(word: string, type?: KeywordType): boolean {
-  if (word in KEYWORDS_TYPES) {
+  if (Object.prototype.hasOwnProperty.call(KEYWORDS_TYPES, word)) {
     if (type === undefined) {
       return true;
     } else {

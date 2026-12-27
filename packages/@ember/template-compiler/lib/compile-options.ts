@@ -78,7 +78,7 @@ function buildCompileOptions(_options: EmberPrecompileOptions): EmberPrecompileO
     lookupKeyword(name: string): string {
       assert(
         `${name} is not a known keyword. Available keywords: ${Object.keys(keywords).join(', ')}`,
-        name in keywords
+        Object.prototype.hasOwnProperty.call(keywords, name)
       );
 
       return `${RUNTIME_KEYWORDS_NAME}.${name}`;
@@ -114,7 +114,8 @@ function buildCompileOptions(_options: EmberPrecompileOptions): EmberPrecompileO
     const scope = (options.scope as () => Record<string, unknown>)();
 
     options.lexicalScope = (variable: string) =>
-      variable in scope || variable === RUNTIME_KEYWORDS_NAME;
+      (scope != null && Object.prototype.hasOwnProperty.call(scope, variable)) ||
+      variable === RUNTIME_KEYWORDS_NAME;
 
     delete options.scope;
   }

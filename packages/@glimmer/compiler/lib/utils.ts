@@ -35,7 +35,9 @@ const WHITELIST: Dict<string | undefined> = {
 };
 
 export function getAttrNamespace(attrName: string): string | undefined {
-  return WHITELIST[attrName];
+  return Object.prototype.hasOwnProperty.call(WHITELIST, attrName)
+    ? WHITELIST[attrName]
+    : undefined;
 }
 
 const DEFLATE_TAG_TABLE: {
@@ -52,7 +54,9 @@ const INFLATE_TAG_TABLE: {
 } = ['div', 'span', 'p', 'a'];
 
 export function deflateTagName(tagName: string): string | WellKnownTagName {
-  return DEFLATE_TAG_TABLE[tagName] ?? tagName;
+  return Object.prototype.hasOwnProperty.call(DEFLATE_TAG_TABLE, tagName)
+    ? (DEFLATE_TAG_TABLE[tagName] as WellKnownTagName)
+    : tagName;
 }
 
 export function inflateTagName(tagName: string | WellKnownTagName): string {
@@ -76,7 +80,9 @@ const INFLATE_ATTR_TABLE: {
 } = ['class', 'id', 'value', 'name', 'type', 'style', 'href'];
 
 export function deflateAttrName(attrName: string): string | WellKnownAttrName {
-  return DEFLATE_ATTR_TABLE[attrName] ?? attrName;
+  return Object.prototype.hasOwnProperty.call(DEFLATE_ATTR_TABLE, attrName)
+    ? (DEFLATE_ATTR_TABLE[attrName] as WellKnownAttrName)
+    : attrName;
 }
 
 export function inflateAttrName(attrName: string | WellKnownAttrName): string {

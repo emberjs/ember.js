@@ -1,7 +1,7 @@
 import type { PresentArray } from '@glimmer/interfaces';
 import { getLast, isPresentArray } from '@glimmer/debug-util/lib/present';
 import * as ASTv2 from '@glimmer/syntax/lib/v2/api';
-import { KEYWORDS_TYPES } from '@glimmer/syntax/lib/keywords';
+import { isKeyword } from '@glimmer/syntax/lib/keywords';
 
 import type { AnyOptionalList, PresentList } from '../../../shared/list';
 import type { NormalizationState } from '../context';
@@ -164,7 +164,7 @@ export class NormalizeExpressions {
 }
 
 export function convertPathToCallIfKeyword(path: ASTv2.ExpressionNode): ASTv2.ExpressionNode {
-  if (path.type === 'Path' && path.ref.type === 'Free' && path.ref.name in KEYWORDS_TYPES) {
+  if (path.type === 'Path' && path.ref.type === 'Free' && isKeyword(path.ref.name)) {
     return new ASTv2.CallExpression({
       callee: path,
       args: ASTv2.Args.empty(path.loc),

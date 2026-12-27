@@ -19,7 +19,11 @@ const ROUTER_KEYWORD_HELPERS: Record<string, object> = {
  */
 export default class RouterResolver extends ResolverImpl {
   override lookupBuiltInHelper(name: string): Nullable<HelperDefinitionState> {
-    return ROUTER_KEYWORD_HELPERS[name] ?? super.lookupBuiltInHelper(name);
+    return (
+      (Object.prototype.hasOwnProperty.call(ROUTER_KEYWORD_HELPERS, name)
+        ? ROUTER_KEYWORD_HELPERS[name]
+        : undefined) ?? super.lookupBuiltInHelper(name)
+    );
   }
 
   // Loose-mode templates resolve the wrapped `{{outlet}}` / `{{mount}}`
@@ -27,6 +31,10 @@ export default class RouterResolver extends ResolverImpl {
   // `lookupBuiltInHelper`, so the router keywords have to be added to both
   // lookup paths.
   override lookupHelper(name: string, owner: InternalOwner): Nullable<HelperDefinitionState> {
-    return ROUTER_KEYWORD_HELPERS[name] ?? super.lookupHelper(name, owner);
+    return (
+      (Object.prototype.hasOwnProperty.call(ROUTER_KEYWORD_HELPERS, name)
+        ? ROUTER_KEYWORD_HELPERS[name]
+        : undefined) ?? super.lookupHelper(name, owner)
+    );
   }
 }

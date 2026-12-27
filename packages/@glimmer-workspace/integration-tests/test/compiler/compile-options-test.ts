@@ -1,5 +1,7 @@
 import type { WireFormat } from '@glimmer/interfaces';
 import type { TemplateWithIdAndReferrer } from '@glimmer/opcode-compiler';
+import { EMPTY_BLOCKS } from '@glimmer/opcode-compiler';
+import { namedBlocks } from '@glimmer/opcode-compiler/lib/utils';
 import { precompile } from '@glimmer/compiler';
 import { assert as debugAssert, unwrapTemplate } from '@glimmer/debug-util';
 import { SexpOpcodes } from '@glimmer/wire-format';
@@ -230,5 +232,25 @@ module('[glimmer-compiler] precompile', ({ test }) => {
     assert.deepEqual(wire.block[0], [
       [SexpOpcodes.Append, [SexpOpcodes.GetSymbol, 0, ['message']]],
     ]);
+  });
+
+  test('NamedBlocksImpl ignores Object.prototype keys after with()', (assert) => {
+    let sampleBlock: WireFormat.SerializedInlineBlock = [[], []];
+    let withAttrs = EMPTY_BLOCKS.with('attrs', null);
+
+    for (let key of ['toString', 'valueOf', 'constructor', 'hasOwnProperty', '__proto__']) {
+      assert.false(withAttrs.has(key), `EMPTY_BLOCKS.with('attrs').has(${key}) is false`);
+      assert.strictEqual(
+        withAttrs.get(key),
+        null,
+        `EMPTY_BLOCKS.with('attrs').get(${key}) is null`
+      );
+    }
+
+    let existing = namedBlocks([['toString'], [sampleBlock]]).with('attrs', null);
+    assert.true(existing.has('toString'), 'explicit toString block is present');
+    assert.strictEqual(existing.get('toString'), sampleBlock, 'explicit toString block returned');
+    assert.false(existing.has('valueOf'), 'absent Object.prototype block is not present');
+    assert.strictEqual(existing.get('valueOf'), null, 'absent Object.prototype block returns null');
   });
 });
