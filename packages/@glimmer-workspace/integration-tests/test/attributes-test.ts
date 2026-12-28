@@ -836,6 +836,40 @@ export class AttributesTests extends RenderTest {
   }
 
   @test
+  'marks data: urls as unsafe on svg script[href]'() {
+    this.render('<svg><script href={{this.foo}}></script></svg>', {
+      foo: 'data:text/javascript,0',
+    });
+    let script = (this.element.firstChild as SimpleElement).firstChild as SimpleElement;
+    this.assert.strictEqual(this.readDOMAttr('href', script), 'unsafe:data:text/javascript,0');
+    this.assertStableRerender();
+
+    this.rerender({ foo: 'data:text/javascript,1' });
+    this.assert.strictEqual(this.readDOMAttr('href', script), 'unsafe:data:text/javascript,1');
+    this.assertStableNodes();
+  }
+
+  @test
+  'marks data: urls as unsafe on svg script[xlink:href]'() {
+    this.render('<svg><script xlink:href={{this.foo}}></script></svg>', {
+      foo: 'data:text/javascript,0',
+    });
+    let script = (this.element.firstChild as SimpleElement).firstChild as SimpleElement;
+    this.assert.strictEqual(
+      this.readDOMAttr('xlink:href', script),
+      'unsafe:data:text/javascript,0'
+    );
+    this.assertStableRerender();
+
+    this.rerender({ foo: 'data:text/javascript,1' });
+    this.assert.strictEqual(
+      this.readDOMAttr('xlink:href', script),
+      'unsafe:data:text/javascript,1'
+    );
+    this.assertStableNodes();
+  }
+
+  @test
   'object[data] marks data: and javascript: urls as unsafe but allows http'() {
     this.render('<object data={{this.foo}}></object>', {
       foo: 'data:text/html,<script>alert(1)</script>',

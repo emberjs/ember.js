@@ -1,4 +1,11 @@
-import { hasURLScheme, protocolForUrl } from '@glimmer/runtime/lib/dom/sanitized-values';
+import type { SimpleElement } from '@glimmer/interfaces';
+import { NS_SVG } from '@glimmer/constants/lib/dom';
+import {
+  hasURLScheme,
+  protocolForUrl,
+  requiresSanitization,
+  sanitizeAttributeValue,
+} from '@glimmer/runtime/lib/dom/sanitized-values';
 
 function protocolFromURLConstructor(url: string): string {
   try {
@@ -77,6 +84,27 @@ QUnit.test('values with a scheme', (assert) => {
   for (let [value, protocol] of values) {
     assert.true(hasURLScheme(value), `${JSON.stringify(value)} has a scheme`);
     assert.strictEqual(protocolForUrl(value), protocol, `protocol of ${JSON.stringify(value)}`);
+  }
+});
+
+QUnit.test('SVG script URL attributes block dangerous schemes and preserve HTTPS', (assert) => {
+  let script = document.createElementNS(NS_SVG, 'script') as unknown as SimpleElement;
+  let attrs = ['href', 'xlink:href'];
+
+  for (let attribute of attrs) {
+    assert.true(requiresSanitization(script.tagName, attribute, script.namespaceURI));
+    assert.strictEqual(
+      sanitizeAttributeValue(script, attribute, 'data:text/javascript,0'),
+      'unsafe:data:text/javascript,0'
+    );
+    assert.strictEqual(
+      sanitizeAttributeValue(script, attribute, 'javascript:alert(1)'),
+      'unsafe:javascript:alert(1)'
+    );
+    assert.strictEqual(
+      sanitizeAttributeValue(script, attribute, 'https://example.test/script.js'),
+      'https://example.test/script.js'
+    );
   }
 });
 
