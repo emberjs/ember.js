@@ -7,6 +7,8 @@ import type { Promise as RSVPPromise } from 'rsvp';
 
 declare let router: RouterService;
 
+expectTypeOf(router.qualifyRouteName('someRoute')).toEqualTypeOf<string>();
+
 router.transitionTo('someRoute');
 router.transitionTo('someRoute', { withModel: true });
 router.transitionTo('someRoute', { withModel: true }, { queryParams: {} });

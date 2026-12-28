@@ -11,8 +11,10 @@ import { tracked } from '@glimmer/tracking';
 import { RSVP } from '@ember/-internals/runtime';
 import Route from '@ember/routing/route';
 import NoneLocation from '@ember/routing/none-location';
-import { service } from '@ember/service';
-import Engine from '@ember/engine';
+import RouterService from '@ember/routing/router-service';
+import Service, { service } from '@ember/service';
+import Engine, { getEngineParent } from '@ember/engine';
+import { getOwner } from '@ember/owner';
 import { DEBUG } from '@glimmer/env';
 
 import { precompileTemplate } from '@ember/template-compilation';
@@ -525,7 +527,7 @@ moduleFor(
 
       await assert.rejectsAssertion(
         this.visit('/'),
-        'You attempted to use the <LinkTo> component within a routeless engine, this is not supported. ' +
+        'You attempted to use the <LinkTo> component within a routeless engine without a router service of its own, this is not supported. ' +
           'If you are using the ember-engines addon, use the <LinkToExternal> component instead. ' +
           'See https://github.com/ember-engines/ember-engines for more info.'
       );
@@ -688,6 +690,296 @@ moduleFor(
         this.$('#about-link:not(.active)').length,
         1,
         'The application about link is not active'
+      );
+    }
+
+    addRoutableEngine(template, setup) {
+      class RoutableEngine extends Engine {
+        Resolver = ModuleBasedTestResolver;
+
+        init() {
+          super.init(...arguments);
+          this.register('template:application', template);
+          this.register(
+            'template:about',
+            precompileTemplate(`<h3 class='engine-about'>Engine About</h3>`)
+          );
+          setup?.call(this);
+        }
+      }
+
+      this.add('engine:routable', RoutableEngine);
+
+      this.router.map(function () {
+        this.mount('routable');
+      });
+
+      this.add('route-map:routable', function () {
+        this.route('about');
+      });
+
+      return RoutableEngine;
+    }
+
+    async ['@test <LinkTo> in an engine with a router service of its own uses its route names'](
+      assert
+    ) {
+      let urls = [];
+      let engineRouter;
+
+      this.addRoutableEngine(
+        precompileTemplate(`
+          {{outlet}}
+          <LinkTo @route='about' id='engine-about-link'>Engine About</LinkTo>
+          <LinkTo @route='home' id='host-home-link'>Home</LinkTo>
+          <LinkTo @route='application' @current-when='about' id='engine-current-when-link'>Engine</LinkTo>
+        `),
+        function () {
+          this.register(
+            'service:router',
+            class extends RouterService {
+              qualifyRouteName(routeName) {
+                let { mountPoint } = getOwner(this);
+
+                if (routeName === 'home') {
+                  return 'index';
+                } else if (routeName === 'application') {
+                  return mountPoint;
+                }
+
+                return `${mountPoint}.${routeName}`;
+              }
+            }
+          );
+          this.register(
+            'route:application',
+            class extends Route {
+              model() {
+                engineRouter = getOwner(this).lookup('service:router');
+                urls.push(engineRouter.urlFor('about'), engineRouter.urlFor('home'));
+              }
+            }
+          );
+        }
+      );
+
+      await this.visit('/routable');
+
+      assert.equal(this.$('#engine-about-link').attr('href'), '/routable/about');
+      assert.equal(this.$('#host-home-link').attr('href'), '/');
+      assert.deepEqual(urls, ['/routable/about', '/'], 'the engine uses the same names in code');
+      shouldNotBeActive(assert, this.$('#engine-current-when-link'));
+
+      await this.click('#engine-about-link');
+
+      assert.equal(this.$('h3.engine-about').length, 1, 'The engine about page is rendered');
+      shouldBeActive(assert, this.$('#engine-about-link'));
+      shouldBeActive(assert, this.$('#engine-current-when-link'));
+      shouldNotBeActive(assert, this.$('#host-home-link'));
+      assert.true(engineRouter.isActive('about'));
+      assert.false(engineRouter.isActive('home'));
+
+      await this.click('#host-home-link');
+
+      assert.equal(this.$('h3.home').length, 1, 'The application index page is rendered');
+      assert.true(engineRouter.isActive('home'));
+
+      await engineRouter.transitionTo('about');
+      await runLoopSettled();
+
+      assert.equal(this.$('h3.engine-about').length, 1, 'The engine router service transitions');
+    }
+
+    addHostRouterServiceThatMapsAbout() {
+      this.add(
+        'service:router',
+        class extends RouterService {
+          qualifyRouteName(routeName) {
+            return routeName === 'about' ? 'index' : routeName;
+          }
+        }
+      );
+    }
+
+    async ['@test <LinkTo> in an engine given its host router service uses names relative to the mount point'](
+      assert
+    ) {
+      this.addHostRouterServiceThatMapsAbout();
+
+      let RoutableEngine = this.addRoutableEngine(
+        precompileTemplate(`<LinkTo @route='about' id='engine-about-link'>Engine About</LinkTo>`)
+      );
+
+      RoutableEngine.instanceInitializer({
+        name: 'host-router-service',
+        initialize(engineInstance) {
+          let hostRouter = getEngineParent(engineInstance).lookup('service:router');
+          engineInstance.register('service:router', hostRouter, { instantiate: false });
+        },
+      });
+
+      await this.visit('/routable');
+
+      assert.equal(this.$('#engine-about-link').attr('href'), '/routable/about');
+    }
+
+    async ['@test <LinkTo> in an engine whose router service is not a RouterService uses names relative to the mount point, without creating it'](
+      assert
+    ) {
+      let created = 0;
+
+      this.addRoutableEngine(
+        precompileTemplate(`<LinkTo @route='about' id='engine-about-link'>Engine About</LinkTo>`),
+        function () {
+          this.register(
+            'service:router',
+            class extends Service {
+              constructor() {
+                super(...arguments);
+                created++;
+              }
+            }
+          );
+        }
+      );
+
+      await this.visit('/routable');
+
+      assert.equal(this.$('#engine-about-link').attr('href'), '/routable/about');
+      assert.strictEqual(created, 0);
+    }
+
+    async ['@test <LinkTo> in an engine whose router service overrides qualifyRouteName with a class field uses it'](
+      assert
+    ) {
+      this.addRoutableEngine(
+        precompileTemplate(`<LinkTo @route='home' id='host-home-link'>Home</LinkTo>`),
+        function () {
+          this.register(
+            'service:router',
+            class extends RouterService {
+              qualifyRouteName = (routeName) => (routeName === 'home' ? 'index' : routeName);
+            }
+          );
+        }
+      );
+
+      await this.visit('/routable');
+
+      assert.equal(this.$('#host-home-link').attr('href'), '/');
+    }
+
+    async ['@test <LinkTo> in an engine whose router service is a class registered as a value uses names relative to the mount point'](
+      assert
+    ) {
+      let RoutableEngine = this.addRoutableEngine(
+        precompileTemplate(`<LinkTo @route='about' id='engine-about-link'>Engine About</LinkTo>`)
+      );
+
+      RoutableEngine.instanceInitializer({
+        name: 'router-service-class',
+        initialize(engineInstance) {
+          engineInstance.register(
+            'service:router',
+            class extends RouterService {
+              qualifyRouteName(routeName) {
+                return routeName;
+              }
+            },
+            { instantiate: false }
+          );
+        },
+      });
+
+      await this.visit('/routable');
+
+      assert.equal(this.$('#engine-about-link').attr('href'), '/routable/about');
+    }
+
+    async ['@test <LinkTo> in an engine whose router service does not override qualifyRouteName uses names relative to the mount point'](
+      assert
+    ) {
+      this.addRoutableEngine(
+        precompileTemplate(`<LinkTo @route='about' id='engine-about-link'>Engine About</LinkTo>`),
+        function () {
+          this.register('service:router', class extends RouterService {});
+        }
+      );
+
+      await this.visit('/routable');
+
+      assert.equal(this.$('#engine-about-link').attr('href'), '/routable/about');
+    }
+
+    async ['@test <LinkTo> in a routeless engine with a router service of its own'](assert) {
+      this.add(
+        'engine:not-routable',
+        class NotRoutableEngine extends Engine {
+          Resolver = ModuleBasedTestResolver;
+
+          init() {
+            super.init(...arguments);
+            this.register(
+              'service:router',
+              class extends RouterService {
+                // The engine has no routes, so every route name is one of the host's.
+                qualifyRouteName(routeName) {
+                  return routeName;
+                }
+              }
+            );
+            this.register(
+              'template:application',
+              precompileTemplate(`<LinkTo @route='about' id='engine-about-link'>About</LinkTo>`)
+            );
+          }
+        }
+      );
+
+      this.add('template:index', precompileTemplate(`{{mount 'not-routable'}}`));
+
+      await this.visit('/');
+
+      assert.equal(this.$('#engine-about-link').attr('href'), '/about');
+
+      await this.click('#engine-about-link');
+
+      assert.equal(this.$('h3.about').length, 1, 'The application about page is rendered');
+    }
+
+    async ['@test Using <LinkTo> inside a routeless engine given its host router service errors'](
+      assert
+    ) {
+      this.addHostRouterServiceThatMapsAbout();
+
+      class NotRoutableEngine extends Engine {
+        Resolver = ModuleBasedTestResolver;
+
+        init() {
+          super.init(...arguments);
+          this.register(
+            'template:application',
+            precompileTemplate(`<LinkTo @route='about'>About</LinkTo>`)
+          );
+        }
+      }
+
+      NotRoutableEngine.instanceInitializer({
+        name: 'host-router-service',
+        initialize(engineInstance) {
+          let hostRouter = getEngineParent(engineInstance).lookup('service:router');
+          engineInstance.register('service:router', hostRouter, { instantiate: false });
+        },
+      });
+
+      this.add('engine:not-routable', NotRoutableEngine);
+      this.add('template:index', precompileTemplate(`{{mount 'not-routable'}}`));
+
+      await assert.rejectsAssertion(
+        this.visit('/'),
+        'You attempted to use the <LinkTo> component within a routeless engine without a router service of its own, this is not supported. ' +
+          'If you are using the ember-engines addon, use the <LinkToExternal> component instead. ' +
+          'See https://github.com/ember-engines/ember-engines for more info.'
       );
     }
   }
