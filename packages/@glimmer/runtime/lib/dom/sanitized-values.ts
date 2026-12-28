@@ -3,82 +3,91 @@ import { NS_MATHML, NS_SVG } from '@glimmer/constants/lib/dom';
 
 import { isSafeString, normalizeStringValue } from '../dom/normalize';
 
-const badProtocols = ['javascript:', 'vbscript:'];
+const SCRIPT_PROTOCOLS = ['javascript:', 'vbscript:'];
 
-const badTags = ['A', 'AREA', 'BODY', 'LINK', 'IMG', 'IFRAME', 'BASE', 'FORM', 'BUTTON', 'INPUT'];
-const badTagsForDataURI = ['EMBED'];
-const badTagsForDataProtocol = ['IFRAME', 'OBJECT'];
-
-const badAttributes = ['href', 'src', 'background', 'action', 'formaction', 'xlink:href'];
-const badAttributesForDataURI = ['src'];
-const badAttributesForDataProtocol = ['src', 'data'];
-
-// Any MathML element can be a link (Firefox follows `href` on them).
-const badAttributesForMathML = ['href', 'xlink:href'];
-
-// SVG `<animate>` and `<set>` can animate an `href`, so the URL is in these values.
-const badTagsForAnimation = ['ANIMATE', 'SET'];
-const badAttributesForAnimation = ['to', 'from', 'values'];
-
-// Every attribute that one of the checks below can match. Most dynamic
-// attributes are not in it, so they skip the other checks.
-const sanitizedAttributes = new Set([
-  ...badAttributes,
-  ...badAttributesForDataURI,
-  ...badAttributesForDataProtocol,
-  ...badAttributesForMathML,
-  ...badAttributesForAnimation,
-]);
-
-function has(array: Array<string>, item: string): boolean {
-  return array.indexOf(item) !== -1;
+interface UrlRule {
+  // Uppercase tag names, or `'*'` for every element in `namespace`.
+  tags: readonly string[] | '*';
+  // Lowercase attribute names.
+  attributes: readonly string[];
+  // Protocols to neutralize, or `'*'` for every value.
+  blocks: readonly string[] | '*';
+  // Only match elements in this namespace. Without it, any namespace matches.
+  namespace?: SimpleElement['namespaceURI'];
+  // The rule also applies when the tag name is not known yet.
+  matchesUnknownTag?: true;
+  // Attributes whose value is a `;`-separated list of URLs.
+  lists?: readonly string[];
 }
 
-function checkURI(tagName: Nullable<string>, attribute: string): boolean {
-  // SVG tagNames are case-preserved, so the SVG `<a>` element comes through as
-  // lowercase `a` and never matches the uppercase `badTags` entries unless we
-  // normalize first. The attribute name can likewise arrive camelCased (e.g.
-  // `formAction`) when the template author writes it that way and it resolves to
-  // a DOM property, so lower-case it before matching the lowercase lists.
-  return (
-    (tagName === null || has(badTags, tagName.toUpperCase())) &&
-    has(badAttributes, attribute.toLowerCase())
-  );
+// Every place where a dynamic value is treated as a URL that can run a script.
+// This table is the only source: `requiresSanitization` and
+// `sanitizeAttributeValue` both read it, so they can't disagree.
+const URL_RULES: readonly UrlRule[] = [
+  {
+    tags: ['A', 'AREA', 'BODY', 'LINK', 'IMG', 'IFRAME', 'BASE', 'FORM', 'BUTTON', 'INPUT'],
+    attributes: ['href', 'src', 'background', 'action', 'formaction', 'xlink:href'],
+    blocks: SCRIPT_PROTOCOLS,
+    matchesUnknownTag: true,
+  },
+  {
+    tags: ['IFRAME', 'OBJECT'],
+    attributes: ['src', 'data'],
+    blocks: [...SCRIPT_PROTOCOLS, 'data:'],
+  },
+  {
+    tags: ['EMBED'],
+    attributes: ['src'],
+    blocks: '*',
+  },
+  {
+    // Any MathML element can be a link (Firefox follows `href` on them).
+    namespace: NS_MATHML,
+    tags: '*',
+    attributes: ['href', 'xlink:href'],
+    blocks: SCRIPT_PROTOCOLS,
+    matchesUnknownTag: true,
+  },
+  {
+    // SVG `<animate>` and `<set>` can animate an `href`, so the URL is in these values.
+    namespace: NS_SVG,
+    tags: ['ANIMATE', 'SET'],
+    attributes: ['to', 'from', 'values'],
+    blocks: SCRIPT_PROTOCOLS,
+    lists: ['values'],
+  },
+];
+
+// Most dynamic attributes are not in any rule, so one lookup is enough for them.
+const RULES_BY_ATTRIBUTE = /*@__PURE__*/ groupByAttribute(URL_RULES);
+
+function groupByAttribute(rules: readonly UrlRule[]): Map<string, UrlRule[]> {
+  let byAttribute = new Map<string, UrlRule[]>();
+
+  for (let rule of rules) {
+    for (let attribute of rule.attributes) {
+      let matches = byAttribute.get(attribute);
+      if (matches) {
+        matches.push(rule);
+      } else {
+        byAttribute.set(attribute, [rule]);
+      }
+    }
+  }
+
+  return byAttribute;
 }
 
-function checkDataURI(tagName: Nullable<string>, attribute: string): boolean {
-  if (tagName === null) return false;
-  return (
-    has(badTagsForDataURI, tagName.toUpperCase()) &&
-    has(badAttributesForDataURI, attribute.toLowerCase())
-  );
-}
-
-function checkDataProtocol(tagName: Nullable<string>, attribute: string): boolean {
-  if (tagName === null) return false;
-  return (
-    has(badTagsForDataProtocol, tagName.toUpperCase()) &&
-    has(badAttributesForDataProtocol, attribute.toLowerCase())
-  );
-}
-
-function checkMathML(
-  namespaceURI: Nullable<SimpleElement['namespaceURI']>,
-  attribute: string
-): boolean {
-  return namespaceURI === NS_MATHML && has(badAttributesForMathML, attribute.toLowerCase());
-}
-
-function checkAnimation(
+function matchesElement(
+  rule: UrlRule,
   tagName: Nullable<string>,
-  namespaceURI: Nullable<SimpleElement['namespaceURI']>,
-  attribute: string
+  namespaceURI: Nullable<SimpleElement['namespaceURI']>
 ): boolean {
-  if (tagName === null || namespaceURI !== NS_SVG) return false;
-  return (
-    has(badTagsForAnimation, tagName.toUpperCase()) &&
-    has(badAttributesForAnimation, attribute.toLowerCase())
-  );
+  if (rule.namespace !== undefined && rule.namespace !== namespaceURI) return false;
+  if (tagName === null) return rule.matchesUnknownTag === true;
+  // SVG tag names are case-preserved, so the SVG `<a>` element comes through as
+  // lowercase `a` and has to be normalized first.
+  return rule.tags === '*' || rule.tags.indexOf(tagName.toUpperCase()) !== -1;
 }
 
 export function requiresSanitization(
@@ -86,18 +95,14 @@ export function requiresSanitization(
   attribute: string,
   namespaceURI: Nullable<SimpleElement['namespaceURI']> = null
 ): boolean {
-  if (!sanitizedAttributes.has(attribute.toLowerCase())) return false;
-  return (
-    checkURI(tagName, attribute) ||
-    checkDataURI(tagName, attribute) ||
-    checkDataProtocol(tagName, attribute) ||
-    checkMathML(namespaceURI, attribute) ||
-    checkAnimation(tagName, namespaceURI, attribute)
-  );
+  // The attribute name can arrive camelCased (e.g. `formAction`) when the
+  // template author writes it that way and it resolves to a DOM property.
+  let rules = RULES_BY_ATTRIBUTE.get(attribute.toLowerCase());
+  return rules !== undefined && rules.some((rule) => matchesElement(rule, tagName, namespaceURI));
 }
 
-function sanitizeURL(url: string): string {
-  return has(badProtocols, protocolForUrl(url)) ? `unsafe:${url}` : url;
+function isBlocked(rule: UrlRule, url: string): boolean {
+  return rule.blocks === '*' || rule.blocks.indexOf(protocolForUrl(url)) !== -1;
 }
 
 interface NodeUrlParseResult {
@@ -152,7 +157,7 @@ function findProtocolForURL() {
       if (typeof url === 'string') {
         // browsers strip ASCII tab/newline/CR from urls before navigating, so
         // `java\nscript:` runs as `javascript:`. `url.parse` keeps them and reports
-        // a null protocol, slipping past the badProtocols check. Strip them here to
+        // a null protocol, slipping past the protocol check. Strip them here to
         // match the WHATWG `URL` parser used on the non-fastboot path.
         protocol = nodeURL.parse(url.replace(/[\t\n\r]/gu, '')).protocol;
       }
@@ -174,7 +179,7 @@ function findProtocolForURL() {
       } catch {
         // any non-fully qualified url string will trigger an error (because there is no
         // baseURI that we can provide; in that case we **know** that the protocol is
-        // "safe" because it isn't specifically one of the `badProtocols` listed above
+        // "safe" because it isn't specifically one of the `SCRIPT_PROTOCOLS` listed above
         // (and those protocols can never be the default baseURI)
         return ':';
       }
@@ -205,35 +210,22 @@ export function sanitizeAttributeValue(
     return value.toHTML();
   }
 
-  const tagName = element.tagName;
-
   if (value === false) return null;
 
   let str = normalizeStringValue(value);
+  let name = attribute.toLowerCase();
 
-  if (checkURI(tagName, attribute) || checkMathML(element.namespaceURI, attribute)) {
-    let protocol = protocolForUrl(str);
-    if (has(badProtocols, protocol)) {
-      return `unsafe:${str}`;
+  for (let rule of RULES_BY_ATTRIBUTE.get(name) ?? []) {
+    if (!matchesElement(rule, element.tagName, element.namespaceURI)) continue;
+
+    if (rule.lists !== undefined && rule.lists.indexOf(name) !== -1) {
+      return str
+        .split(';')
+        .map((url) => (isBlocked(rule, url) ? `unsafe:${url}` : url))
+        .join(';');
     }
-  }
 
-  if (checkAnimation(tagName, element.namespaceURI, attribute)) {
-    // `values` is a `;`-separated list, and any item can become the href.
-    return attribute.toLowerCase() === 'values'
-      ? str.split(';').map(sanitizeURL).join(';')
-      : sanitizeURL(str);
-  }
-
-  if (checkDataProtocol(tagName, attribute)) {
-    let protocol = protocolForUrl(str);
-    if (protocol === 'data:' || has(badProtocols, protocol)) {
-      return `unsafe:${str}`;
-    }
-  }
-
-  if (checkDataURI(tagName, attribute)) {
-    return `unsafe:${str}`;
+    if (isBlocked(rule, str)) return `unsafe:${str}`;
   }
 
   return str;
