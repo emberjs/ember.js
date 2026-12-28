@@ -120,6 +120,29 @@ moduleFor(
       assert.equal(location.rootURL, '/rootdir/');
     }
 
+    ['@test Router#generate keeps a wildcard segment inside the application'](assert) {
+      let CustomRouter = class extends Router {};
+      CustomRouter.map(function () {
+        this.route('page', { path: '/*slug' });
+      });
+
+      let router = new CustomRouter(owner);
+      router.location = 'none';
+      router.setupRouter();
+
+      assert.equal(router.generate('page', 'docs/intro'), '/docs/intro', 'a plain slug');
+      assert.equal(
+        router.generate('page', '/docs/intro'),
+        '/docs/intro',
+        'a slug that starts with a slash'
+      );
+      assert.equal(
+        router.generate('page', '\\example.com'),
+        '/example.com',
+        'a slug that starts with a backslash'
+      );
+    }
+
     ['@test Router._routePath should consume identical prefixes'](assert) {
       createRouter();
 
