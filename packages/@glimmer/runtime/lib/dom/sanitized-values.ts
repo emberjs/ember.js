@@ -16,6 +16,9 @@ const badAttributesForDataProtocol = ['src', 'data'];
 // Any MathML element can be a link (Firefox follows `href` on them).
 const badAttributesForMathML = ['href', 'xlink:href'];
 
+// SVG <script> uses href (and legacy xlink:href) as its external script URL.
+const badAttributesForScript = ['href', 'xlink:href'];
+
 // SVG `<animate>` and `<set>` can animate an `href`, so the URL is in these values.
 const badTagsForAnimation = ['ANIMATE', 'SET'];
 const badAttributesForAnimation = ['to', 'from', 'values'];
@@ -69,6 +72,14 @@ function checkMathML(
   return namespaceURI === NS_MATHML && has(badAttributesForMathML, attribute.toLowerCase());
 }
 
+function checkScript(tagName: Nullable<string>, attribute: string): boolean {
+  return (
+    tagName !== null &&
+    tagName.toUpperCase() === 'SCRIPT' &&
+    has(badAttributesForScript, attribute.toLowerCase())
+  );
+}
+
 function checkAnimation(
   tagName: Nullable<string>,
   namespaceURI: Nullable<SimpleElement['namespaceURI']>,
@@ -92,6 +103,7 @@ export function requiresSanitization(
     checkDataURI(tagName, attribute) ||
     checkDataProtocol(tagName, attribute) ||
     checkMathML(namespaceURI, attribute) ||
+    checkScript(tagName, attribute) ||
     checkAnimation(tagName, namespaceURI, attribute)
   );
 }
@@ -226,6 +238,13 @@ export function sanitizeAttributeValue(
   }
 
   if (checkDataProtocol(tagName, attribute)) {
+    let protocol = protocolForUrl(str);
+    if (protocol === 'data:' || has(badProtocols, protocol)) {
+      return `unsafe:${str}`;
+    }
+  }
+
+  if (checkScript(tagName, attribute)) {
     let protocol = protocolForUrl(str);
     if (protocol === 'data:' || has(badProtocols, protocol)) {
       return `unsafe:${str}`;
