@@ -137,8 +137,10 @@ class TrackedArray<T = unknown> {
       },
 
       set(target, prop, value /*, _receiver */) {
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument
-        let isUnchanged = self.#options.equals((target as any)[prop], value);
+        let isUnchanged =
+          Object.prototype.hasOwnProperty.call(target, prop) &&
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument
+          self.#options.equals((target as any)[prop], value);
         if (isUnchanged) return true;
 
         const length = target.length;
