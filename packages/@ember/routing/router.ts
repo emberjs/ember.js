@@ -910,6 +910,11 @@ class EmberRouter extends EmberObject {
         `A transition was attempted from '${this.currentRouteName}' to '${args[0]}' but the application instance has already been destroyed.`,
         !this.isDestroying && !this.isDestroyed
       );
+      if (args.length > 1) {
+        throw new Error(
+          `You cannot pass additional arguments or options when transitioning by URL to '${args[0]}' using transitionTo. Pass only the URL, or use a route name with models/queryParams instead.`
+        );
+      }
       return this._doURLTransition('transitionTo', args[0]);
     }
     let { routeName, models, queryParams } = extractRouteArgs(args);
