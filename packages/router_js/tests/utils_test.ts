@@ -1,4 +1,4 @@
-import { getChangelist } from '../lib/utils';
+import { extractQueryParams, getChangelist } from '../lib/utils';
 
 QUnit.module('utils');
 
@@ -29,4 +29,23 @@ QUnit.test('getChangelist', function (assert) {
     changed: { foo: '456' },
     removed: { bar: '456' },
   });
+});
+
+QUnit.test('extractQueryParams', function (assert) {
+  let model = { id: 1 };
+  assert.deepEqual(extractQueryParams([model, { queryParams: { page: '2' } }]), [
+    [model],
+    { page: '2' },
+  ]);
+
+  // A model that merely has a `queryParams` property is not a container
+  // unless that property is a query params object.
+  for (let queryParams of [null, 'page=2', ['page=2']]) {
+    let candidate = { queryParams };
+    assert.deepEqual(
+      extractQueryParams([candidate] as any),
+      [[candidate], null],
+      `queryParams: ${JSON.stringify(queryParams)} is treated as a model`
+    );
+  }
 });

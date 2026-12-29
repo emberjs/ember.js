@@ -53,7 +53,10 @@ function isQueryParamsContainer(obj: unknown): obj is QueryParamsContainer {
   if (obj && typeof obj === 'object') {
     let cast = obj as QueryParamsContainer;
     return (
-      'queryParams' in cast && Object.keys(cast.queryParams).every((k) => typeof k === 'string')
+      'queryParams' in cast &&
+      typeof cast.queryParams === 'object' &&
+      cast.queryParams !== null &&
+      !Array.isArray(cast.queryParams)
     );
   }
   return false;
