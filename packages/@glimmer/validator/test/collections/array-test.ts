@@ -79,6 +79,26 @@ module('@glimmer/validator: trackedArray()', () => {
     assert.false(validateTag(secondTag, secondSnapshot), 'pop invalidates a read of the index');
   });
 
+  test('setting undefined on a new index writes it and invalidates reads', (assert) => {
+    let arr = trackedArray();
+    let lengthTag = track(() => arr.length);
+    let lengthSnapshot = valueForTag(lengthTag);
+
+    arr[0] = undefined;
+
+    assert.strictEqual(arr.length, 1);
+    assert.true(0 in arr);
+    assert.deepEqual(Object.keys(arr), ['0']);
+    assert.false(validateTag(lengthTag, lengthSnapshot));
+
+    let pushed = trackedArray();
+    pushed.push(undefined);
+
+    assert.strictEqual(pushed.length, 1);
+    assert.true(0 in pushed);
+    assert.deepEqual(Object.keys(pushed), ['0']);
+  });
+
   test('deleting an index invalidates reads of it', (assert) => {
     let arr = trackedArray([1, 2, 3]);
 
