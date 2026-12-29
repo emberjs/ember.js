@@ -341,6 +341,69 @@ export class AttributesTests extends RenderTest {
   }
 
   @test
+  'progress[value] and progress[max] are removed when set to undefined or null'() {
+    this.render('<progress value={{this.value}} max={{this.max}}></progress>', {
+      value: 50,
+      max: 100,
+    });
+    this.assertHTML('<progress value="50" max="100"></progress>');
+    this.assertStableRerender();
+
+    this.rerender({ value: undefined });
+    this.assertHTML('<progress max="100"></progress>');
+    this.assertStableNodes();
+
+    this.rerender({ value: 0.5, max: undefined });
+    this.assertHTML('<progress value="0.5"></progress>');
+    this.assertStableNodes();
+
+    this.rerender({ value: null, max: null });
+    this.assertHTML('<progress></progress>');
+    this.assertStableNodes();
+
+    this.rerender({ value: 0, max: 10 });
+    this.assertHTML('<progress value="0" max="10"></progress>');
+    this.assertStableNodes();
+  }
+
+  @test
+  'meter attributes are removed when set to undefined'() {
+    this.render(
+      '<meter value={{this.n}} min={{this.n}} max={{this.n}} low={{this.n}} high={{this.n}} optimum={{this.n}}></meter>',
+      { n: 5 }
+    );
+    this.assertHTML('<meter value="5" min="5" max="5" low="5" high="5" optimum="5"></meter>');
+    this.assertStableRerender();
+
+    this.rerender({ n: undefined });
+    this.assertHTML('<meter></meter>');
+    this.assertStableNodes();
+
+    this.rerender({ n: 1 });
+    this.assertHTML('<meter value="1" min="1" max="1" low="1" high="1" optimum="1"></meter>');
+    this.assertStableNodes();
+  }
+
+  @test
+  'input[size] is removed when set to undefined or null'() {
+    this.render('<input size={{this.size}} />', { size: 10 });
+    this.assertHTML('<input size="10" />');
+    this.assertStableRerender();
+
+    this.rerender({ size: undefined });
+    this.assertHTML('<input />');
+    this.assertStableNodes();
+
+    this.rerender({ size: 5 });
+    this.assertHTML('<input size="5" />');
+    this.assertStableNodes();
+
+    this.rerender({ size: null });
+    this.assertHTML('<input />');
+    this.assertStableNodes();
+  }
+
+  @test
   'handles empty string textarea values'() {
     this.render('<textarea value={{this.name}} />', { name: '' });
     this.assert.strictEqual(this.readDOMAttr('value'), '');
