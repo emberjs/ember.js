@@ -186,6 +186,16 @@ moduleFor(
       router.handleURL('/foo/bar?time=morphin#pink-power-ranger');
     }
 
+    ['@test Router#transitionTo with a URL and additional arguments throws'](assert) {
+      assert.expect(1);
+
+      let router = createRouter();
+
+      assert.throws(() => {
+        router.transitionTo('/foo', { queryParams: { foo: 'bar' } });
+      }, /additional arguments or options when transitioning by URL/);
+    }
+
     ['@test Router#triggerEvent allows actions to bubble when returning true'](assert) {
       assert.expect(2);
 
