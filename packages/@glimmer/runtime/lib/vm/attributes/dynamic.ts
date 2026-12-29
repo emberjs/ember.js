@@ -74,6 +74,10 @@ function buildDynamicProperty(
     return new OptionSelectedDynamicAttribute(name, attribute);
   }
 
+  if (isReflectedNumber(tagName, name)) {
+    return new ReflectedNumberDynamicProperty(name, attribute);
+  }
+
   return new DefaultDynamicProperty(name, attribute);
 }
 
@@ -218,6 +222,37 @@ export class OptionSelectedDynamicAttribute extends DefaultDynamicProperty {
     } else {
       option.selected = false;
     }
+  }
+}
+
+/**
+ * For numeric properties that throw when they are set to `undefined` (and for
+ * `size`, also to `null`). They only reflect their attribute, so removing the
+ * attribute resets them.
+ */
+export class ReflectedNumberDynamicProperty extends DefaultDynamicProperty {
+  override update(value: unknown, env: Environment): void {
+    if (value === null || value === undefined) {
+      if (this.value !== value) {
+        this.value = value;
+        this.removeAttribute();
+      }
+    } else {
+      super.update(value, env);
+    }
+  }
+}
+
+function isReflectedNumber(tagName: string, attribute: string) {
+  switch (tagName) {
+    case 'INPUT':
+      return attribute === 'size';
+    case 'PROGRESS':
+      return ['value', 'max'].includes(attribute);
+    case 'METER':
+      return ['value', 'min', 'max', 'low', 'high', 'optimum'].includes(attribute);
+    default:
+      return false;
   }
 }
 
