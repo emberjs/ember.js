@@ -22,11 +22,19 @@ export interface ReadOnlyReactive<Value> extends Reactive<Value> {
   readonly value: Value;
 }
 
+/**
+ * The key of the tag of a `TrackedValue`.
+ *
+ * `@tracked` puts this tag in the tag registry,
+ * so that a tracked property has one tag and not two.
+ */
+export const TAG: unique symbol = Symbol('TRACKED_VALUE_TAG');
+
 export class TrackedValue<Value = unknown> implements Reactive<Value> {
   #isFrozen = false;
   #value: Value;
   readonly #options: ReactiveOptions<Value>;
-  readonly #tag: UpdatableTag;
+  readonly [TAG]: UpdatableTag;
 
   /**
    * `get`, `set`, `update` and `freeze` are bound to the instance,
@@ -58,7 +66,7 @@ export class TrackedValue<Value = unknown> implements Reactive<Value> {
     this.#value = 0 as Value;
     this.#value = value;
     this.#options = options;
-    this.#tag = createUpdatableTag();
+    this[TAG] = createUpdatableTag();
   }
 
   /**
@@ -69,7 +77,7 @@ export class TrackedValue<Value = unknown> implements Reactive<Value> {
    * the current one).
    */
   get value(): Value {
-    consumeTag(this.#tag);
+    consumeTag(this[TAG]);
 
     return this.#value;
   }
@@ -135,7 +143,7 @@ export class TrackedValue<Value = unknown> implements Reactive<Value> {
 
     this.#value = value;
 
-    DIRTY_TAG(this.#tag);
+    DIRTY_TAG(this[TAG]);
 
     return true;
   }
