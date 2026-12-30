@@ -1136,7 +1136,7 @@ export default abstract class Router<R = unknown> {
 
     if (urlMethod) {
       params['queryParams'] = transition._visibleQueryParams || state.queryParams;
-      let url = this.recognizer.generate(routeName, params as Params);
+      let url = pathRelativeURL(this.recognizer.generate(routeName, params as Params));
 
       // transitions during the initial transition must always use replaceURL.
       // When the app boots, you are at a url, e.g. /foo. If some route
@@ -1426,7 +1426,7 @@ export default abstract class Router<R = unknown> {
     }
     params.queryParams = queryParams;
 
-    return this.recognizer.generate(routeName, params);
+    return pathRelativeURL(this.recognizer.generate(routeName, params));
   }
 
   applyIntent(routeName: string, contexts: R[]): TransitionState<R> {
@@ -1540,6 +1540,21 @@ function routeInfosSameExceptQueryParams<R>(
     }
   }
   return true;
+}
+
+/**
+  @private
+
+  A `*wildcard` segment is written into the generated URL as-is, so a value that
+  starts with a separator makes the URL start with `//`, which a browser reads as
+  the start of a host instead of a path: `/*slug` generated with the slug
+  `/example.com` gives `//example.com`, and an `href` of that points at another
+  origin. Collapse those leading separators so a generated URL stays a path
+  inside the application, the way reading the URL back already collapses them.
+  The URL parser removes tab, LF and CR anywhere, so they separate too.
+**/
+function pathRelativeURL(url: string): string {
+  return url.replace(/^\/[/\\\t\n\r]+/, '/');
 }
 
 function paramsEqual(params: Dict<unknown> | undefined, otherParams: Dict<unknown> | undefined) {

@@ -4957,6 +4957,29 @@ scenarios.forEach(function (scenario) {
     }
   );
 
+  QUnit.test('Generate keeps a wildcard segment inside the application', function (assert) {
+    map(assert, function (match) {
+      match('/*slug').to('page');
+    });
+
+    assert.equal(router.generate('page', 'docs/intro'), '/docs/intro', 'a plain slug');
+    assert.equal(
+      router.generate('page', '/docs/intro'),
+      '/docs/intro',
+      'a slug that starts with a slash'
+    );
+    assert.equal(
+      router.generate('page', '\\example.com'),
+      '/example.com',
+      'a slug that starts with a backslash'
+    );
+    assert.equal(
+      router.generate('page', '/\texample.com'),
+      '/example.com',
+      'a slug that starts with a slash and a tab'
+    );
+  });
+
   QUnit.test('Generate works w queryparams', function (assert) {
     assert.equal(router.generate('index'), '/index', 'just index');
     assert.equal(
