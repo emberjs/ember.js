@@ -85,6 +85,20 @@ moduleFor(
       assert.equal(location.getURL(), '/');
     }
 
+    ['@test HashLocation.getURL() collapses leading multiple slashes'](assert) {
+      createLocation(mockBrowserLocation('/#//evil.com/phish'), assert);
+      assert.equal(location.getURL(), '/evil.com/phish');
+
+      createLocation(mockBrowserLocation('/#///evil.com/phish'), assert);
+      assert.equal(location.getURL(), '/evil.com/phish');
+
+      createLocation(mockBrowserLocation('/#////'), assert);
+      assert.equal(location.getURL(), '/');
+
+      createLocation(mockBrowserLocation('/#/redirect?url=https://example.com'), assert);
+      assert.equal(location.getURL(), '/redirect?url=https://example.com');
+    }
+
     ['@test HashLocation.setURL() correctly sets the url'](assert) {
       createLocation(undefined, assert);
 
