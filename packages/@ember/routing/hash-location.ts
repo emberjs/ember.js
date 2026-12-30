@@ -93,6 +93,9 @@ export default class HashLocation extends LocationBase implements EmberLocation 
       if (originalPath) {
         outPath += `#${originalPath}`;
       }
+    } else {
+      // Collapse multiple leading slashes to prevent protocol-relative URLs
+      outPath = outPath.replace(/^\/{2,}/, '/');
     }
 
     return outPath;
