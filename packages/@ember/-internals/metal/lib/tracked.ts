@@ -79,7 +79,18 @@ import {
   }
   ```
 
-  @param dependencies Optional dependents to be tracked.
+ * Note that with legacy decorators, a tracked field's initializer is
+ * evaluated lazily: it does not run when the instance is constructed,
+ * but on first access to the field, and the resulting value is then
+ * cached. This means an initializer that depends on an injected
+ * service (for example, `@tracked foo = this.myService.bar;`) requires
+ * the instance's owner to have been assigned before the field is first
+ * accessed, so that the service can be looked up. Accessing such a
+ * field from the constructor of a manually instantiated class (for
+ * example, one created with `new` rather than through the container)
+ * will fail, because no owner has been assigned yet at that point.
+ *
+ @param dependencies Optional dependents to be tracked.
 */
 /**
  * Reactivity options for the standalone `tracked(value, options)` form.
