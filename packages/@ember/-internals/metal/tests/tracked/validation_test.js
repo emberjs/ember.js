@@ -86,6 +86,30 @@ moduleFor(
       assert.equal(validateTag(tag, snapshot), true);
     }
 
+    [`@test tracked field initializers are evaluated lazily with legacy decorators`](assert) {
+      if (import.meta.env.VITE_STABLE_DECORATORS) {
+        assert.ok(
+          true,
+          'Skipped with stable decorators, which evaluate initializers eagerly'
+        );
+        return;
+      }
+
+      let evaluations = 0;
+
+      class Tracked {
+        @tracked value = (evaluations += 1);
+      }
+
+      let obj = new Tracked();
+
+      assert.equal(evaluations, 0, 'initializer is not evaluated on construction');
+      assert.equal(obj.value, 1, 'initializer is evaluated on first access');
+      assert.equal(evaluations, 1, 'initializer is evaluated once on first access');
+      assert.equal(obj.value, 1, 'initializer result is cached');
+      assert.equal(evaluations, 1, 'initializer is not re-evaluated on later access');
+    }
+
     [`@test autotracking should work with native getters`](assert) {
       class Tracked {
         @tracked first = undefined;
