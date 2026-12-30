@@ -245,6 +245,19 @@ moduleFor(
       assert.equal(location.getURL(), '/admin/profile/');
     }
 
+    ['@test HistoryLocation.getURL() collapses three or more consecutive slashes'](assert) {
+      let browserLocation = mockBrowserLocation('/evil.com');
+      browserLocation.pathname = '///evil.com';
+
+      createLocation({ location: browserLocation });
+
+      assert.equal(location.getURL(), '/evil.com');
+
+      browserLocation.pathname = '////evil.com/a///b';
+
+      assert.equal(location.getURL(), '/evil.com/a/b');
+    }
+
     ['@test HistoryLocation.getURL() treats regex metacharacters in rootURL and baseURL literally'](
       assert
     ) {
