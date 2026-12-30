@@ -158,6 +158,17 @@ module(
       assertSyntaxError(assert, '<div></div as |a b|>', message, '</div as ', 1, 5);
     });
 
+    test('whitespace before an end tag name', (assert) => {
+      const message = 'Invalid end tag: closing tag must not start with whitespace';
+      assertSyntaxError(assert, '<div>a</ div>', message, '</ div', 1, 6);
+      assertSyntaxError(assert, '<div>a</\ndiv>', message, '</\ndiv', 1, 6);
+      assertSyntaxError(assert, '<div>a</\tdiv>', message, '</\tdiv', 1, 6);
+
+      // Whitespace after the name is valid HTML
+      const [element] = parse('<div>a</div >').body;
+      assert.strictEqual(element?.type, 'ElementNode', '<div>a</div > parses as an element');
+    });
+
     test('mustaches in markup declarations', (assert) => {
       assertSyntaxError(
         assert,
