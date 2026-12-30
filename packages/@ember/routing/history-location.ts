@@ -149,7 +149,7 @@ export default class HistoryLocation extends LocationBase implements EmberLocati
     let url = path
       .replace(new RegExp(`^${escapeRegExp(baseURL)}(?=/|$)`), '')
       .replace(new RegExp(`^${escapeRegExp(rootURL)}(?=/|$)`), '')
-      .replace(/\/\//g, '/'); // remove extra slashes
+      .replace(/\/{2,}/g, '/'); // remove extra slashes
 
     let search = location.search || '';
     url += search + this.getHash();
