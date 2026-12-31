@@ -105,9 +105,9 @@ export default internalHelper(({ positional, named }: CapturedArguments) => {
         );
       }
 
-      if (typeof tagName === 'string' && tagName !== '' && !/^[a-z-]+$/.test(tagName)) {
+      if (typeof tagName === 'string' && tagName !== '' && !/^[a-z][a-z0-9-]*$/.test(tagName)) {
         throw new Error(
-        'Invalid tagName passed to the `element` helper: tag names must contain only lowercase letters and dashes'
+        'Invalid tagName passed to the `element` helper: tag names must start with a lowercase letter and contain only lowercase letters, digits, and dashes'
       );
     }
 
