@@ -1,5 +1,6 @@
 import Controller from '@ember/controller';
 import Component from '@glimmer/component';
+import Route from '@ember/routing/route';
 import { RouterTestCase, moduleFor } from 'internal-test-helpers';
 import Service, { service } from '@ember/service';
 import { precompileTemplate } from '@ember/template-compilation';
@@ -145,6 +146,63 @@ moduleFor(
             )
           );
         });
+    }
+
+    async ['@test RouterService#isActive is correct when an array query param is set'](assert) {
+      assert.expect(5);
+
+      this.add(
+        'controller:parent.child',
+        class extends Controller {
+          queryParams = ['page', 'tags'];
+          page = 1;
+          tags = [];
+        }
+      );
+
+      let isActive = (queryParams) =>
+        this.routerService.isActive('parent.child', this.buildQueryParams(queryParams));
+
+      await this.visit('/child?page=3&tags=%5B%22a%22%5D');
+
+      assert.true(isActive({ page: 3 }), 'another query param matches');
+      assert.true(isActive({ tags: ['a'] }), 'the array matches');
+      assert.true(isActive({ page: 3, tags: ['a'] }), 'both match');
+      assert.false(isActive({ page: 4 }), 'another query param differs');
+      assert.false(isActive({ tags: ['b'] }), 'the array differs');
+    }
+
+    async ['@test RouterService#isActive is correct with a custom serializeQueryParam'](assert) {
+      assert.expect(2);
+
+      this.add(
+        'route:parent.child',
+        class extends Route {
+          serializeQueryParam(value) {
+            return `~${value}`;
+          }
+          deserializeQueryParam(value) {
+            return value.slice(1);
+          }
+        }
+      );
+
+      this.add(
+        'controller:parent.child',
+        class extends Controller {
+          queryParams = ['sort'];
+          sort = 'ASC';
+        }
+      );
+
+      await this.visit('/child?sort=~DESC');
+
+      assert.true(
+        this.routerService.isActive('parent.child', this.buildQueryParams({ sort: 'DESC' }))
+      );
+      assert.false(
+        this.routerService.isActive('parent.child', this.buildQueryParams({ sort: 'ASC' }))
+      );
     }
 
     ['@test RouterService#isActive does not alter query params hash'](assert) {
