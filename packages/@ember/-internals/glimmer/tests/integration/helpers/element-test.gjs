@@ -77,6 +77,31 @@ module('Helpers test: {{element}}', function (hooks) {
     );
   });
 
+  test('it allows digits after the first letter', async function (assert) {
+    let tagName = 'h1';
+
+    await render(
+      <template>
+        {{#let (element tagName) as |Tag|}}<Tag>hello</Tag>{{/let}}
+      </template>
+    );
+
+    assert.dom('h1').hasText('hello');
+  });
+
+  test('it throws when the tag name starts with a digit', async function (assert) {
+    let tagName = '1div';
+
+    await assert.rejects(
+      render(
+        <template>
+          {{#let (element tagName) as |Tag|}}<Tag>hello</Tag>{{/let}}
+        </template>
+      ),
+      /Invalid tagName passed to the `element` helper/
+    );
+  });
+
   test('it throws when passed undefined', async function (assert) {
     if (!DEBUG) {
       assert.expect(0);
