@@ -1,4 +1,5 @@
 import { precompile } from '@glimmer/compiler';
+import { NS_MATHML, NS_SVG, NS_XLINK } from '@glimmer/constants';
 import { NodeDOMTreeConstruction } from '@glimmer/node';
 
 import { blockStack } from '../dom/blocks';
@@ -19,6 +20,34 @@ export class DOMHelperTests extends AbstractNodeTest {
     let helper = new NodeDOMTreeConstruction(null as any);
 
     this.assert.ok(!!helper, 'helper was instantiated without errors');
+  }
+
+  @test
+  'preserves SVG and MathML element namespaces'() {
+    let helper = new NodeDOMTreeConstruction(null);
+
+    let svg = helper.createElement('svg');
+    let animate = helper.createElement('animate', svg);
+    let math = helper.createElement('math');
+    let mtext = helper.createElement('mtext', math);
+
+    this.assert.strictEqual(svg.namespaceURI, NS_SVG);
+    this.assert.strictEqual(animate.namespaceURI, NS_SVG);
+    this.assert.strictEqual(math.namespaceURI, NS_MATHML);
+    this.assert.strictEqual(mtext.namespaceURI, NS_MATHML);
+  }
+
+  @test
+  'preserves attribute namespaces'() {
+    let helper = new NodeDOMTreeConstruction(null);
+    let svg = helper.createElement('svg');
+
+    helper.setAttribute(svg, 'xlink:href', 'javascript:test()', NS_XLINK);
+
+    let attribute = Array.from(svg.attributes).find((attr) => attr.name === 'xlink:href');
+
+    this.assert.ok(attribute);
+    this.assert.strictEqual(attribute.namespaceURI, NS_XLINK);
   }
 }
 
