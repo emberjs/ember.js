@@ -49,7 +49,7 @@ import {
   JumpIfNotModifiedOpcode,
 } from '../compiled/opcodes/vm';
 import { externs } from '../opcodes';
-import { ScopeImpl } from '../scope';
+import { ScopeImpl, swapDynamicScopeSource } from '../scope';
 import { VMArgumentsImpl } from './arguments';
 import { LowLevelVM } from './low-level';
 import RenderResultImpl from './render-result';
@@ -843,17 +843,23 @@ export class VM {
   }
 
   #executeBlock(initialize: (vm: this) => void): void {
-    initialize(this);
+    let previousSource = swapDynamicScopeSource(this);
 
-    let opcode: RuntimeOp | null;
+    try {
+      initialize(this);
 
-    while ((opcode = this.lowlevel.nextStatement()) !== null) {
-      this.lowlevel.evaluateOuter(opcode, this);
+      let opcode: RuntimeOp | null;
+
+      while ((opcode = this.lowlevel.nextStatement()) !== null) {
+        this.lowlevel.evaluateOuter(opcode, this);
+      }
+
+      this.stack.reset();
+      this.popUpdating();
+      this.#tree.popBlock();
+    } finally {
+      swapDynamicScopeSource(previousSource);
     }
-
-    this.stack.reset();
-    this.popUpdating();
-    this.#tree.popBlock();
   }
 
   private _execute(initialize?: (vm: this) => void): RenderResult {
@@ -861,14 +867,20 @@ export class VM {
       LOCAL_LOGGER.log(`EXECUTING FROM ${this.lowlevel.fetchRegister($pc)}`);
     }
 
-    if (initialize) initialize(this);
+    let previousSource = swapDynamicScopeSource(this);
 
-    let result: RichIteratorResult<null, RenderResult>;
+    try {
+      if (initialize) initialize(this);
 
-    do result = this.next();
-    while (!result.done);
+      let result: RichIteratorResult<null, RenderResult>;
 
-    return result.value;
+      do result = this.next();
+      while (!result.done);
+
+      return result.value;
+    } finally {
+      swapDynamicScopeSource(previousSource);
+    }
   }
 
   next(): RichIteratorResult<null, RenderResult> {
