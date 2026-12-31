@@ -18,7 +18,10 @@ const badAttributesForMathML = ['href', 'xlink:href'];
 
 // SVG `<animate>` and `<set>` can animate an `href`, so the URL is in these values.
 const badTagsForAnimation = ['ANIMATE', 'SET'];
-const badAttributesForAnimation = ['to', 'from', 'values'];
+const badAttributesForAnimation = ['to', 'from', 'values']; 
+// These attributes/properties parse their value as HTML (`srcdoc` on an
+// iframe, `innerHTML`/`outerHTML` on any element).
+const badAttributesForHTMLContent = ['srcdoc', 'innerhtml', 'outerhtml'];
 
 // Every attribute that one of the checks below can match. Most dynamic
 // attributes are not in it, so they skip the other checks.
@@ -28,6 +31,7 @@ const sanitizedAttributes = new Set([
   ...badAttributesForDataProtocol,
   ...badAttributesForMathML,
   ...badAttributesForAnimation,
+  ...badAttributesForHTMLContent,
 ]);
 
 function has(array: Array<string>, item: string): boolean {
@@ -81,6 +85,10 @@ function checkAnimation(
   );
 }
 
+function checkHTMLContent(attribute: string): boolean {
+  return has(badAttributesForHTMLContent, attribute.toLowerCase());
+}
+
 export function requiresSanitization(
   tagName: Nullable<string>,
   attribute: string,
@@ -92,7 +100,8 @@ export function requiresSanitization(
     checkDataURI(tagName, attribute) ||
     checkDataProtocol(tagName, attribute) ||
     checkMathML(namespaceURI, attribute) ||
-    checkAnimation(tagName, namespaceURI, attribute)
+    checkAnimation(tagName, namespaceURI, attribute) ||
+    checkHTMLContent(attribute)
   );
 }
 
@@ -210,6 +219,12 @@ export function sanitizeAttributeValue(
   if (value === false) return null;
 
   let str = normalizeStringValue(value);
+
+  if (checkHTMLContent(attribute)) {
+    // An `unsafe:` prefix would not neutralize markup in an HTML sink, so
+    // only SafeString values (handled above) may set these; drop the rest.
+    return '';
+  }
 
   if (checkURI(tagName, attribute) || checkMathML(element.namespaceURI, attribute)) {
     let protocol = protocolForUrl(str);

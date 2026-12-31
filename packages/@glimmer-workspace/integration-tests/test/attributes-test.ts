@@ -791,6 +791,36 @@ export class AttributesTests extends RenderTest {
   }
 
   @test
+  'iframe[srcdoc] drops untrusted HTML'() {
+    this.render('<iframe srcdoc={{this.foo}}></iframe>', {
+      foo: '<script>alert(1)</script>',
+    });
+
+    this.assertHTML('<iframe srcdoc=""></iframe>');
+
+    this.rerender({ foo: { toHTML: () => '<p>trusted</p>' } });
+    this.assert.strictEqual(this.readDOMAttr('srcdoc'), '<p>trusted</p>');
+
+    this.rerender({ foo: '<script>alert(1)</script>' });
+    this.assertHTML('<iframe srcdoc=""></iframe>');
+  }
+
+  @test
+  'innerHTML drops untrusted HTML'() {
+    this.render('<div innerHTML={{this.foo}}></div>', {
+      foo: '<img src=x onerror=alert(1)>',
+    });
+
+    this.assertHTML('<div></div>');
+
+    this.rerender({ foo: { toHTML: () => '<b>trusted</b>' } });
+    this.assertHTML('<div><b>trusted</b></div>');
+
+    this.rerender({ foo: '<img src=x onerror=alert(1)>' });
+    this.assertHTML('<div></div>');
+  }
+
+  @test
   'sanitized attributes are removed when set to false'() {
     this.render(
       '<svg><a href={{this.foo}}><set attributeName="href" to={{this.foo}} /></a></svg><math><mtext href={{this.foo}}>x</mtext></math>',
