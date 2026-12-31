@@ -784,7 +784,7 @@ export function renderComponent(
    */
   component: object,
   {
-    owner = {},
+    owner,
     env,
     into,
     args,
@@ -812,10 +812,29 @@ export function renderComponent(
     args?: Record<string, unknown>;
   }
 ): RenderResult {
-  let renderer = rendererFor(owner, env);
+  let ownerWasDefaulted = false;
+  let rendererOwner = owner;
+
+  if (rendererOwner === undefined) {
+    ownerWasDefaulted = true;
+    rendererOwner = {};
+  }
+
+  let renderer = rendererFor(rendererOwner, env);
   let element = isCursor(into) ? into.element : into;
 
-  let root = renderer.render(component, { into: replaceLastRender(into, element), args });
+  let root: RendererRoot;
+
+  try {
+    root = renderer.render(component, { into: replaceLastRender(into, element), args });
+  } catch (error) {
+    if (ownerWasDefaulted) {
+      destroy(renderer);
+    }
+
+    throw error;
+  }
+
   let glimmerResult = root.result;
   let result: RenderResult = {
     destroy() {
