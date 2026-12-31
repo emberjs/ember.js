@@ -105,7 +105,13 @@ export default internalHelper(({ positional, named }: CapturedArguments) => {
         );
       }
 
-      return getElementDefinition(tagName as string);
+      if (typeof tagName === 'string' && tagName !== '' && !/^[a-z-]+$/.test(tagName)) {
+        throw new Error(
+        'Invalid tagName passed to the `element` helper: tag names must contain only lowercase letters and dashes'
+      );
+    }
+
+    return getElementDefinition(tagName as string);
     },
     null,
     'element'
