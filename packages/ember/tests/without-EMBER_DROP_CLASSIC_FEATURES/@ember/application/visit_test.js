@@ -19,13 +19,13 @@ import { helper, isSerializationFirstNode } from '@ember/-internals/glimmer';
 import Component from '@glimmer/component';
 import { precompileTemplate } from '@ember/template-compilation';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   function expectAsyncError() {
     RSVP.off('error');
   }
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Application - visit()',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Application - visit()',
     class extends ApplicationTestCase {
       teardown() {
         RSVP.on('error', onerrorDefault);

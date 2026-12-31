@@ -13,7 +13,7 @@ export class Source {
     return new Source(source, options.meta?.moduleName);
   }
 
-  /** Char offset of each `\n` in the source. */
+  /** Char offset of each line break in the source. */
   readonly #newlineOffsets: readonly number[];
 
   constructor(
@@ -81,10 +81,21 @@ export class Source {
   }
 }
 
+// The Handlebars parser and the HTML tokenizer both treat `\r\n`, a lone `\r`
+// and `\n` as one line break each. A `\r\n` is recorded at its `\n`.
+// Two `indexOf` cursors keep this close to the speed of a `\n`-only scan.
 function computeNewlineOffsets(source: string): number[] {
   const offsets: number[] = [];
-  for (let i = source.indexOf('\n'); i !== -1; i = source.indexOf('\n', i + 1)) {
-    offsets.push(i);
+  let newline = source.indexOf('\n');
+  let carriageReturn = source.indexOf('\r');
+  while (newline !== -1 || carriageReturn !== -1) {
+    if (carriageReturn !== -1 && (newline === -1 || carriageReturn < newline)) {
+      if (source.charCodeAt(carriageReturn + 1) !== 10) offsets.push(carriageReturn);
+      carriageReturn = source.indexOf('\r', carriageReturn + 1);
+    } else {
+      offsets.push(newline);
+      newline = source.indexOf('\n', newline + 1);
+    }
   }
   return offsets;
 }

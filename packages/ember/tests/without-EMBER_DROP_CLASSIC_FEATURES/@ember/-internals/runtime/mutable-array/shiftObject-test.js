@@ -5,7 +5,7 @@ import {
 } from '../../../../../../../@ember/-internals/runtime/tests/helpers/array';
 import { get } from '@ember/object';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   class ShiftObjectTests extends AbstractTestCase {
     async '@test [].shiftObject() => [] + returns undefined + NO notify'() {
       let before = [];
@@ -122,7 +122,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   runArrayTests(
-    'without EMBER_DROP_CLASSIC_FEATURES: shiftObject',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: shiftObject',
     ShiftObjectTests,
     'MutableArray',
     'NativeArray',

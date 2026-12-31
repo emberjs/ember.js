@@ -1342,6 +1342,31 @@ moduleFor(
 
       this.assertText('[0:][1:][2:][3:foo][4:bar][5:baz]');
     }
+
+    ['@test it should iterate over holes in native arrays']() {
+      let sparseArray = [];
+      sparseArray[3] = 'foo';
+      sparseArray[4] = 'bar';
+
+      this.render(
+        strip`
+      {{#each this.list as |value key|}}
+        [{{key}}:{{value}}]
+      {{/each}}`,
+        { list: sparseArray }
+      );
+
+      this.assertText('[0:][1:][2:][3:foo][4:bar]');
+
+      this.assertStableRerender();
+
+      runTask(() => {
+        sparseArray.push('baz');
+        notifyPropertyChange(sparseArray, '[]');
+      });
+
+      this.assertText('[0:][1:][2:][3:foo][4:bar][5:baz]');
+    }
   }
 );
 

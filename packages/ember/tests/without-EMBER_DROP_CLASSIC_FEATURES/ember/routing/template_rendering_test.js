@@ -13,13 +13,13 @@ import { setComponentTemplate } from '@glimmer/manager';
 import { service } from '@ember/service';
 import { precompileTemplate } from '@ember/template-compilation';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   /* eslint-disable no-console */
 
   let originalConsoleError;
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Route - template rendering',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Route - template rendering',
     class extends ApplicationTestCase {
       constructor() {
         super(...arguments);

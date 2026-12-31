@@ -32,9 +32,9 @@ import {
   uniqBy,
 } from '@ember/object/computed';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: computed macros - decorators - assertions',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: computed macros - decorators - assertions',
     class extends AbstractTestCase {
       ['@test and throws an error if used without parameters']() {
         expectAssertion(() => {

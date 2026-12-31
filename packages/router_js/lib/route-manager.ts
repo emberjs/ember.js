@@ -88,22 +88,56 @@ export interface RouteManagement {
 
 type Invokable = globalThis.Promise<object> | object;
 
-const INVOKABLES = new WeakMap<object, Invokable>();
-export function invokableFor<B extends object>(
-  manager: { getInvokable(bucket: B): globalThis.Promise<object> },
+interface InvokableSource<B> {
+  getInvokable(bucket: B): globalThis.Promise<object>;
+}
+
+// Marks a route whose invokable failed to load.
+const FAILED = Symbol('FAILED');
+
+const INVOKABLES = new WeakMap<object, Invokable | typeof FAILED>();
+
+function startLoading<B extends object>(
+  manager: InvokableSource<B>,
   bucket: B
-): Invokable {
+): globalThis.Promise<object> {
+  let promise = manager.getInvokable(bucket);
+  INVOKABLES.set(bucket, promise);
+  promise.then(
+    (value) => INVOKABLES.set(bucket, value),
+    () => INVOKABLES.set(bucket, FAILED)
+  );
+  return promise;
+}
+
+/**
+  Loads a route's invokable when the route is entered. An invokable that is
+  loading or loaded is used again. One that failed to load is loaded again.
+ */
+export function loadInvokable<B extends object>(manager: InvokableSource<B>, bucket: B): Invokable {
   let invokable = INVOKABLES.get(bucket);
-  if (invokable === undefined) {
-    let promise = manager.getInvokable(bucket);
-    invokable = promise;
-    INVOKABLES.set(bucket, invokable);
-    promise.then(
-      (value) => INVOKABLES.set(bucket, value),
-      () => {}
-    );
+  if (invokable === undefined || invokable === FAILED) {
+    return startLoading(manager, bucket);
   }
   return invokable;
+}
+
+/**
+  The invokable to render for a route: the loaded invokable, a promise while it
+  is loading, or `undefined` if it failed to load.
+
+  Rendering does not load a failed invokable again. Otherwise a route whose
+  invokable keeps failing would be loaded on every render.
+ */
+export function invokableFor<B extends object>(
+  manager: InvokableSource<B>,
+  bucket: B
+): Invokable | undefined {
+  let invokable = INVOKABLES.get(bucket);
+  if (invokable === FAILED) {
+    return undefined;
+  }
+  return invokable ?? startLoading(manager, bucket);
 }
 
 // -- Navigation state ---------------------------------------------------------
@@ -160,6 +194,12 @@ export interface AsyncNavigationState {
 export interface ClassicInteropArgs {
   transition: Transition;
   internalRouteInfo: InternalRouteInfo<any>;
+  /**
+    Set when the router checked that the transition was not aborted in the
+    same turn of the promise queue in which it calls `enter`, right after the
+    route's manager loaded. The manager can leave out its own first check.
+   */
+  abortCheckedThisTurn?: boolean;
 }
 
 // -- Hook argument shapes -----------------------------------------------------
@@ -212,6 +252,13 @@ export type ClassicDidEnterState = DidEnterState &
       "update").
      */
     enter: boolean;
+    /**
+      `true` if the navigation follows the v7.4.2 rules, by which a route is
+      not set up once its transition has been aborted. `false` if it follows
+      the new rules, by which a route that is entered is always set up.
+      See "Two sets of rules" in router.ts.
+     */
+    stopIfAborted: boolean;
   };
 
 export type ClassicWillExitState = WillExitState &
@@ -445,7 +492,7 @@ export interface RouteManagerWithClassicInterop<
   triggerErrorEvent(
     bucket: Bucket,
     transition: Transition,
-    error: Error,
+    error: unknown,
     originBucket: RouteStateBucket | undefined
   ): void;
 

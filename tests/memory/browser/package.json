@@ -1,0 +1,7 @@
+{
+  "name": "ember-memory-browser",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Heap snapshots of the ember-source browser test suite in Chrome"
+}

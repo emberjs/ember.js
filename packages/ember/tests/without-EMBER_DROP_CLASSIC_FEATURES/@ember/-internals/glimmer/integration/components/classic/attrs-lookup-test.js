@@ -14,10 +14,10 @@ import {
 } from '../../../../../../../../../@ember/-internals/glimmer/tests/utils/helpers';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   if (!DEPRECATIONS.DEPRECATE_EMBER_COMPONENT.isRemoved) {
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: Components test: attrs lookup (classic component)',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Components test: attrs lookup (classic component)',
       class extends RenderingTestCase {
         ['@test it should be able to lookup attrs without `attrs.` - template access']() {
           expectClassicComponentDeprecation();

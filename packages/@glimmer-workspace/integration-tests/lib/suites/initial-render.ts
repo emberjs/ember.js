@@ -1,6 +1,6 @@
 import type { SimpleElement } from '@glimmer/interfaces';
 import { htmlSafe } from '@ember/template';
-import { NS_SVG } from '@glimmer/constants';
+import { NS_HTML, NS_MATHML, NS_SVG } from '@glimmer/constants';
 import { castToBrowser, checkNode, unwrap } from '@glimmer/debug-util';
 import { strip } from '@glimmer/util';
 
@@ -698,6 +698,82 @@ export class InitialRenderSuite extends RenderTest {
     }
 
     this.assertStableRerender();
+  }
+
+  // In the rehydration run the browser parses the server output, so these also
+  // check that Glimmer's namespace is the one the HTML parser gives.
+  assertNamespaces(namespaces: Record<string, string>) {
+    let root = castToBrowser(this.element, 'HTML');
+    for (let [selector, ns] of Object.entries(namespaces)) {
+      this.assert.strictEqual(root.querySelector(selector)?.namespaceURI, ns, selector);
+    }
+  }
+
+  @test
+  '<svg> and <math> in an SVG HTML integration point get their own namespace'() {
+    this.render(
+      '<svg><foreignObject><math><mi id="a">x</mi></math><svg id="b"><circle /></svg><div id="d"></div></foreignObject><desc><math><mi id="c">y</mi></math></desc></svg>'
+    );
+
+    this.assertNamespaces({
+      '#a': NS_MATHML,
+      '#b': NS_SVG,
+      circle: NS_SVG,
+      '#c': NS_MATHML,
+      '#d': NS_HTML,
+    });
+  }
+
+  @test
+  'children of MathML text integration points follow the HTML rules'() {
+    this.render(
+      '<math><mtext><svg id="a"><circle /></svg></mtext><mi><b>x</b></mi><mo><span>+</span></mo><mn><i>1</i></mn><ms><u>s</u></ms><mtext><mglyph></mglyph><malignmark></malignmark><mi id="b">z</mi></mtext></math>'
+    );
+
+    this.assertNamespaces({
+      '#a': NS_SVG,
+      circle: NS_SVG,
+      b: NS_HTML,
+      span: NS_HTML,
+      i: NS_HTML,
+      u: NS_HTML,
+      mglyph: NS_MATHML,
+      malignmark: NS_MATHML,
+      '#b': NS_HTML,
+    });
+  }
+
+  @test
+  'children of <annotation-xml> follow its encoding'() {
+    this.render(
+      '<math><semantics><mi>x</mi><annotation-xml><svg id="a"></svg></annotation-xml><annotation-xml encoding="text/html"><span>x</span></annotation-xml><annotation-xml encoding="application/xhtml+xml"><p>x</p></annotation-xml><annotation-xml encoding="TEXT/HTML"><em>x</em></annotation-xml><annotation-xml encoding="application/mathml+xml"><mi id="b">x</mi></annotation-xml><annotation-xml><mi id="c">x</mi><sVg id="d"></sVg></annotation-xml></semantics></math>'
+    );
+
+    this.assertNamespaces({
+      '#a': NS_SVG,
+      span: NS_HTML,
+      p: NS_HTML,
+      em: NS_HTML,
+      '#b': NS_MATHML,
+      '#c': NS_MATHML,
+      '#d': NS_SVG,
+    });
+  }
+
+  @test
+  '<math> inside other SVG elements is SVG, and <svg> inside other MathML elements is MathML'() {
+    this.render(
+      '<svg><g><math id="a"></math></g></svg><math><mrow><svg id="b"></svg></mrow></math>'
+    );
+
+    this.assertNamespaces({ '#a': NS_SVG, '#b': NS_MATHML });
+  }
+
+  @test
+  'SVG integration points are matched case-insensitively'() {
+    this.render('<svg><foreignobject><math><mi id="a">x</mi></math></foreignobject></svg>');
+
+    this.assertNamespaces({ '#a': NS_MATHML });
   }
 
   @test

@@ -1,7 +1,6 @@
-import EmberObject from '@ember/object';
 import { assert } from '@ember/debug';
 import type { default as EmberLocation, UpdateCallback } from '@ember/routing/location';
-import { escapeRegExp } from './lib/location-utils';
+import { escapeRegExp, LocationBase } from './lib/location-utils';
 
 /**
 @module @ember/routing/none-location
@@ -20,11 +19,10 @@ import { escapeRegExp } from './lib/location-utils';
   @extends EmberObject
   @protected
 */
-export default class NoneLocation extends EmberObject implements EmberLocation {
+export default class NoneLocation extends LocationBase implements EmberLocation {
   updateCallback?: UpdateCallback;
 
-  // Set in reopen so it can be overwritten with extend
-  declare path: string;
+  path = '';
 
   /**
     Will be pre-pended to path.
@@ -33,12 +31,9 @@ export default class NoneLocation extends EmberObject implements EmberLocation {
     @property rootURL
     @default '/'
   */
-  // Set in reopen so it can be overwritten with extend
-  declare rootURL: string;
+  rootURL = '/';
 
   initState(): void {
-    this._super(...arguments);
-
     let { rootURL } = this;
 
     // This assert doesn't have anything to do with state initialization,
@@ -126,8 +121,3 @@ export default class NoneLocation extends EmberObject implements EmberLocation {
     return rootURL + url;
   }
 }
-
-NoneLocation.reopen({
-  path: '',
-  rootURL: '/',
-});

@@ -67,7 +67,7 @@ change tracking is up to the host environment.
 
 For example, Ember.js uses key-value observing (KVO) to detect changes while
 Glimmer.js uses [tracked
-properties](https://glimmerjs.com/guides/tracked-properties). Using the
+properties](https://guides.emberjs.com/release/in-depth-topics/autotracking-in-depth/). Using the
 low-level [`Reference`](#reference) API, host environments could additionally
 model Angular-style dirty checking, React-style `setState()`, and more.
 

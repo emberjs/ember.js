@@ -33,7 +33,7 @@ import { ENV } from '@ember/-internals/environment';
 import { captureRenderTree } from '@ember/debug';
 import type { CapturedRenderNode } from '@glimmer/interfaces';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   class RenderComponentTestCase extends AbstractStrictTestCase {
     declare component: (RenderResult & { rerender: () => void }) | undefined;
     owner: Owner;
@@ -91,7 +91,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Strict Mode - RenderComponentTestCase',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Strict Mode - RenderComponentTestCase',
     class extends RenderComponentTestCase {
       async afterEach() {
         if (this.component) {
@@ -201,7 +201,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Strict Mode - renderComponent (direct)',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Strict Mode - renderComponent (direct)',
     class extends AbstractStrictTestCase {
       get element() {
         return document.querySelector('#qunit-fixture')!;
@@ -265,7 +265,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Strict Mode - renderComponent',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Strict Mode - renderComponent',
     class extends RenderComponentTestCase {
       async afterEach() {
         if (this.component) {
@@ -1091,7 +1091,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Strict Mode <-> Loose Mode - renderComponent',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Strict Mode <-> Loose Mode - renderComponent',
     class extends RenderComponentTestCase {
       async '@test incidentally invoked loose-mode components can still resolve helpers'() {
         this.owner.register('helper:a-helper', (str: string) => str.toUpperCase());
@@ -1171,7 +1171,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Strict Mode - renderComponent - built ins',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Strict Mode - renderComponent - built ins',
     class extends RenderComponentTestCase {
       async '@test Can use Input'() {
         let Root = setComponentTemplate(

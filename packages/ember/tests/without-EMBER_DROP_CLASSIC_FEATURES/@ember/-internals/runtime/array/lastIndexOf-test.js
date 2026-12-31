@@ -5,7 +5,7 @@ import {
   newFixture,
 } from '../../../../../../../@ember/-internals/runtime/tests/helpers/array';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   class LastIndexOfTests extends AbstractTestCase {
     "@test should return index of object's last occurrence"() {
       let expected = newFixture(3);
@@ -79,5 +79,5 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     }
   }
 
-  runArrayTests('without EMBER_DROP_CLASSIC_FEATURES: lastIndexOf', LastIndexOfTests);
+  runArrayTests('without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: lastIndexOf', LastIndexOfTests);
 }

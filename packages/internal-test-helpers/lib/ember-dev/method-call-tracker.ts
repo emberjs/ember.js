@@ -83,7 +83,14 @@ export default class MethodCallTracker {
     }
 
     if (!DEBUG) {
-      assert.ok(true, `calls to Ember.${methodName} disabled in production builds.`);
+      /**
+       * Debug builds add one assertion per expected message,
+       * so production adds the same count to keep `assert.expect()` equal.
+       */
+      let count = isExpectingNoCalls ? 1 : expectedMessages.length;
+      for (let n = 0; n < count; n++) {
+        assert.ok(true, `calls to Ember.${methodName} disabled in production builds.`);
+      }
       return;
     }
 

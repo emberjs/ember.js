@@ -3,11 +3,11 @@ import Service from '@ember/service';
 import { run } from '@ember/runloop';
 import type ApplicationInstance from '@ember/application/instance';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   const { module, test } = QUnit;
 
   module(
-    'without EMBER_DROP_CLASSIC_FEATURES: strict-resolver | Application with modules',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: strict-resolver | Application with modules',
     function (hooks) {
       let app: Application | undefined;
       let instance: ApplicationInstance | undefined;

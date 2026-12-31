@@ -23,10 +23,10 @@ import { template } from '@ember/template-compiler/runtime';
 import { setComponentTemplate } from '@glimmer/manager';
 import { precompileTemplate } from '@ember/template-compilation';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   if (!DEPRECATIONS.DEPRECATE_EMBER_COMPONENT.isRemoved) {
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: Components test: curly components (classic component)',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Components test: curly components (classic component)',
       class extends ClassicRenderingTestCase {
         ['@test it can have a custom id and it is not bound']() {
           expectClassicComponentDeprecation();

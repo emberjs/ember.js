@@ -17,12 +17,12 @@ moduleFor(
         class extends NoneLocation {
           setURL(path) {
             testCase.state.push(path);
-            this.set('path', path);
+            this.path = path;
           }
 
           replaceURL(path) {
             testCase.state.splice(testCase.state.length - 1, 1, path);
-            this.set('path', path);
+            this.path = path;
           }
         }
       );

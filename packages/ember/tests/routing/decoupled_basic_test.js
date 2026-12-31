@@ -6,13 +6,11 @@ import { precompileTemplate } from '@ember/template-compilation';
 import Route from '@ember/routing/route';
 import NoneLocation from '@ember/routing/none-location';
 import HistoryLocation from '@ember/routing/history-location';
-import { set } from '@ember/object';
 import {
   moduleFor,
   ApplicationTestCase,
   getTextOf,
   ModuleBasedTestResolver,
-  runDestroy,
   runTask,
   expectDeprecation,
 } from 'internal-test-helpers';
@@ -334,7 +332,7 @@ moduleFor(
 
         router.location.setURL = function (path) {
           urlSetCount++;
-          set(this, 'path', path);
+          this.path = path;
         };
 
         assert.equal(urlSetCount, 0);
@@ -392,21 +390,26 @@ moduleFor(
     ['@test using replaceWith calls location.replaceURL if available'](assert) {
       let setCount = 0;
       let replaceCount = 0;
+      this.add(
+        'location:test',
+        class extends NoneLocation {
+          setURL(path) {
+            setCount++;
+            this.path = path;
+          }
+
+          replaceURL(path) {
+            replaceCount++;
+            this.path = path;
+          }
+        }
+      );
+
       this.subclass(
         'router:main',
         (Router) =>
           class extends Router {
-            location = NoneLocation.create({
-              setURL(path) {
-                setCount++;
-                set(this, 'path', path);
-              },
-
-              replaceURL(path) {
-                replaceCount++;
-                set(this, 'path', path);
-              },
-            });
+            location = 'test';
           }
       );
 
@@ -431,16 +434,21 @@ moduleFor(
     ['@test using replaceWith calls setURL if location.replaceURL is not defined'](assert) {
       let setCount = 0;
 
+      this.add(
+        'location:test',
+        class extends NoneLocation {
+          setURL(path) {
+            setCount++;
+            this.path = path;
+          }
+        }
+      );
+
       this.subclass(
         'router:main',
         (Router) =>
           class extends Router {
-            location = NoneLocation.create({
-              setURL(path) {
-                setCount++;
-                set(this, 'path', path);
-              },
-            });
+            location = 'test';
           }
       );
 
@@ -684,37 +692,35 @@ moduleFor(
     ['@test Router accounts for rootURL on page load when using history location'](assert) {
       let rootURL = window.location.pathname + '/app';
       let postsTemplateRendered = false;
-      let setHistory;
 
-      setHistory = function (obj, path) {
-        set(obj, 'history', { state: { path: path } });
-      };
+      this.add(
+        'location:history-test',
+        class extends HistoryLocation {
+          initState() {
+            let path = rootURL + '/posts';
 
-      let location = HistoryLocation.create({
-        initState() {
-          let path = rootURL + '/posts';
+            this.history = { state: { path } };
+            this.location = {
+              pathname: path,
+              href: 'http://localhost/' + path,
+            };
+          }
 
-          setHistory(this, path);
-          set(this, 'location', {
-            pathname: path,
-            href: 'http://localhost/' + path,
-          });
-        },
+          replaceState(path) {
+            this.history = { state: { path } };
+          }
 
-        replaceState(path) {
-          setHistory(this, path);
-        },
-
-        pushState(path) {
-          setHistory(this, path);
-        },
-      });
+          pushState(path) {
+            this.history = { state: { path } };
+          }
+        }
+      );
 
       this.subclass(
         'router:main',
         (Router) =>
           class extends Router {
-            location = location;
+            location = 'history-test';
 
             rootURL = rootURL;
           }
@@ -737,9 +743,6 @@ moduleFor(
 
       return this.visit('/').then(() => {
         assert.ok(postsTemplateRendered, 'Posts route successfully stripped from rootURL');
-
-        runDestroy(location);
-        location = null;
       });
     }
 

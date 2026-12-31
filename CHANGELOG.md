@@ -1,20 +1,56 @@
 # Ember Changelog
 
-## v7.5.0-beta.4 (December 1, 2026)
+## v7.6.0-beta.1 (December 11, 2026)
 
-- [#21807](https://github.com/emberjs/ember.js/pull/21807) [BUGFIX] Allow a component as a mounted engine's application template
+- [#21630](https://github.com/emberjs/ember.js/pull/21630) [DEPRECATION] Deprecate the default export of `@ember/component` per [RFC #1216](https://rfcs.emberjs.com/id/1216-deprecate-ember-component/). Use `@glimmer/component`.
+- [#21804](https://github.com/emberjs/ember.js/pull/21804) [BUGFIX] Fix a memory leak: Tracked collections now do not retain keys on read
+- [#21718](https://github.com/emberjs/ember.js/pull/21718) [BUGFIX] Duplicate attributes and arguments should be syntax errors
+- [#21795](https://github.com/emberjs/ember.js/pull/21795) [BUGFIX] Rehydrate properties and inserted nodes as a client render does
+- [#21828](https://github.com/emberjs/ember.js/pull/21828) [BUGFIX] Allow engine routes without a serialize method
+- [#21830](https://github.com/emberjs/ember.js/pull/21830) [BUGFIX] Build nested routable engines from the engine that mounts them
+- [#21870](https://github.com/emberjs/ember.js/pull/21870) [BUGFIX] Fix Glint types of class-based helpers (export Helper as a class again)
+- [#21881](https://github.com/emberjs/ember.js/pull/21881) [BUGFIX] Give a clear error to users when removed private API OutletView is used
+  * `ember-source` >= 7.5.0 requires `@ember/test-helpers` >= 5.5.1 because previous versions of `@ember/test-helpers` used this removed private API
+- [#21800](https://github.com/emberjs/ember.js/pull/21800) [PERFORMANCE] Render blocks again without a throwaway render result
+- [#21826](https://github.com/emberjs/ember.js/pull/21826) [PERFORMANCE] Skip `new URL()` when sanitizing attribute values that have no scheme
+- [#21859](https://github.com/emberjs/ember.js/pull/21859) [PERFORMANCE] Let a destroyed render be freed by a minor GC
+- [#21860](https://github.com/emberjs/ember.js/pull/21860) [PERFORMANCE] Let an instance with a @cached getter be freed by a minor GC
+- [#21803](https://github.com/emberjs/ember.js/pull/21803) [PERFORMANCE] Add a memory benchmark
+- [#21785](https://github.com/emberjs/ember.js/pull/21785) [DOC] Fix router location and cancelRouterSetup docs
+- [#21790](https://github.com/emberjs/ember.js/pull/21790) [DOC] Remove the classic Component from API docs of non-deprecated APIs
+- [#21816](https://github.com/emberjs/ember.js/pull/21816) [INTERNAL] Copy tests that rely upon classic into the without-EMBER_DROP_CLASSIC_FEATURES directory. This allows modernization of the test suite in-place without losing coverage.
+- [#21818](https://github.com/emberjs/ember.js/pull/21818) [INTERNAL] Copy the non-strict-mode template tests into non-strict-mode-templates directory. This allows modernization of the test suite in-place without losing coverage.
+- [#21761](https://github.com/emberjs/ember.js/pull/21761) Check published packages with publint and arethetypeswrong
+- [#21796](https://github.com/emberjs/ember.js/pull/21796) Remove the private Service.isServiceFactory
+- [#21806](https://github.com/emberjs/ember.js/pull/21806) Remove the unused is*Factory static markers
 
-## v7.5.0-beta.3 (November 16, 2026)
+### Future Features
 
-- [#21771](https://github.com/emberjs/ember.js/pull/21771) [BUGFIX] LinkTo: do not read unknown properties from models
+ In [#21726](https://github.com/emberjs/ember.js/pull/21726) we have introduced an _unstable_ build flag, `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES` as progress towards [RFC #1234](https://rfcs.emberjs.com/id/1234-deprecate-ember-object) and [RFC #1247](https://rfcs.emberjs.com/id/1247-build-time-feature-flags). 
+ We would appreciate feedback from those willing to experiment with enabling the `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES` flag.
+ The work is incomplete and the results of toggling this flag will change as more work is completed and bugs are found.
+ 
+ To try out the flag, follow [these instructions](https://gist.github.com/NullVoxPopuli/fa86c3b55e58d0050235784731b8cb7c).
 
-## v7.5.0-beta.2 (November 4, 2026)
+ Toggling the flag has these effects:
+  - [#21737](https://github.com/emberjs/ember.js/pull/21737) Make Service a plain class with UNSTABLE_EMBER_DROP_CLASSIC_FEATURES
+  - [#21738](https://github.com/emberjs/ember.js/pull/21738) Make Helper a plain class with UNSTABLE_EMBER_DROP_CLASSIC_FEATURES
+  - [#21739](https://github.com/emberjs/ember.js/pull/21739) Base Route on a plain class with UNSTABLE_EMBER_DROP_CLASSIC_FEATURES
+  - [#21740](https://github.com/emberjs/ember.js/pull/21740) Drop the computed macro exports with UNSTABLE_EMBER_DROP_CLASSIC_FEATURES
+  - [#21741](https://github.com/emberjs/ember.js/pull/21741) Drop the public mixin exports with UNSTABLE_EMBER_DROP_CLASSIC_FEATURES
+  - [#21744](https://github.com/emberjs/ember.js/pull/21744) Drop the computed exports with UNSTABLE_EMBER_DROP_CLASSIC_FEATURES
+  - [#21774](https://github.com/emberjs/ember.js/pull/21774) Stop using classic features for query params and route internals
+  - [#21832](https://github.com/emberjs/ember.js/pull/21832) Make EngineInstance and ApplicationInstance plain classes with UNSTABLE_EMBER_DROP_CLASSIC_FEATURES
+  - [#21833](https://github.com/emberjs/ember.js/pull/21833) Make DataAdapter and ContainerDebugAdapter plain classes with UNSTABLE_EMBER_DROP_CLASSIC_FEATURES
+  - [#21835](https://github.com/emberjs/ember.js/pull/21835) Make the locations plain classes with UNSTABLE_EMBER_DROP_CLASSIC_FEATURES
+  - [#21836](https://github.com/emberjs/ember.js/pull/21836) Drop the classic Component export with UNSTABLE_EMBER_DROP_CLASSIC_FEATURES
+  - [#21837](https://github.com/emberjs/ember.js/pull/21837) Make the test Adapter a plain class with UNSTABLE_EMBER_DROP_CLASSIC_FEATURES
+  - [#21838](https://github.com/emberjs/ember.js/pull/21838) Make EventDispatcher a plain class with UNSTABLE_EMBER_DROP_CLASSIC_FEATURES
+  - [#21822](https://github.com/emberjs/ember.js/pull/21822) Drop the remaining computed macro exports with UNSTABLE_EMBER_DROP_CLASSIC_FEATURES
+  - [#21805](https://github.com/emberjs/ember.js/pull/21805) Drop dependentKeyCompat with UNSTABLE_EMBER_DROP_CLASSIC_FEATURES
 
-- [#21762](https://github.com/emberjs/ember.js/pull/21762) [BUGFIX] Render {{outlet}} inside components again
-- [#21778](https://github.com/emberjs/ember.js/pull/21778) [BUGFIX] correct the destroyable hierarchy in base renderer
-- [#21782](https://github.com/emberjs/ember.js/pull/21782) [BUGFIX] backport assorted renderer and outlet fixes
 
-## v7.5.0-beta.1 (October 28, 2026)
+## v7.5.0 (December 10, 2026)
 
 - [#21460](https://github.com/emberjs/ember.js/pull/21460) [FEATURE] Implement the Route Manager API per [RFC #1169](https://rfcs.emberjs.com/id/1169-route-manager-api/).
 - [#21517](https://github.com/emberjs/ember.js/pull/21517) [DEPRECATION] Deprecate `send` and `TargetActionSupport` mixins and related per [RFC #1041](https://rfcs.emberjs.com/id/1041-deprecate-target-action-support/).
@@ -25,7 +61,16 @@
 - [#21688](https://github.com/emberjs/ember.js/pull/21688) [DEPRECATION] Deprecate classic computed property macros from `@ember/object/computed` per [RFC #1234](https://github.com/emberjs/rfcs/pull/1234).
 - [#21588](https://github.com/emberjs/ember.js/pull/21588) [DEPRECATION] Deprecate the `Observable`, `Enumerable`, `MutableEnumerable`, `EmberArray`, `MutableArray`, `NativeArray`, `ControllerMixin`, `ActionHandler`, `ProxyMixin`, `ContainerProxyMixin`, and `RegistryProxyMixin` mixins per [RFC #1116](https://rfcs.emberjs.com/id/1116-deprecate-mixins/).
 - [#21687](https://github.com/emberjs/ember.js/pull/21687) [DEPRECATION] Deprecate `A()`, array computed macros, and Ember array methods on array-valued query parameters per [RFC #1114](https://rfcs.emberjs.com/id/1114-deprecate-ember-array/).
-- [#21635](https://github.com/emberjs/ember.js/pull/21635) [BUGFIX] Fix parser crashes and mis-parsed HTML comments and closing tags
+- [#21881](https://github.com/emberjs/ember.js/pull/21881) [BUGFIX] Give a clear error to users when removed private API OutletView is used
+  * `ember-source` >= 7.5.0 requires `@ember/test-helpers` >= 5.5.1 because previous versions of `@ember/test-helpers` used this removed private API
+- [#21807](https://github.com/emberjs/ember.js/pull/21807) [BUGFIX] Allow a component as a mounted engine's application template
+- [#21771](https://github.com/emberjs/ember.js/pull/21771) [BUGFIX] LinkTo: do not read unknown properties from models
+- [#21825](https://github.com/emberjs/ember.js/pull/21825) [BUGFIX] Clear the renderComponent target without innerHTML
+- [#21849](https://github.com/emberjs/ember.js/pull/21849) [BUGFIX] Let a route be destroyed before its router is set up
+- [#21862](https://github.com/emberjs/ember.js/pull/21862) [BUGFIX] Render routes when their transition settles
+- [#21762](https://github.com/emberjs/ember.js/pull/21762) [BUGFIX] Render {{outlet}} inside components again
+- [#21778](https://github.com/emberjs/ember.js/pull/21778) [BUGFIX] Fix the destroyable hierarchy in base renderer
+- [#21779](https://github.com/emberjs/ember.js/pull/21779) [BUGFIX] Test that the owner releases a root whose first render threw
 - [#21636](https://github.com/emberjs/ember.js/pull/21636) [BUGFIX] @tracked accessor should dirty the SELF_TAG
 - [#21639](https://github.com/emberjs/ember.js/pull/21639) [BUGFIX] Modifier destruction order varied between dev and prod
 - [#21694](https://github.com/emberjs/ember.js/pull/21694) [BUGFIX] Do not hide a change after a read of a dependentKeyCompat getter

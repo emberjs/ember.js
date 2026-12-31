@@ -327,16 +327,12 @@ function routeManagerTests(scenarios: Scenarios, appName: string) {
                   let startedWhilePending = modelStarts.slice();
 
                   resolveParentModel('PARENT-CTX');
-                  await waitUntil(() => document.querySelector(routeSelector('reactive-context')), {
-                    timeout: 2000,
-                  });
+                  // Long enough for the router to have rendered, if it rendered early.
+                  await new Promise((resolve) => setTimeout(resolve, 50));
 
-                  assert
-                    .dom('[data-test-current-route-name]')
-                    .hasText(
-                      'reactive-context',
-                      'currentRouteName reflects the deepest progressively rendered route'
-                    );
+                  let renderedWhilePending = Boolean(
+                    document.querySelector(routeSelector('reactive-context'))
+                  );
 
                   resolveChildModel('CHILD-CTX');
                   await settled();
@@ -345,6 +341,10 @@ function routeManagerTests(scenarios: Scenarios, appName: string) {
                     'reactive-context',
                     'reactive-context.child',
                   ]);
+                  assert.false(renderedWhilePending, 'the parent did not render while the child was pending');
+                  assert
+                    .dom('[data-test-current-route-name]')
+                    .hasText('reactive-context.child', 'currentRouteName is the settled route');
                   assertChain(assert, [
                     ['reactive', 'reactive-context', 'PARENT-CTX'],
                     ['reactive', 'reactive-context.child', 'CHILD-CTX'],

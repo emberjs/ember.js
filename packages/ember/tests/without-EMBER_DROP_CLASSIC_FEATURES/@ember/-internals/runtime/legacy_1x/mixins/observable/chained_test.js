@@ -10,7 +10,7 @@ import {
 } from 'internal-test-helpers';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let EMBER_A = DEPRECATIONS.DEPRECATE_EMBER_ARRAY_A;
 
   /*
@@ -25,7 +25,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
 */
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Ember.Observable - Observing with @each',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Ember.Observable - Observing with @each',
     class extends AbstractTestCase {
       async [`${testUnless(
         EMBER_A.isRemoved

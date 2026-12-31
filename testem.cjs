@@ -1,4 +1,19 @@
 const FailureOnlyReporter = require('testem-failure-only-reporter');
+const TapReporter = require('testem/lib/reporters/tap_reporter');
+
+/**
+ * Also prints the passing memory test, because its log holds the heap
+ * numbers from setup-memory-check.ts.
+ */
+class Reporter extends FailureOnlyReporter {
+  display(prefix, result) {
+    if (result.passed && result.name.startsWith('Memory:')) {
+      TapReporter.prototype.display.call(this, prefix, result);
+    }
+
+    super.display(prefix, result);
+  }
+}
 
 const variants = [
   // When true, even deprecations that are not yet at the "enabled" version will
@@ -33,7 +48,7 @@ module.exports = {
   cwd: 'dist',
   timeout: 540,
   parallel: 1,
-  reporter: FailureOnlyReporter,
+  reporter: Reporter,
   disable_watching: true,
   launch_in_ci: ['Chrome'],
   launch_in_dev: ['Chrome'],
@@ -50,6 +65,9 @@ module.exports = {
         '--mute-audio',
         '--remote-debugging-port=0',
         '--window-size=1440,900',
+        /** For the heap check in setup-memory-check.ts. */
+        '--js-flags=--expose-gc',
+        '--enable-precise-memory-info',
       ].filter(Boolean),
     },
   },

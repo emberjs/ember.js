@@ -14,11 +14,11 @@ import {
 
 /*
   The flag is a build-time value. Build with
-  `EMBER_DROP_CLASSIC_FEATURES=true` to run these modules.
+  `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES=true` to run these modules.
 */
-if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'EMBER_DROP_CLASSIC_FEATURES build flag: Route',
+    'UNSTABLE_EMBER_DROP_CLASSIC_FEATURES build flag: Route',
     class extends AbstractTestCase {
       ['@test Route does not extend EmberObject'](assert) {
         let base = Object.getPrototypeOf(Route.prototype);
@@ -51,6 +51,18 @@ if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
         assert.strictEqual(route.session, owner.lookup('service:session'));
 
         runDestroy(owner);
+      }
+
+      ['@test create() assigns its properties after the class fields'](assert) {
+        class MainRoute extends Route {
+          name = 'field';
+          other = 'field';
+        }
+
+        let route = MainRoute.create({ name: 'prop' });
+
+        assert.strictEqual(route.name, 'prop', 'the property replaces the class field');
+        assert.strictEqual(route.other, 'field', 'a class field without a property stays');
       }
 
       ['@test a destructor runs once when the owner is destroyed'](assert) {
@@ -143,7 +155,7 @@ if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'EMBER_DROP_CLASSIC_FEATURES build flag: Route in an application',
+    'UNSTABLE_EMBER_DROP_CLASSIC_FEATURES build flag: Route in an application',
     class extends ApplicationTestCase {
       async ['@test model hooks, query params and actions work'](assert) {
         this.router.map(function () {

@@ -12,10 +12,10 @@ import EmberObject from '@ember/object';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 import { Component } from '../../../../../../../../../@ember/-internals/glimmer/tests/utils/helpers';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   if (!DEPRECATIONS.DEPRECATE_EMBER_COMPONENT.isRemoved) {
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: Components test: send (classic component)',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Components test: send (classic component)',
       class extends RenderingTestCase {
         [`${testUnless(
           DEPRECATIONS.DEPRECATE_TARGET_ACTION_SUPPORT.isRemoved

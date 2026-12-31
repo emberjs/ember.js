@@ -110,7 +110,7 @@ declare const SIGNATURE: unique symbol;
   @public
   @since 1.13.0
 */
-interface Helper<S = unknown> {
+interface ClassicHelper<S = unknown> {
   /**
     Override this function when writing a class-based helper.
 
@@ -122,7 +122,7 @@ interface Helper<S = unknown> {
   */
   compute(positional: Positional<S>, named: Named<S>): Return<S>;
 }
-class Helper<S = unknown> extends FrameworkObject {
+class ClassicHelper<S = unknown> extends FrameworkObject {
   static [IS_CLASSIC_HELPER] = true;
 
   // `packages/ember/index.js` was setting `Helper.helper`. This seems like
@@ -189,7 +189,7 @@ class Helper<S = unknown> extends FrameworkObject {
 }
 
 /**
-  The `Helper` base class when the `EMBER_DROP_CLASSIC_FEATURES` build flag
+  The `Helper` base class when the `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES` build flag
   is set. It extends no other class.
 
   The owner passes itself to the constructor. `invokeHelper` can create a
@@ -205,7 +205,7 @@ class PlainHelper {
     this: new (owner: InternalOwner | undefined) => T,
     props: object
   ): T {
-    return new this(getOwner(props));
+    return Object.assign(new this(getOwner(props)), props);
   }
 
   [RECOMPUTE_TAG]: DirtyableTag = createTag();
@@ -221,12 +221,18 @@ class PlainHelper {
   }
 }
 
-const ExportedHelper = (
-  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? PlainHelper : Helper
-) as typeof Helper;
-type ExportedHelper<S = unknown> = Helper<S>;
+const HelperBase = (
+  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES ? PlainHelper : ClassicHelper
+) as typeof ClassicHelper;
 
-export default ExportedHelper;
+/**
+  A class declaration, not a cast constant, so that a module augmentation
+  of `@ember/component/helper` (Glint adds its invoke types this way)
+  merges with the default export.
+*/
+class Helper<S = unknown> extends HelperBase<S> {}
+
+export default Helper;
 
 interface ClassicHelperStateBucket {
   instance: HelperInstance<unknown>;
@@ -267,7 +273,7 @@ class ClassicHelperManager implements HelperManager<ClassicHelperStateBucket> {
           let cast = instance as HelperInstance<unknown>;
           return (
             typeof cast.compute === 'function' &&
-            (Boolean(import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) ||
+            (Boolean(import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) ||
               typeof cast.destroy === 'function')
           );
         }
@@ -306,7 +312,7 @@ function isFactoryManager(obj: unknown): obj is InternalFactoryManager<object> {
 
 setHelperManager((owner: InternalOwner | undefined): ClassicHelperManager => {
   return new ClassicHelperManager(owner);
-}, ExportedHelper);
+}, Helper);
 
 ///////////
 

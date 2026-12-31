@@ -302,7 +302,7 @@ Sometimes a single test suite will fail, without giving any indication of a real
 
 Deprecations of public API must be the result of an [RFC](https://github.com/emberjs/rfcs#creating-an-rfc).
 
-Deprecations are defined in a central location, currently [packages/@ember/-internals/deprecation/index.ts](https://github.com/emberjs/ember.js/blob/main/packages/%40ember/-internals/deprecation/index.ts).
+Deprecations are defined in a central location, currently [packages/@ember/-internals/deprecations/index.ts](https://github.com/emberjs/ember.js/blob/main/packages/%40ember/-internals/deprecations/index.ts).
 
 To add a deprecation, you must add a new entry to the `deprecations` object in the `index.ts` file. The entry should be an object with the following properties:
 

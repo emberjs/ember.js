@@ -5,7 +5,7 @@ import {
   newFixture,
 } from '../../../../../../../@ember/-internals/runtime/tests/helpers/array';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   class PushObjectTests extends AbstractTestCase {
     '@test returns pushed object'() {
       let exp = newFixture(1)[0];
@@ -115,7 +115,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   runArrayTests(
-    'without EMBER_DROP_CLASSIC_FEATURES: pushObject',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: pushObject',
     PushObjectTests,
     'MutableArray',
     'NativeArray',

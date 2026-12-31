@@ -4,7 +4,7 @@ import Mixin from '@ember/object/mixin';
 import { moduleFor, AbstractTestCase, expectDeprecation } from 'internal-test-helpers';
 import { DEPRECATIONS } from '../../../../../../@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let classes = [
     class {
       static module(title) {
@@ -158,7 +158,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     .forEach((TestClass) => {
       moduleFor(
         TestClass.module(
-          'without EMBER_DROP_CLASSIC_FEATURES: @ember/-internals/metal/nativeDescDecorator'
+          'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: @ember/-internals/metal/nativeDescDecorator'
         ),
         class extends AbstractTestCase {
           ['@test defining a configurable property'](assert) {

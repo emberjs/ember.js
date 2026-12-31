@@ -2,15 +2,15 @@
 import Route from '@ember/routing/route';
 import Controller from '@ember/controller';
 import { tracked } from '@glimmer/tracking';
-import EmberObject from '@ember/object';
 import {
   moduleFor,
   ApplicationTestCase,
   getTextOf,
   defineSimpleModifier,
 } from 'internal-test-helpers';
-import { run } from '@ember/runloop';
+import { settled } from '@ember/test-helpers';
 import Component from '@glimmer/component';
+import templateOnly from '@ember/component/template-only';
 import { setComponentTemplate } from '@glimmer/manager';
 import { service } from '@ember/service';
 import { precompileTemplate } from '@ember/template-compilation';
@@ -42,14 +42,6 @@ moduleFor(
     teardown() {
       super.teardown();
       console.error = originalConsoleError;
-    }
-
-    get currentPath() {
-      let currentPath;
-      expectDeprecation(() => {
-        currentPath = this.applicationInstance.lookup('controller:application').get('currentPath');
-      }, 'Accessing `currentPath` on `controller:application` is deprecated, use the `currentPath` property on `service:router` instead.');
-      return currentPath;
     }
 
     async ['@test warn on URLs not included in the route set'](assert) {
@@ -234,7 +226,7 @@ moduleFor(
         'route:page',
         class extends Route {
           model(params) {
-            return EmberObject.create({ name: params.name });
+            return { name: params.name };
           }
         }
       );
@@ -270,13 +262,51 @@ moduleFor(
       assert.equal(insertionCount, 1, 'view should have inserted only once');
       let router = this.applicationInstance.lookup('router:main');
 
-      await run(() => router.transitionTo('page', EmberObject.create({ name: 'third' })));
+      router.transitionTo('page', { name: 'third' });
+      await settled();
 
       assert.equal(getTextOf(rootElement.querySelector('p')), 'third');
       assert.equal(insertionCount, 1, 'view should still have inserted only once');
     }
 
-    ['@test {{outlet}} works when created after initial render'](assert) {
+    async ["@test A route's model does not change again after the route renders"](assert) {
+      this.router.map(function () {
+        this.route('page', { path: '/page/:name' });
+      });
+
+      this.add(
+        'route:page',
+        class extends Route {
+          model(params) {
+            return { name: params.name };
+          }
+        }
+      );
+
+      let reads = 0;
+      this.add(
+        'component:model-name',
+        setComponentTemplate(
+          precompileTemplate('{{this.name}}'),
+          class extends Component {
+            get name() {
+              reads += 1;
+              return this.args.model.name;
+            }
+          }
+        )
+      );
+
+      this.add('template:page', precompileTemplate('<p><ModelName @model={{@model}} /></p>'));
+
+      await this.visit('/page/first');
+      await settled();
+
+      assert.equal(getTextOf(document.querySelector('#qunit-fixture p')), 'first');
+      assert.equal(reads, 1, 'the model is read once');
+    }
+
+    async ['@test {{outlet}} works when created after initial render'](assert) {
       this.add(
         'template:sample',
         precompileTemplate('Hi{{#if this.showTheThing}}{{outlet}}{{/if}}Bye')
@@ -296,23 +326,22 @@ moduleFor(
         });
       });
 
-      let rootElement;
-      return this.visit('/')
-        .then(() => {
-          rootElement = document.getElementById('qunit-fixture');
-          assert.equal(rootElement.textContent.trim(), 'HiBye', 'initial render');
+      await this.visit('/');
 
-          run(() => (this.applicationInstance.lookup('controller:sample').showTheThing = true));
+      let rootElement = document.getElementById('qunit-fixture');
+      assert.equal(rootElement.textContent.trim(), 'HiBye', 'initial render');
 
-          assert.equal(rootElement.textContent.trim(), 'HiYayBye', 'second render');
-          return this.visit('/2');
-        })
-        .then(() => {
-          assert.equal(rootElement.textContent.trim(), 'HiBooBye', 'third render');
-        });
+      this.applicationInstance.lookup('controller:sample').showTheThing = true;
+      await settled();
+
+      assert.equal(rootElement.textContent.trim(), 'HiYayBye', 'second render');
+
+      await this.visit('/2');
+
+      assert.equal(rootElement.textContent.trim(), 'HiBooBye', 'third render');
     }
 
-    ['@test Components inside an outlet have their modifiers installed when the route is displayed'](
+    async ['@test Components inside an outlet have their modifiers installed when the route is displayed'](
       assert
     ) {
       this.add(
@@ -370,27 +399,136 @@ moduleFor(
         )
       );
 
-      return this.visit('/').then(() => {
-        assert.strictEqual(myComponentCounter, 1, 'the displayed component installs its modifier');
-        assert.strictEqual(
-          otherComponentCounter,
-          0,
-          'the other component does not install its modifier'
-        );
+      await this.visit('/');
 
-        run(() => (indexController.showFirst = false));
+      assert.strictEqual(myComponentCounter, 1, 'the displayed component installs its modifier');
+      assert.strictEqual(
+        otherComponentCounter,
+        0,
+        'the other component does not install its modifier'
+      );
 
-        assert.strictEqual(
-          myComponentCounter,
-          1,
-          'the removed component does not install its modifier again'
-        );
-        assert.strictEqual(
-          otherComponentCounter,
-          1,
-          'the newly displayed component installs its modifier'
-        );
+      indexController.showFirst = false;
+      await settled();
+
+      assert.strictEqual(
+        myComponentCounter,
+        1,
+        'the removed component does not install its modifier again'
+      );
+      assert.strictEqual(
+        otherComponentCounter,
+        1,
+        'the newly displayed component installs its modifier'
+      );
+    }
+
+    /**
+      Maps `one` and `two`, which both render `template:shared`. Each route's
+      model is `{ label: <route name> }`. `controllerNames` gives each route's
+      `controllerName`.
+
+      @private
+    */
+    addRoutesSharingATemplate(controllerNames) {
+      this.router.map(function () {
+        this.route('one');
+        this.route('two');
       });
+
+      for (let name of ['one', 'two']) {
+        this.add(
+          `route:${name}`,
+          class extends Route {
+            templateName = 'shared';
+            controllerName = controllerNames[name];
+
+            model() {
+              return { label: name };
+            }
+          }
+        );
+      }
+    }
+
+    async ['@test routes that share a template and a controller keep its DOM'](assert) {
+      this.addRoutesSharingATemplate({ one: 'shared', two: 'shared' });
+      this.add('template:shared', precompileTemplate('<p>{{@model.label}}</p>'));
+
+      await this.visit('/one');
+      let element = this.element.querySelector('p');
+      assert.strictEqual(element.textContent, 'one');
+
+      await this.visit('/two');
+      assert.strictEqual(
+        this.element.querySelector('p'),
+        element,
+        'the element of the first route is kept'
+      );
+      assert.strictEqual(element.textContent, 'two', 'it renders the new model');
+    }
+
+    async ['@test routes that share a template but not a controller render it again, each with its own controller'](
+      assert
+    ) {
+      this.addRoutesSharingATemplate({ one: 'first', two: 'second' });
+      this.add('template:shared', precompileTemplate('<p>{{@model.label}}:{{this.name}}</p>'));
+      this.add(
+        'controller:first',
+        class extends Controller {
+          name = 'first';
+        }
+      );
+      this.add(
+        'controller:second',
+        class extends Controller {
+          name = 'second';
+        }
+      );
+
+      await this.visit('/one');
+      let element = this.element.querySelector('p');
+      assert.strictEqual(element.textContent, 'one:first');
+
+      await this.visit('/two');
+      assert.false(element.isConnected, 'the element of the first route is removed');
+      assert.strictEqual(this.element.querySelector('p').textContent, 'two:second');
+
+      await this.visit('/one');
+      assert.strictEqual(this.element.querySelector('p').textContent, 'one:first');
+    }
+
+    async ['@test routes whose template is the same component render it again when the controller changes'](
+      assert
+    ) {
+      this.addRoutesSharingATemplate({ one: 'first', two: 'second' });
+      this.add(
+        'template:shared',
+        setComponentTemplate(
+          precompileTemplate('<p>{{@model.label}}:{{@controller.name}}</p>'),
+          templateOnly()
+        )
+      );
+      this.add(
+        'controller:first',
+        class extends Controller {
+          name = 'first';
+        }
+      );
+      this.add(
+        'controller:second',
+        class extends Controller {
+          name = 'second';
+        }
+      );
+
+      await this.visit('/one');
+      let element = this.element.querySelector('p');
+      assert.strictEqual(element.textContent, 'one:first');
+
+      await this.visit('/two');
+      assert.false(element.isConnected, 'the element of the first route is removed');
+      assert.strictEqual(this.element.querySelector('p').textContent, 'two:second');
     }
   }
 );

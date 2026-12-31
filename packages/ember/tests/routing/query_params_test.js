@@ -1,6 +1,7 @@
 import Controller from '@ember/controller';
+import { getDebugFunction, setDebugFunction } from '@ember/debug';
 import { dasherize } from '@ember/-internals/string';
-import EmberObject, { action, get } from '@ember/object';
+import EmberObject, { action } from '@ember/object';
 import { RSVP } from '@ember/-internals/runtime';
 import { run } from '@ember/runloop';
 import { peekMeta } from '@ember/-internals/meta';
@@ -147,7 +148,7 @@ moduleFor(
         promiseResolve();
       });
 
-      assert.equal(get(indexController, 'omg'), 'hello', 'At the end last value prevails');
+      assert.equal(indexController.omg, 'hello', 'At the end last value prevails');
     }
 
     ["@test No replaceURL occurs on startup because default values don't show up in URL"](assert) {
@@ -201,7 +202,7 @@ moduleFor(
           'redirected to the sibling route, instead of child route'
         );
         assert.equal(
-          this.getController('parent').get('foo'),
+          this.getController('parent').foo,
           'lol',
           'controller has value from the active transition'
         );
@@ -247,12 +248,12 @@ moduleFor(
           'redirected to the sibling route, instead of child route'
         );
         assert.equal(
-          this.getController('parent').get('string'),
+          this.getController('parent').string,
           'hello',
           'controller has value from the active transition'
         );
         assert.deepEqual(
-          this.getController('parent').get('array'),
+          this.getController('parent').array,
           ['one', 2],
           'controller has value from the active transition'
         );
@@ -310,7 +311,7 @@ moduleFor(
       this.assertCurrentPath('/?other_foo=WOO', "QP updated correctly without 'as'");
 
       await this.transitionTo('/?other_foo=NAW');
-      assert.equal(controller.get('foo'), 'NAW', 'QP managed correctly on URL transition');
+      assert.equal(controller.foo, 'NAW', 'QP managed correctly on URL transition');
 
       await this.setAndFlush(controller, 'bar', 'NERK');
       this.assertCurrentPath('/?other_bar=NERK&other_foo=NAW', "QP mapped correctly with 'as'");
@@ -484,7 +485,7 @@ moduleFor(
         class extends Route {
           setupController(controller) {
             assert.equal(
-              controller.get('foo'),
+              controller.foo,
               'YEAH',
               "controller's foo QP property set before setupController called"
             );
@@ -511,7 +512,7 @@ moduleFor(
         class extends Route {
           setupController(controller) {
             assert.equal(
-              controller.get('faz'),
+              controller.faz,
               'YEAH',
               "controller's foo QP property set before setupController called"
             );
@@ -1083,7 +1084,7 @@ moduleFor(
       await this.transitionTo('/');
 
       let indexController = this.getController('index');
-      assert.equal(indexController.get('omg'), 'lol');
+      assert.equal(indexController.omg, 'lol');
     }
 
     async ['@test can opt into a replace query by specifying replace:true in the Route config hash'](
@@ -1351,10 +1352,10 @@ moduleFor(
 
       return this.visit('/?omg=borf').then(() => {
         let indexController = this.getController('index');
-        assert.equal(indexController.get('omg'), 'borf');
+        assert.equal(indexController.omg, 'borf');
 
         this.transitionTo('/');
-        assert.equal(indexController.get('omg'), 'lol');
+        assert.equal(indexController.omg, 'lol');
       });
     }
 
@@ -1512,10 +1513,10 @@ moduleFor(
 
       return this.visit('/?foo=true').then(() => {
         let controller = this.getController('index');
-        assert.equal(controller.get('foo'), true);
+        assert.equal(controller.foo, true);
 
         this.transitionTo('/?foo=false');
-        assert.equal(controller.get('foo'), false);
+        assert.equal(controller.foo, false);
       });
     }
 
@@ -1532,7 +1533,7 @@ moduleFor(
 
       return this.visit('/?foo=').then(() => {
         let controller = this.getController('index');
-        assert.equal(controller.get('foo'), '');
+        assert.equal(controller.foo, '');
       });
     }
 
@@ -1596,8 +1597,62 @@ moduleFor(
 
       return this.visit('/?foo[]=1&foo[]=2&foo[]=3').then(() => {
         let controller = this.getController('index');
-        assert.deepEqual(controller.get('foo'), ['1', '2', '3']);
+        assert.deepEqual(controller.foo, ['1', '2', '3']);
       });
+    }
+
+    async ['@test Url with an array query param that is not a serialized array asserts'](assert) {
+      assert.expect(1);
+
+      this.add(
+        'controller:index',
+        class extends Controller {
+          queryParams = ['foo'];
+          @tracked foo = [];
+        }
+      );
+
+      await assert.rejectsAssertion(
+        this.visit('/?foo=not-json'),
+        /Expected the array query param to be a serialized array, got `not-json`/
+      );
+    }
+
+    async ['@test Url with an array query param that is not a serialized array does not break the transition'](
+      assert
+    ) {
+      assert.expect(4);
+
+      this.add(
+        'controller:index',
+        class extends Controller {
+          queryParams = ['foo'];
+          @tracked foo = [];
+        }
+      );
+
+      // The assertion above is stripped from production builds, where the value
+      // is usually one a user typed or edited and the transition has to survive
+      // it. Drop the assertion here to exercise that path.
+      let originalAssert = getDebugFunction('assert');
+      setDebugFunction('assert', () => {});
+
+      try {
+        await this.visit('/?foo=not-json');
+        let controller = this.getController('index');
+        assert.deepEqual(controller.foo, [], 'a value that is not JSON');
+
+        await this.transitionTo('/?foo=');
+        assert.deepEqual(controller.foo, [], 'a value that is empty');
+
+        await this.transitionTo('/?foo=42');
+        assert.deepEqual(controller.foo, [], 'JSON that is not an array');
+
+        await this.transitionTo('/?foo=%5B1%2C2%5D');
+        assert.deepEqual(controller.foo, [1, 2], 'a serialized array still round-trips');
+      } finally {
+        setDebugFunction('assert', originalAssert);
+      }
     }
 
     async [`${testUnless(QP_EMBER_ARRAY.isRemoved)} @test Array query params can be pushed/popped`](
@@ -1756,7 +1811,7 @@ moduleFor(
       await this.visitAndAssert('/home');
       let controller = this.getController('home');
 
-      assert.deepEqual(controller.get('foo'), [1, 2]);
+      assert.deepEqual(controller.foo, [1, 2]);
       this.assertCurrentPath('/home');
 
       await this.setAndFlush(controller, 'foo', [1, 3]);
@@ -1764,7 +1819,7 @@ moduleFor(
 
       await this.transitionTo('/home');
 
-      assert.deepEqual(controller.get('foo'), [1, 2]);
+      assert.deepEqual(controller.foo, [1, 2]);
       this.assertCurrentPath('/home');
 
       await this.setAndFlush(controller, 'foo', null);
@@ -2061,7 +2116,7 @@ moduleFor(
       await this.visit('/');
       await this.transitionTo('constructor', { queryParams: { foo: '999' } });
       let controller = this.getController('constructor');
-      assert.equal(get(controller, 'foo'), '999');
+      assert.equal(controller.foo, '999');
     }
 
     async ['@test Single query params defined with tracked properties can be on the controller and reflected in the url'](
@@ -2227,6 +2282,80 @@ moduleFor(
       await this.setAndFlush(parentController, 'bar', 'NEW_BAR');
       assert.equal(parentController.bar, 'NEW_BAR');
       this.assertCurrentPath('/grandparent/1/parent/child?bar=NEW_BAR&foo=NEW_FOO');
+    }
+
+    // V742-PARITY-BUG: pins a known bug, kept on purpose. See the note on the
+    // abort in `onTransitionSettled` in router_js.
+    async ['@test a transition aborted while its query params are finalised keeps the old route, as in v7.4.2'](
+      assert
+    ) {
+      let events = [];
+      let settling;
+
+      this.router.map(function () {
+        this.route('list');
+      });
+      this.add('template:application', precompileTemplate('app:{{outlet}}'));
+      this.add('template:list', precompileTemplate('list'));
+      this.add(
+        'controller:list',
+        class extends Controller {
+          queryParams = ['sort'];
+          sort = 'asc';
+        }
+      );
+      this.add(
+        'route:list',
+        class extends Route {
+          setupController(controller, model, transition) {
+            super.setupController(controller, model, transition);
+            settling = transition;
+          }
+
+          serializeQueryParam(value, urlKey, type) {
+            if (settling !== undefined) {
+              events.push('serializeQueryParam aborts');
+              settling.abort();
+              settling = undefined;
+            }
+            return super.serializeQueryParam(value, urlKey, type);
+          }
+
+          @action
+          didTransition() {
+            events.push('didTransition list');
+            return true;
+          }
+        }
+      );
+
+      await this.visit('/');
+      let router = this.applicationInstance.lookup('service:router');
+      router.on('routeDidChange', (transition) =>
+        events.push(
+          `routeDidChange ${transition.to?.name}${transition.isAborted ? ' (aborted)' : ''}`
+        )
+      );
+
+      let outcome = await router.transitionTo('list', { queryParams: { sort: 'desc' } }).then(
+        () => 'completed',
+        (error) => error.name
+      );
+      await runLoopSettled();
+
+      assert.strictEqual(outcome, 'TransitionAborted', 'the transition rejected as aborted');
+      assert.deepEqual(
+        events,
+        ['serializeQueryParam aborts', 'routeDidChange index (aborted)'],
+        'routeDidChange fired once, naming the old route, and didTransition did not fire'
+      );
+      assert.strictEqual(
+        router.currentRouteName,
+        'index',
+        'the router service names the old route'
+      );
+      assert.strictEqual(router.currentURL, '/', 'the URL is the old one');
+      assert.strictEqual(this.element.textContent, 'app:list', 'the new route is on screen');
     }
   }
 );

@@ -282,7 +282,7 @@ interface Route<Model = unknown> extends InternalActionHandler {
 }
 
 /**
-  The base class of `Route` when the `EMBER_DROP_CLASSIC_FEATURES` build flag
+  The base class of `Route` when the `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES` build flag
   is set. It extends no other class.
 
   The owner passes itself to the constructor. A route without an owner is
@@ -294,7 +294,7 @@ interface Route<Model = unknown> extends InternalActionHandler {
 class PlainRouteBase {
   /** The container creates instances only through `create`. */
   static create<T extends PlainRouteBase>(this: new (owner?: Owner) => T, props?: object): T {
-    return new this(props === undefined ? undefined : getOwner(props));
+    return Object.assign(new this(props === undefined ? undefined : getOwner(props)), props);
   }
 
   constructor(owner?: Owner) {
@@ -306,14 +306,14 @@ class PlainRouteBase {
 
 const ClassicRouteBase = EmberObject.extend(InternalActionHandler);
 const RouteBase = (
-  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? PlainRouteBase : ClassicRouteBase
+  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES ? PlainRouteBase : ClassicRouteBase
 ) as typeof ClassicRouteBase;
 
 class Route<Model = unknown> extends RouteBase {
   static {
     // The deprecated Evented mixin is no longer applied, but instances still
     // provide its methods, so `Evented.detect` must keep returning true.
-    if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+    if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
       metaFor(this.prototype).addMixin(Evented);
     }
   }
@@ -339,7 +339,7 @@ class Route<Model = unknown> extends RouteBase {
       this._bucketCache = bucketCache as BucketCache;
     }
 
-    if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+    if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
       registerDestructor(this, () => this.teardownViews());
     }
   }
@@ -982,30 +982,11 @@ class Route<Model = unknown> extends RouteBase {
     @public
    */
   refresh(): Transition {
-    let managed = getRouteManagement(this);
-    assert('Expected a classic route manager to refresh', managed !== undefined);
-    return this._router._routerMicrolib.refresh(managed.bucket);
-  }
-
-  /**
-    Resolve and assign this route's controller. Used by the route
-    manager during `willEnter` so the controller is available when the
-    route template renders, before `setup` runs
-
-    @method _initController
-    @private
-   */
-  _initController(): Controller {
-    if (this.controller) {
-      return this.controller;
-    }
-    let controllerName = this.controllerName || this.routeName;
-    let definedController = this.controllerFor(controllerName, true);
-    let controller = definedController ?? this.generateController(controllerName);
-    let queryParams = get(this, '_qp') as Route<Model>['_qp'];
-    watchQueryParams(controller, queryParams.propertyNames);
-    this.controller = controller;
-    return controller;
+    // A route has no bucket until a transition or a link first needs it. Pass the
+    // route itself then: it matches none of the current routes, so nothing is
+    // refreshed, as for any route that isn't active. Passing `undefined` would
+    // refresh all of them.
+    return this._router._routerMicrolib.refresh(getRouteManagement(this)?.bucket ?? this);
   }
 
   /**
@@ -1015,10 +996,19 @@ class Route<Model = unknown> extends RouteBase {
     @method setup
   */
   setup(context: Model | undefined, transition: Transition) {
-    let controller = this._initController();
+    let controllerName = this.controllerName || this.routeName;
+    let definedController = this.controllerFor(controllerName, true);
+    let controller = definedController ?? this.generateController(controllerName);
 
     // SAFETY: Since `_qp` is protected we can't infer the type
     let queryParams = get(this, '_qp') as Route<Model>['_qp'];
+
+    // Assign the route's controller so that it can more easily be
+    // referenced in action handlers. Side effects. Side effects everywhere.
+    if (!this.controller) {
+      watchQueryParams(controller, queryParams.propertyNames);
+      this.controller = controller;
+    }
 
     let states = queryParams.states;
 
@@ -1989,7 +1979,7 @@ function mergeEachQueryParams(
 
 function watchQueryParams(controller: any, propNames: string[]) {
   for (let prop of propNames) {
-    if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+    if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
       wrapNativeAccessor(controller, prop);
     }
 
@@ -2119,7 +2109,7 @@ const ROUTE_DEFAULTS = {
   },
 };
 
-/** The plain `Route` of the `EMBER_DROP_CLASSIC_FEATURES` build has none of these. */
+/** The plain `Route` of the `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES` build has none of these. */
 const CLASSIC_ROUTE_DEFAULTS = {
   templateName: null,
   controllerName: null,
@@ -2144,7 +2134,7 @@ const CLASSIC_ROUTE_DEFAULTS = {
   },
 };
 
-if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   Object.assign(Route.prototype, ROUTE_DEFAULTS);
 } else {
   Route.reopen({ mergedProperties: ['queryParams'] }, ROUTE_DEFAULTS, CLASSIC_ROUTE_DEFAULTS);

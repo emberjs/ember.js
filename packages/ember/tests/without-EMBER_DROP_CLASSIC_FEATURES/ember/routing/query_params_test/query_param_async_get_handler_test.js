@@ -4,10 +4,10 @@ import Route from '@ember/routing/route';
 import { QueryParamTestCase, moduleFor } from 'internal-test-helpers';
 import { precompileTemplate } from '@ember/template-compilation';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   // These tests mimic what happens with lazily loaded Engines.
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Query Params - async get handler',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Query Params - async get handler',
     class extends QueryParamTestCase {
       get routerOptions() {
         let fetchedHandlers = (this.fetchedHandlers = []);

@@ -4,7 +4,7 @@ import Comparable from '../../../../../../../@ember/-internals/runtime/lib/mixin
 import { moduleFor, AbstractTestCase, expectDeprecation, testUnless } from 'internal-test-helpers';
 import { DEPRECATIONS } from '../../../../../../../@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   class Rectangle extends EmberObject.extend(Comparable) {
     length = 0;
     width = 0;
@@ -23,7 +23,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   let UTILS = DEPRECATIONS.DEPRECATE_EMBER_UTILS;
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Comparable',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Comparable',
     class extends AbstractTestCase {
       beforeEach() {
         expectDeprecation(

@@ -4,7 +4,7 @@ import { precompileTemplate } from '@ember/template-compilation';
 import Controller from '@ember/controller';
 import Route from '@ember/routing/route';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   class LoggingApplicationTestCase extends ApplicationTestCase {
     constructor() {
       super();
@@ -36,7 +36,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Application with LOG_ACTIVE_GENERATION=true',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Application with LOG_ACTIVE_GENERATION=true',
     class extends LoggingApplicationTestCase {
       get applicationOptions() {
         return Object.assign(super.applicationOptions, {
@@ -105,7 +105,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Application when LOG_ACTIVE_GENERATION=false',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Application when LOG_ACTIVE_GENERATION=false',
     class extends LoggingApplicationTestCase {
       get applicationOptions() {
         return Object.assign(super.applicationOptions, {
@@ -122,7 +122,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Application with LOG_VIEW_LOOKUPS=true',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Application with LOG_VIEW_LOOKUPS=true',
     class extends LoggingApplicationTestCase {
       get applicationOptions() {
         return Object.assign(super.applicationOptions, {
@@ -162,7 +162,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Application with LOG_VIEW_LOOKUPS=false',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Application with LOG_VIEW_LOOKUPS=false',
     class extends LoggingApplicationTestCase {
       get applicationOptions() {
         return Object.assign(super.applicationOptions, {

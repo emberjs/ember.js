@@ -3,12 +3,12 @@ import { controllerFor, generateController } from '@ember/routing/-internals';
 import { moduleFor, ApplicationTestCase } from 'internal-test-helpers';
 import { getDebugFunction, setDebugFunction } from '@ember/debug';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let originalDebug = getDebugFunction('debug');
   let noop = function () {};
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: controllerFor',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: controllerFor',
     class extends ApplicationTestCase {
       constructor() {
         setDebugFunction('debug', noop);
@@ -33,7 +33,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: generateController',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: generateController',
     class extends ApplicationTestCase {
       constructor() {
         setDebugFunction('debug', noop);

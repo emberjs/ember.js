@@ -32,7 +32,7 @@ import EmberObject from '@ember/object';
 import Evented from '@ember/object/evented';
 import { queryParamArray } from '@ember/-internals/routing/route-managers/classic/query-params';
 import { assert, info } from '@ember/debug';
-import { cancel, later, once, run } from '@ember/runloop';
+import { once, run, schedule } from '@ember/runloop';
 import { associateDestroyableChild } from '@glimmer/destroyable';
 import { DEBUG } from '@glimmer/env';
 import {
@@ -146,7 +146,7 @@ class EmberRouter extends EmberObject {
   static {
     // The deprecated Evented mixin is no longer applied, but instances still
     // provide its methods, so `Evented.detect` must keep returning true.
-    if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+    if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
       metaFor(this.prototype).addMixin(Evented);
     }
   }
@@ -192,9 +192,15 @@ class EmberRouter extends EmberObject {
   _didSetupRouter = false;
   _initialTransitionStarted = false;
 
-  @tracked currentURL: string | null = null;
-  @tracked currentRouteName: string | null = null;
-  @tracked currentPath: string | null = null;
+  // These three change only when they get a new value. A tracked property
+  // otherwise counts as changed every time it is assigned, and the router
+  // assigns them at the end of every transition. Up to v7.4.2 they were written
+  // with `set`, which reports a change only for a new value. So a template that
+  // reads the current route or URL does not render again when a transition ends
+  // on the route and URL it started from.
+  @tracked({ equals: Object.is }) currentURL: string | null = null;
+  @tracked({ equals: Object.is }) currentRouteName: string | null = null;
+  @tracked({ equals: Object.is }) currentPath: string | null = null;
   @tracked currentRoute: RouteInfo | RouteInfoWithAttributes | null = null;
 
   _qpCache: Record<string, { qps: QueryParam[]; map: QueryParamMeta['map'] }> = Object.create(null);
@@ -588,13 +594,7 @@ class EmberRouter extends EmberObject {
         } else {
           // Otherwise trigger the "error" event to attempt an intermediate
           // transition into an error substate
-          let dispatch = dispatchRouteInfoFor(transition[STATE_SYMBOL]?.routeInfos);
-          let manager = dispatch?.manager;
-          let bucket = dispatch?.bucket;
-
-          if (manager && bucket && hasClassicInterop(manager)) {
-            manager.triggerErrorEvent(bucket, transition, error.error, error.bucket);
-          }
+          triggerClassicErrorEvent(transition, error.error, error.bucket);
           if (router._isErrorHandled(error.error)) {
             // If we handled the error with a substate just roll the state back on
             // the transition and send the "routeDidChange" event for landing on
@@ -631,50 +631,31 @@ class EmberRouter extends EmberObject {
         return router.isDestroying || router.isDestroyed;
       }
 
-      #pendingOutletFlush: ReturnType<typeof later> | null = null;
-
-      protected override scheduleOutletUpdate(immediate = false): void {
-        if (immediate) {
-          if (this.#pendingOutletFlush !== null) {
-            cancel(this.#pendingOutletFlush);
-            this.#pendingOutletFlush = null;
-          }
-          once(router as any, '_setOutlets');
-          return;
-        }
-
-        // Incremental (mid-transition) passes are coalesced onto the next
-        // timer tick: an instant-resolving transition never yields the event
-        // loop, so its per-route readiness folds into the settle-time render
-        // (12 passes down to 2, measured on a 9-deep transition); a genuinely
-        // pending model yields, the timer fires, and parents still render
-        // progressively above the pending child.
-        //
-        // `once` would not coalesce here: each route's readiness arrives via
-        // a native promise callback, which backburner wraps in its own
-        // autorun, and `once` only dedupes within a single run loop — one
-        // pass per resolving route, the exact behavior this replaces. A
-        // timer lives outside any one run loop, so the pending-handle guard
-        // below dedupes across all of them. `later` (not setTimeout) so the
-        // pass is cancelable and visible to test waiters.
-        if (this.#pendingOutletFlush !== null) {
-          return;
-        }
-        this.#pendingOutletFlush = later(() => {
-          this.#pendingOutletFlush = null;
-          if (router.isDestroying || router.isDestroyed) {
-            return;
-          }
-          updatePaths(router);
-          router._setOutlets();
-        }, 0);
+      protected override scheduleOutletUpdate(): void {
+        once(router as any, '_setOutlets');
       }
 
-      cancelPendingOutletUpdate(): void {
-        if (this.#pendingOutletFlush !== null) {
-          cancel(this.#pendingOutletFlush);
-          this.#pendingOutletFlush = null;
-        }
+      // As in v7.4.2, a hook that throws while classic routes are exited and
+      // set up fires the `error` event, with the transition's leaf route as
+      // the route the error came from, and the transition is then aborted.
+      protected override settleDidError(error: unknown, transition: Transition): void {
+        let routeInfos = transition[STATE_SYMBOL]?.routeInfos;
+        triggerClassicErrorEvent(transition, error, routeInfos?.[routeInfos.length - 1]?.bucket);
+        transition.abort();
+      }
+
+      // By the new rules the navigation has completed, so the `error`
+      // event fires from the new routes and nothing is aborted.
+      protected override completedNavigationDidError(error: unknown, transition: Transition): void {
+        let routeInfos = transition[STATE_SYMBOL]?.routeInfos;
+        triggerClassicErrorEvent(transition, error, routeInfos?.[routeInfos.length - 1]?.bucket);
+      }
+
+      protected override reportSubstateInvokableError(
+        routeInfo: InternalRouteInfo,
+        error: unknown
+      ): void {
+        logError(error, `Error while loading the invokable for route: ${routeInfo.name}`);
       }
     }
 
@@ -814,12 +795,21 @@ class EmberRouter extends EmberObject {
 
     let root: OutletState | null = null;
     let parent: OutletState | null = null;
+    let stillLoading: Promise<object>[] = [];
 
     for (let routeInfo of routeInfos) {
       let { manager, bucket } = routeInfo;
       assert('Expected active route to have a manager and bucket', manager && bucket);
 
       let state = new OutletState(manager, bucket, routeInfo);
+
+      // A route's invokable is loaded when the route begins to enter, so it
+      // is ready by now. A substate is put in place directly, so its invokable
+      // may still be loading.
+      let pending = state.pendingInvokable;
+      if (pending !== undefined) {
+        stillLoading.push(pending);
+      }
 
       if (parent) {
         parent.outlets.main = state;
@@ -839,6 +829,24 @@ class EmberRouter extends EmberObject {
       return;
     }
 
+    // Render once every level is ready, so that no level is missing from the
+    // pass. Each promise's own `then` is used: the classic manager returns
+    // RSVP promises, whose callbacks run inside the current run loop, so a
+    // loading template still renders right away.
+    if (stillLoading.length > 0) {
+      let remaining = stillLoading.length;
+      let settled = () => {
+        remaining--;
+        if (remaining === 0) {
+          once(this, this._setOutlets);
+        }
+      };
+      for (let pending of stillLoading) {
+        pending.then(settled, settled);
+      }
+      return;
+    }
+
     if (this._updatableRootOutletState) {
       this._updatableRootOutletState.set(root);
     } else {
@@ -854,7 +862,17 @@ class EmberRouter extends EmberObject {
       assert('[BUG] unexpectedly missing `-application-instance:main`', instance !== undefined);
 
       this._updatableRootOutletState = createRootOutletState(root);
-      instance.renderRootComponent(new RootOutlet(this._updatableRootOutletState));
+      let rootOutlet = new RootOutlet(this._updatableRootOutletState);
+
+      // The first render waits for the render queue, as every later render
+      // does and as it did in v7.4.2. So on a first visit `routeDidChange` has
+      // fired, and a redirect has replaced the URL, before anything renders.
+      schedule('render', () => {
+        if (this.isDestroying || this.isDestroyed) {
+          return;
+        }
+        instance.renderRootComponent(rootOutlet);
+      });
     }
   }
 
@@ -1009,10 +1027,6 @@ class EmberRouter extends EmberObject {
   }
 
   willDestroy() {
-    // A deferred incremental outlet pass must not fire into a tearing-down
-    // renderer.
-    (this._routerMicrolib as { cancelPendingOutletUpdate?(): void })?.cancelPendingOutletUpdate?.();
-
     this._updatableRootOutletState = null;
 
     super.willDestroy();
@@ -1184,7 +1198,7 @@ class EmberRouter extends EmberObject {
     } else if (defaultType === 'number') {
       return Number(value).valueOf();
     } else if (defaultType === 'array') {
-      return queryParamArray(JSON.parse(value as string));
+      return queryParamArray(deserializeArrayQueryParam(value));
     }
     return value;
   }
@@ -1660,7 +1674,7 @@ let defaultActionHandlers = {
     // falls to the deepest route with a classic manager, and the manager
     // walks from the transition's leaf.
     let originBucket = routeInfos[routeInfos.length - 1]?.bucket;
-    let dispatch = dispatchRouteInfoFor(routeInfos);
+    let dispatch = findDeepestClassicRouteInfo(routeInfos);
     let manager = dispatch?.manager;
     let bucket = dispatch?.bucket;
 
@@ -1687,6 +1701,47 @@ function dispatchRouteInfoFor(
   }
 
   return routeInfos[i];
+}
+
+// The deepest route whose manager has loaded and is classic. The classic
+// `error` event skips a route of another manager here, as its bubbling does in
+// `triggerEvent`, so that an error in a mixed hierarchy reaches the classic
+// routes above it and their error substates.
+function findDeepestClassicRouteInfo(
+  routeInfos: InternalRouteInfo[] | undefined
+): InternalRouteInfo | undefined {
+  if (routeInfos === undefined) {
+    return undefined;
+  }
+
+  for (let i = routeInfos.length - 1; i >= 0; i--) {
+    let routeInfo = routeInfos[i];
+    if (
+      routeInfo?.hasResolvedManagement &&
+      routeInfo.manager !== undefined &&
+      hasClassicInterop(routeInfo.manager)
+    ) {
+      return routeInfo;
+    }
+  }
+
+  return undefined;
+}
+
+// Fires the classic `error` event for a transition. Error substates are
+// classic machinery, so the event goes through the classic-interop contract.
+function triggerClassicErrorEvent(
+  transition: Transition,
+  error: unknown,
+  originBucket: object | undefined
+) {
+  let dispatch = findDeepestClassicRouteInfo(transition[STATE_SYMBOL]?.routeInfos);
+  let manager = dispatch?.manager;
+  let bucket = dispatch?.bucket;
+
+  if (manager && bucket && hasClassicInterop(manager)) {
+    manager.triggerErrorEvent(bucket, transition, error, originBucket);
+  }
 }
 
 function logError(_error: any, initialMessage: string) {
@@ -1839,6 +1894,36 @@ function managementForQueryParam(router: EmberRouter, qp: QueryParam) {
   );
 
   return { manager, bucket };
+}
+
+/**
+  `_serializeQueryParam` writes an array query param as a JSON array, but the
+  URL is editable, so the value read back can be anything. Assert in
+  development, where a value that is not a serialized array points at a link or
+  a `queryParams` default that needs fixing, and fall back to an empty array in
+  production, where the value is usually one a user typed or edited and
+  throwing would take down the whole transition.
+
+  @private
+*/
+function deserializeArrayQueryParam(value: unknown): unknown[] {
+  let parsed: unknown;
+
+  try {
+    parsed = JSON.parse(value as string);
+  } catch {
+    // Not JSON at all, handled below along with JSON that is not an array.
+  }
+
+  let isSerializedArray = Array.isArray(parsed);
+
+  assert(
+    `Expected the array query param to be a serialized array, got \`${value}\`. ` +
+      `Deserializing it as an empty array instead.`,
+    isSerializedArray
+  );
+
+  return isSerializedArray ? (parsed as unknown[]) : [];
 }
 
 function forEachQueryParam(

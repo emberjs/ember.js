@@ -6,7 +6,7 @@ import {
 import { removeAt } from '@ember/array';
 import { get } from '@ember/object';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   class RemoveAtTests extends AbstractTestCase {
     async '@test removeAt([X], 0) => [] + notify'() {
       let before = newFixture(1);
@@ -219,7 +219,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   runArrayTests(
-    'without EMBER_DROP_CLASSIC_FEATURES: removeAt',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: removeAt',
     RemoveAtTests,
     'MutableArray',
     'NativeArray',

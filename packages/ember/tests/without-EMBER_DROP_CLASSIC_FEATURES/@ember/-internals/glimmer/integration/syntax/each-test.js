@@ -26,7 +26,7 @@ import {
   ArrayTestCases,
 } from '../../../../../../../../@ember/-internals/glimmer/tests/utils/shared-conditional-tests';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   class ArrayDelegate {
     constructor(content, target) {
       this._array = content;
@@ -200,7 +200,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Syntax test: toggling {{#each}}',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: toggling {{#each}}',
     class extends BasicEachTest {
       templateFor({ cond, truthy, falsy }) {
         return `{{#each ${cond}}}${truthy}{{else}}${falsy}{{/each}}`;
@@ -209,7 +209,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Syntax test: toggling {{#each as}}',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: toggling {{#each as}}',
     class extends BasicEachTest {
       templateFor({ cond, truthy, falsy }) {
         return `{{#each ${cond} as |test|}}${truthy}{{else}}${falsy}{{/each}}`;
@@ -237,7 +237,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Syntax test: toggling {{#each}}',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: toggling {{#each}}',
     class extends EachEdgeCasesTest {
       templateFor({ cond, truthy, falsy }) {
         return `{{#each ${cond}}}${truthy}{{else}}${falsy}{{/each}}`;
@@ -246,7 +246,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Syntax test: toggling {{#each as}}',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: toggling {{#each as}}',
     class extends EachEdgeCasesTest {
       templateFor({ cond, truthy, falsy }) {
         return `{{#each ${cond} as |test|}}${truthy}{{else}}${falsy}{{/each}}`;
@@ -1038,7 +1038,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each}} with native arrays',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each}} with native arrays',
     class extends EachTest {
       createList(items) {
         return { list: items, delegate: new ArrayDelegate(items, items) };
@@ -1048,7 +1048,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
 
   if (!EMBER_A_REMOVED) {
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each}} with emberA-wrapped arrays',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each}} with emberA-wrapped arrays',
       class extends EachTest {
         createList(items) {
           let wrapped = emberA(items);
@@ -1059,7 +1059,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each}} with native Set',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each}} with native Set',
     class extends EachTest {
       createList(items) {
         let set = new Set(items);
@@ -1077,7 +1077,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each}} with array-like objects implementing forEach',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each}} with array-like objects implementing forEach',
     class extends EachTest {
       createList(items) {
         let forEachable = new ForEachable(items);
@@ -1087,7 +1087,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each}} with array-like objects implementing Symbol.iterator',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each}} with array-like objects implementing Symbol.iterator',
     class extends EachTest {
       createList(items) {
         let iterable = new ArrayIterable(items);
@@ -1098,7 +1098,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
 
   if (!ARRAY_PROXY_REMOVED && !EMBER_A_REMOVED) {
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each}} with array proxies, modifying itself',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each}} with array proxies, modifying itself',
       class extends EachTest {
         createList(items) {
           let proxty = arrayProxy({ content: emberA(items) });
@@ -1108,7 +1108,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     );
 
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each}} with array proxies, replacing its content',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each}} with array proxies, replacing its content',
       class extends EachTest {
         createList(items) {
           let wrapped = emberA(items);
@@ -1121,7 +1121,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     );
 
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each}} with array proxies, arrangedContent depends on external content',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each}} with array proxies, arrangedContent depends on external content',
       class extends EachTest {
         createList(items) {
           let wrapped = emberA(items);
@@ -1143,7 +1143,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     );
 
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each}} with array proxies, content is updated after init',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each}} with array proxies, content is updated after init',
       class extends EachTest {
         createList(items) {
           let wrapped = emberA(items);
@@ -1164,7 +1164,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each}} keys and DOM identity',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each}} keys and DOM identity',
     class extends RenderingTestCase {
       items() {
         return Array.from(this.element.querySelectorAll('li'));
@@ -1310,7 +1310,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each as}} undefined path',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each as}} undefined path',
     class extends RenderingTestCase {
       ['@test keying off of `undefined` does not render']() {
         this.render(
@@ -1339,7 +1339,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each}} with sparse arrays',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each}} with sparse arrays',
     class extends RenderingTestCase {
       [`${testUnless(EMBER_A_REMOVED)} @test it should itterate over holes`]() {
         let sparseArray = [];
@@ -1370,7 +1370,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
 
   /* globals MutationObserver: false */
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each as}} DOM mutation test',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each as}} DOM mutation test',
     class extends RenderingTestCase {
       constructor() {
         super(...arguments);

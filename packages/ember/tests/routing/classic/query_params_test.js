@@ -3,10 +3,10 @@ import { QueryParamTestCase, moduleFor } from 'internal-test-helpers';
 
 /*
   The merge of `queryParams` across `Route.extend` calls is classic API. The
-  `EMBER_DROP_CLASSIC_FEATURES` build flag removes it, so these tests run only
+  `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES` build flag removes it, so these tests run only
   in builds without the flag.
 */
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
     'Query Params - main (classic)',
     class extends QueryParamTestCase {

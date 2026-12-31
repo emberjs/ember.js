@@ -12,9 +12,9 @@ import { track } from '@glimmer/validator';
 import { destroy } from '@glimmer/destroyable';
 import { run } from '@ember/runloop';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Ember.CoreObject',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Ember.CoreObject',
     class extends AbstractTestCase {
       ['@test toString should be not be added as a property when calling toString()'](assert) {
         let obj = CoreObject.create({

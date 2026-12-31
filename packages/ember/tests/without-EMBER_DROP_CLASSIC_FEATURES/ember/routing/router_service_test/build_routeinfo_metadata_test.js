@@ -2,9 +2,9 @@ import { RouterTestCase, moduleFor } from 'internal-test-helpers';
 import { service } from '@ember/service';
 import Route from '@ember/routing/route';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: buildRouteInfoMetadata',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: buildRouteInfoMetadata',
     class extends RouterTestCase {
       '@test basic metadata'(assert) {
         assert.expect(4);

@@ -5,7 +5,7 @@ import {
 } from '../../../../../../../@ember/-internals/runtime/tests/helpers/array';
 import { get } from '@ember/object';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   class ReverseObjectsTests extends AbstractTestCase {
     async '@test [A,B,C].reverseObjects() => [] + notify'() {
       let before = newFixture(3);
@@ -42,7 +42,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   runArrayTests(
-    'without EMBER_DROP_CLASSIC_FEATURES: reverseObjects',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: reverseObjects',
     ReverseObjectsTests,
     'MutableArray',
     'NativeArray',

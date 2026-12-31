@@ -3,9 +3,9 @@ import Mixin from '@ember/object/mixin';
 import { moduleFor, AbstractTestCase, expectDeprecation, testUnless } from 'internal-test-helpers';
 import { DEPRECATIONS } from '../../../../../../@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: system/props/events_test',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: system/props/events_test',
     class extends AbstractTestCase {
       ['@test listener should receive event - removing should remove'](assert) {
         let obj = {};

@@ -4,9 +4,9 @@ import { service } from '@ember/service';
 import Route from '@ember/routing/route';
 import { later } from '@ember/runloop';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Router Service - events',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Router Service - events',
     class extends RouterTestCase {
       '@test initial render'(assert) {
         assert.expect(12);

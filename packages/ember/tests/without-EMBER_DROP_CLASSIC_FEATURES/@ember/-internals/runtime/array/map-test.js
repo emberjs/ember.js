@@ -3,7 +3,7 @@ import { AbstractTestCase } from 'internal-test-helpers';
 import { runArrayTests } from '../../../../../../../@ember/-internals/runtime/tests/helpers/array';
 import { get } from '@ember/object';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let mapFunc = (item) => (item ? item.toString() : null);
 
   class MapTests extends AbstractTestCase {
@@ -66,5 +66,5 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     }
   }
 
-  runArrayTests('without EMBER_DROP_CLASSIC_FEATURES: map', MapTests);
+  runArrayTests('without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: map', MapTests);
 }

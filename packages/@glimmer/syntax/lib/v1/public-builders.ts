@@ -294,9 +294,43 @@ function buildSexpr(
 }
 
 function buildHead(original: string, loc?: SourceLocation): ASTv1.PathExpression {
-  let [head, ...tail] = asPresentArray(original.split('.'));
+  let [head, ...tail] = asPresentArray(splitPath(original));
   let headNode = b.head({ original: head, loc: buildLoc(loc || null) });
   return b.path({ head: headNode, tail, loc: buildLoc(loc || null) });
+}
+
+/**
+ * Splits a path the way Handlebars reads it: `[...]` is one segment,
+ * dots included, with `\\` and `\]` unescaped.
+ */
+function splitPath(original: string): string[] {
+  let segments: string[] = [];
+  let segment = '';
+  let i = 0;
+
+  while (i < original.length) {
+    let char = original[i] as string;
+    let atStart = segment === '' || (segments.length === 0 && segment === '@');
+
+    if (char === '[' && atStart) {
+      let end = i + 1;
+      while (end < original.length && original[end] !== ']') {
+        end += original[end] === '\\' ? 2 : 1;
+      }
+      segment += original.slice(i + 1, end).replace(/\\([\\\]])/gu, '$1');
+      i = end + 1;
+    } else if (char === '.') {
+      segments.push(segment);
+      segment = '';
+      i++;
+    } else {
+      segment += char;
+      i++;
+    }
+  }
+
+  segments.push(segment);
+  return segments;
 }
 
 function buildThis(loc?: SourceLocation): ASTv1.ThisHead {

@@ -212,7 +212,7 @@ export class RehydrationDelegate implements RenderDelegate {
   }
 
   /** A real classic `Component` for curly invocation (see `registerClassicComponent`). */
-  registerClassicComponent(name: string, layout: string, Class?: typeof Component): void {
+  registerClassicComponent(name: string, layout: string, Class: typeof Component): void {
     registerClassicComponent(this.clientOwner, name, layout, Class);
     if (!this.serverRendered) registerClassicComponent(this.serverOwner, name, layout, Class);
   }

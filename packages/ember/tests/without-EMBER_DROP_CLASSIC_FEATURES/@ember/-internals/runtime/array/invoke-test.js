@@ -3,7 +3,7 @@ import { NativeArray } from '@ember/array';
 import { AbstractTestCase } from 'internal-test-helpers';
 import { runArrayTests } from '../../../../../../../@ember/-internals/runtime/tests/helpers/array';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   class InvokeTests extends AbstractTestCase {
     '@test invoke should call on each object that implements'() {
       let cnt, ary, obj;
@@ -59,5 +59,5 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     }
   }
 
-  runArrayTests('without EMBER_DROP_CLASSIC_FEATURES: invoke', InvokeTests);
+  runArrayTests('without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: invoke', InvokeTests);
 }

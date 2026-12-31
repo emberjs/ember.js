@@ -6,15 +6,18 @@ import { RenderingTestCase, moduleFor, runTask } from 'internal-test-helpers';
 
 /*
   The flag is a build-time value. Build with
-  `EMBER_DROP_CLASSIC_FEATURES=true` to run this module.
+  `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES=true` to run this module.
 */
-if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'EMBER_DROP_CLASSIC_FEATURES build flag: Helper',
+    'UNSTABLE_EMBER_DROP_CLASSIC_FEATURES build flag: Helper',
     class extends RenderingTestCase {
-      ['@test Helper extends no other class'](assert) {
-        assert.strictEqual(Object.getPrototypeOf(Helper), Function.prototype);
-        assert.strictEqual(Object.getPrototypeOf(Helper.prototype), Object.prototype);
+      ['@test Helper extends only one private base class'](assert) {
+        let base = Object.getPrototypeOf(Helper);
+
+        assert.strictEqual(Object.getPrototypeOf(base), Function.prototype);
+        assert.strictEqual(Object.getPrototypeOf(base.prototype), Object.prototype);
+        assert.notOk(new Helper() instanceof EmberObject);
       }
 
       ['@test the owner passes itself to the constructor'](assert) {
@@ -44,6 +47,21 @@ if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
         assert.verifySteps(['constructor', 'compute tomster']);
         assert.notOk(instance instanceof EmberObject);
         assert.strictEqual(getOwner(instance), owner);
+      }
+
+      ['@test create() assigns its properties after the class fields'](assert) {
+        this.owner.register(
+          'helper:main',
+          class extends Helper {
+            name = 'field';
+            other = 'field';
+          }
+        );
+
+        let helper = this.owner.factoryFor('helper:main').create({ name: 'prop' });
+
+        assert.strictEqual(helper.name, 'prop', 'the property replaces the class field');
+        assert.strictEqual(helper.other, 'field', 'a class field without a property stays');
       }
 
       ['@test compute runs again when the arguments change'](assert) {

@@ -4,9 +4,9 @@ import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
 import { moduleFor, ApplicationTestCase, getTextOf } from 'internal-test-helpers';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Application Lifecycle - Component Context',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Application Lifecycle - Component Context',
     class extends ApplicationTestCase {
       ['@test Components with a block should have the proper content when a template is provided'](
         assert

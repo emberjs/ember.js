@@ -29,11 +29,12 @@ moduleFor(
       await this.visit('/');
 
       let controller = this.applicationInstance.lookup('controller:application');
-      assert.ok(controller.get('myService') instanceof MyService);
+      assert.ok(controller.myService instanceof MyService);
     }
 
     async [`${testUnless(
-      DEPRECATIONS.DEPRECATE_PROXY_MIXIN.isRemoved || import.meta.env?.EMBER_DROP_CLASSIC_FEATURES
+      DEPRECATIONS.DEPRECATE_PROXY_MIXIN.isRemoved ||
+        import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES
     )} @test Service can be an object proxy and access owner in init GH#16484`](assert) {
       expectDeprecation(
         /The `ProxyMixin` mixin is deprecated/,
@@ -62,7 +63,7 @@ moduleFor(
       let instance = await this.visit('/');
 
       let controller = this.applicationInstance.lookup('controller:application');
-      assert.ok(controller.get('myService') instanceof MyService);
+      assert.ok(controller.myService instanceof MyService);
       assert.equal(serviceOwner, instance, 'should be able to `getOwner` in init');
     }
   }

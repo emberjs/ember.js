@@ -5,9 +5,9 @@ import { setComponentTemplate } from '@glimmer/manager';
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Helpers test: {{mut}}',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Helpers test: {{mut}}',
     class extends RenderingTestCase {
       ['@test a simple mutable binding using `mut` propagates properly']() {
         this.owner.register(

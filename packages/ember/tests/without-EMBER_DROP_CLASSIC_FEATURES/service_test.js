@@ -11,12 +11,12 @@ import {
 } from 'internal-test-helpers';
 
 /*
-  The classic `Service` API, which the `EMBER_DROP_CLASSIC_FEATURES` build
+  The classic `Service` API, which the `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES` build
   flag removes. These tests run only in builds without the flag.
 */
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Service',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Service',
     class extends AbstractTestCase {
       ['@test Service extends EmberObject'](assert) {
         let owner = buildOwner();
@@ -138,7 +138,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: RouterService',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: RouterService',
     class extends ApplicationTestCase {
       async ['@test get reads the properties of the router service'](assert) {
         this.add('template:application', precompileTemplate(''));

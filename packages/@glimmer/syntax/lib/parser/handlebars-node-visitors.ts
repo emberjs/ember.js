@@ -30,6 +30,10 @@ export abstract class HandlebarsNodeVisitors extends Parser {
   // the error.
   protected pendingError: Nullable<PendingError> = null;
 
+  // Where the tokenizer began the current content statement, after any
+  // whitespace that `~` stripped
+  protected contentStart: Nullable<SourceOffset> = null;
+
   abstract override appendToCommentData(s: string): void;
   abstract override beginAttributeValue(quoted: boolean): void;
   abstract override finishAttributeValue(): void;
@@ -191,6 +195,15 @@ export abstract class HandlebarsNodeVisitors extends Parser {
           skipStart = nameStart;
           loc = span.sliceStartChars({ skipStart, chars: name.length });
           skipStart += name.length;
+        }
+
+        // Handlebars keeps the brackets of a name like `[x]`, which the
+        // angle-bracket form rejects as an invalid identifier
+        if (name.startsWith('[')) {
+          throw generateSyntaxError(
+            `Invalid block parameters syntax: invalid identifier name \`${name}\``,
+            loc
+          );
         }
 
         blockParams.push(b.var({ name, loc }));
@@ -371,6 +384,7 @@ export abstract class HandlebarsNodeVisitors extends Parser {
 
   ContentStatement(content: HBS.ContentStatement): void {
     updateTokenizerLocation(this.tokenizer, content);
+    this.contentStart = this.offset();
 
     this.tokenizer.tokenizePart(content.value);
     this.tokenizer.flushData();
@@ -486,6 +500,16 @@ export abstract class HandlebarsNodeVisitors extends Parser {
       );
     } else {
       parts = path.parts;
+    }
+
+    // An empty head, as in `{{[].foo}}`, `{{this.[].foo}}` or `{{@[].foo}}`
+    if (path.head === '') {
+      throw generateSyntaxError(
+        path.data
+          ? `Attempted to parse a path expression, but it was not valid. Paths beginning with @ must start with a-z.`
+          : `Attempted to parse a path expression, but it was not valid. Paths must start with a-z or A-Z.`,
+        this.source.spanFor(path.loc)
+      );
     }
 
     let thisHead = false;

@@ -6,7 +6,7 @@ import { service } from '@ember/service';
 import { precompileTemplate } from '@ember/template-compilation';
 import { moduleFor, ApplicationTestCase, runTask } from 'internal-test-helpers';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let counter;
 
   function step(assert, expectedValue, description) {
@@ -15,7 +15,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Loading/Error Substates',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Loading/Error Substates',
     class extends ApplicationTestCase {
       constructor() {
         super(...arguments);
@@ -754,7 +754,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Loading/Error Substates - nested routes',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Loading/Error Substates - nested routes',
     class extends ApplicationTestCase {
       constructor() {
         super(...arguments);

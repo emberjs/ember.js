@@ -37,8 +37,8 @@ type EventName = 'routeWillChange' | 'routeDidChange';
   A `@computed` property can depend on these getters only through
   `dependentKeyCompat`. With the flag, the getters stay plain.
 */
-const classicDependentKey = (
-  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES
+export const classicDependentKey = (
+  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES
     ? (_target: unknown, _key: unknown, desc?: PropertyDescriptor) => desc
     : dependentKeyCompat
 ) as typeof dependentKeyCompat;

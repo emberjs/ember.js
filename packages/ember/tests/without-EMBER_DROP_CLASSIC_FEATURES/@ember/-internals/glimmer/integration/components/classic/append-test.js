@@ -12,7 +12,7 @@ import { setComponentTemplate } from '@glimmer/manager';
 import { precompileTemplate } from '@ember/template-compilation';
 import { Component } from '../../../../../../../../../@ember/-internals/glimmer/tests/utils/helpers';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   if (!DEPRECATIONS.DEPRECATE_EMBER_COMPONENT.isRemoved) {
     class AbstractAppendTest extends RenderingTestCase {
       constructor() {
@@ -986,7 +986,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     }
 
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: append: no arguments (attaching to document.body)',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: append: no arguments (attaching to document.body)',
       class extends AbstractAppendTest {
         append(component) {
           runTask(() => component.append());
@@ -997,7 +997,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     );
 
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: appendTo: a selector',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: appendTo: a selector',
       class extends AbstractAppendTest {
         append(component) {
           runTask(() => component.appendTo('#qunit-fixture'));
@@ -1033,7 +1033,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     );
 
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: appendTo: an element',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: appendTo: an element',
       class extends AbstractAppendTest {
         append(component) {
           let element = document.getElementById('qunit-fixture');
@@ -1045,7 +1045,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     );
 
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: appendTo: with multiple components',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: appendTo: with multiple components',
       class extends AbstractAppendTest {
         append(component) {
           runTask(() => component.appendTo('#qunit-fixture'));

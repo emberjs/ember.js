@@ -61,11 +61,44 @@ class NamedBlocksSyntaxErrors extends RenderTest {
         preprocess('{{#if}}<:foo></:foo>{{/if}}', { meta: { moduleName: 'test-module' } });
       },
       syntaxErrorFor(
-        'Unexpected named block nested in a normal block',
+        'Unexpected named block <:foo> inside {{#if}} block: named blocks must be direct children of a component invocation and cannot be nested inside other blocks',
         '<:foo></:foo>',
         'test-module',
         1,
         7
+      )
+    );
+  }
+
+  @test
+  'Named blocks cannot be nested inside other blocks'() {
+    this.assert.throws(
+      () => {
+        preprocess('<Foo>{{#each this.items as |item|}}<:bar>{{item}}</:bar>{{/each}}</Foo>', {
+          meta: { moduleName: 'test-module' },
+        });
+      },
+      syntaxErrorFor(
+        'Unexpected named block <:bar> inside {{#each}} block: named blocks must be direct children of a component invocation and cannot be nested inside other blocks',
+        '<:bar>{{item}}</:bar>',
+        'test-module',
+        1,
+        35
+      )
+    );
+
+    this.assert.throws(
+      () => {
+        preprocess('<Foo>{{#if this.show}}{{else}}<:bar></:bar>{{/if}}</Foo>', {
+          meta: { moduleName: 'test-module' },
+        });
+      },
+      syntaxErrorFor(
+        'Unexpected named block <:bar> inside {{#if}} block: named blocks must be direct children of a component invocation and cannot be nested inside other blocks',
+        '<:bar></:bar>',
+        'test-module',
+        1,
+        30
       )
     );
   }

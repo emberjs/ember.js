@@ -16,7 +16,7 @@ import { Component } from '../../../../../../../../../@ember/-internals/glimmer/
 import { addListener } from '@ember/-internals/metal';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   if (!DEPRECATIONS.DEPRECATE_EMBER_COMPONENT.isRemoved) {
     class LifeCycleHooksTest extends ClassicRenderingTestCase {
       constructor() {
@@ -1321,7 +1321,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     }
 
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: Components test: interactive lifecycle hooks (curly components)',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Components test: interactive lifecycle hooks (curly components)',
       class extends CurlyComponentsTest {
         get isInteractive() {
           return true;
@@ -1330,7 +1330,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     );
 
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: Components test: non-interactive lifecycle hooks (curly components)',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Components test: non-interactive lifecycle hooks (curly components)',
       class extends CurlyComponentsTest {
         get isInteractive() {
           return false;
@@ -1339,7 +1339,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     );
 
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: Components test: interactive lifecycle hooks (tagless curly components)',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Components test: interactive lifecycle hooks (tagless curly components)',
       class extends CurlyComponentsTest {
         get ComponentClass() {
           return class extends Component {
@@ -1354,7 +1354,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     );
 
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: Components test: non-interactive lifecycle hooks (tagless curly components)',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Components test: non-interactive lifecycle hooks (tagless curly components)',
       class extends CurlyComponentsTest {
         get ComponentClass() {
           return class extends Component {
@@ -1369,7 +1369,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     );
 
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: Run loop and lifecycle hooks (classic component)',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Run loop and lifecycle hooks (classic component)',
       class extends ClassicRenderingTestCase {
         ['@test afterRender set']() {
           expectClassicComponentDeprecation();

@@ -21,7 +21,7 @@ import { DEPRECATIONS } from '@ember/-internals/deprecations';
 import { destroy } from '@glimmer/destroyable';
 import { valueForTag, validateTag } from '@glimmer/validator';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let EMBER_A = DEPRECATIONS.DEPRECATE_EMBER_ARRAY_A;
 
   let obj, count;
@@ -31,7 +31,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: @ember/-internals/metal/alias',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: @ember/-internals/metal/alias',
     class extends AbstractTestCase {
       beforeEach() {
         obj = { foo: { faz: 'FOO' } };

@@ -5,9 +5,9 @@ import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
 import Component from '@glimmer/component';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Errors thrown during render',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Errors thrown during render',
     class extends RenderingTestCase {
       ['@test it can recover resets the transaction when an error is thrown during initial render'](
         assert

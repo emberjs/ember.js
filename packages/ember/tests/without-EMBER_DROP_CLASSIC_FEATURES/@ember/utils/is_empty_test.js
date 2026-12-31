@@ -3,11 +3,11 @@ import { moduleFor, AbstractTestCase, expectDeprecation, testUnless } from 'inte
 import ObjectProxy from '@ember/object/proxy';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let UTILS = DEPRECATIONS.DEPRECATE_EMBER_UTILS;
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: isEmpty',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: isEmpty',
     class extends AbstractTestCase {
       [`${testUnless(UTILS.isRemoved)} @test isEmpty`](assert) {
         expectDeprecation(/from `@ember\/utils` is deprecated/, UTILS.isEnabled);

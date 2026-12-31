@@ -4,9 +4,9 @@ import Service, { service } from '@ember/service';
 import { Helper, helper } from '@ember/-internals/glimmer';
 import { precompileTemplate } from '@ember/template-compilation';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Application Lifecycle - Helper Registration',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Application Lifecycle - Helper Registration',
     class extends ApplicationTestCase {
       ['@test Unbound dashed helpers registered on the container can be late-invoked'](assert) {
         this.add(

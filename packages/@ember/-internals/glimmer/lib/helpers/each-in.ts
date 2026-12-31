@@ -56,6 +56,10 @@ import { DEPRECATIONS } from '../../../deprecations';
   }
   ```
 
+  `{{#each}}` does not support sparse arrays (arrays with "holes"). It yields
+  its block once for every index from `0` to `length - 1`, so holes are yielded
+  as `undefined` instead of being skipped.
+
   `{{#each}}` also supports native JavaScript [`Set`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set)
   values and other iterables:
 

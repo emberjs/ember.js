@@ -393,6 +393,34 @@ test('block with block params edge case: block-params like content', () => {
   );
 });
 
+test('block with block params edge case: bracketed name', (assert) => {
+  assert.throws(
+    () => {
+      parse('{{#each list as |[x]|}}{{/each}}', { meta: { moduleName: 'test-module' } });
+    },
+    syntaxErrorFor(
+      'Invalid block parameters syntax: invalid identifier name `[x]`',
+      '[x]',
+      'test-module',
+      1,
+      17
+    )
+  );
+
+  assert.throws(
+    () => {
+      parse('{{#each list as |[x] y|}}{{/each}}', { meta: { moduleName: 'test-module' } });
+    },
+    syntaxErrorFor(
+      'Invalid block parameters syntax: invalid identifier name `[x]`',
+      '[x]',
+      'test-module',
+      1,
+      17
+    )
+  );
+});
+
 test('element with block params', () => {
   let t = `<Foo as |bar bat baz|>{{bar}} {{bat}} {{baz}}</Foo>`;
 
@@ -1022,6 +1050,33 @@ test('path expression with "dangling dot" throws error', (assert) => {
       8
     )
   );
+});
+
+test('path expression with an empty head throws error, with or without a tail', (assert) => {
+  const cases: [string, string][] = [
+    ['[]', 'Paths must start with a-z or A-Z.'],
+    ['[].foo', 'Paths must start with a-z or A-Z.'],
+    ['[].foo.bar', 'Paths must start with a-z or A-Z.'],
+    ['this.[].foo', 'Paths must start with a-z or A-Z.'],
+    ['[]/foo', 'Paths must start with a-z or A-Z.'],
+    ['@[].foo', 'Paths beginning with @ must start with a-z.'],
+  ];
+
+  for (const [path, reason] of cases) {
+    assert.throws(
+      () => {
+        parse(`{{${path}}}`, { meta: { moduleName: 'test-module' } });
+      },
+      syntaxErrorFor(
+        `Attempted to parse a path expression, but it was not valid. ${reason}`,
+        path,
+        'test-module',
+        1,
+        2
+      ),
+      `{{${path}}}`
+    );
+  }
 });
 
 test('string literal as path throws error', (assert) => {

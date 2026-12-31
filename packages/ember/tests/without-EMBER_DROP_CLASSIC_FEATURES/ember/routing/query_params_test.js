@@ -19,11 +19,11 @@ import {
 } from 'internal-test-helpers';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let QP_EMBER_ARRAY = DEPRECATIONS.DEPRECATE_QUERY_PARAM_EMBER_ARRAY;
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Query Params - main',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Query Params - main',
     class extends QueryParamTestCase {
       async refreshModelWhileLoadingTest(loadingReturn) {
         let assert = this.assert;

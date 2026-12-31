@@ -1,5 +1,4 @@
 import Route from '@ember/routing/route';
-import EmberObject from '@ember/object';
 
 import { moduleFor, ApplicationTestCase } from 'internal-test-helpers';
 import { precompileTemplate } from '@ember/template-compilation';
@@ -16,22 +15,22 @@ moduleFor(
         )
       );
 
-      let Person = class extends EmberObject {
-        firstName = null;
-        lastName = null;
-        get fullName() {
-          return `${this.get('firstName')} ${this.get('lastName')}`;
+      class Person {
+        constructor(firstName, lastName) {
+          this.firstName = firstName;
+          this.lastName = lastName;
         }
-      };
+
+        get fullName() {
+          return `${this.firstName} ${this.lastName}`;
+        }
+      }
 
       this.add(
         'route:index',
         class extends Route {
           model() {
-            return [
-              Person.create({ firstName: 'Tom', lastName: 'Dale' }),
-              Person.create({ firstName: 'Yehuda', lastName: 'Katz' }),
-            ];
+            return [new Person('Tom', 'Dale'), new Person('Yehuda', 'Katz')];
           }
         }
       );

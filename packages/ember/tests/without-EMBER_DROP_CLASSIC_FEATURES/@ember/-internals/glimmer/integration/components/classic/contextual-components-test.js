@@ -15,10 +15,10 @@ import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   if (!DEPRECATIONS.DEPRECATE_EMBER_COMPONENT.isRemoved) {
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: Components test: contextual components (classic component)',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Components test: contextual components (classic component)',
       class extends RenderingTestCase {
         ['@test conflicting positional and hash parameters does not raise an assertion if rerendered']() {
           expectClassicComponentDeprecation();
@@ -937,7 +937,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     );
 
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: Components test: contextual components -- mutable params (classic component)',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Components test: contextual components -- mutable params (classic component)',
       ContextualComponentMutableParamsTest
     );
   }

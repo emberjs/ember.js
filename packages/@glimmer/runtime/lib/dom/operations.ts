@@ -19,8 +19,11 @@ import { expect } from '@glimmer/debug-util/lib/platform-utils';
 
 import { ConcreteBounds } from '../bounds';
 
-// http://www.w3.org/TR/html/syntax.html#html-integration-point
-const SVG_INTEGRATION_POINTS = { foreignObject: 1, desc: 1, title: 1 };
+// https://html.spec.whatwg.org/multipage/parsing.html#html-integration-point
+const SVG_INTEGRATION_POINTS = new Set(['foreignobject', 'desc', 'title']);
+
+// https://html.spec.whatwg.org/multipage/parsing.html#mathml-text-integration-point
+const MATHML_TEXT_INTEGRATION_POINTS = new Set(['mi', 'mo', 'mn', 'ms', 'mtext']);
 
 // http://www.w3.org/TR/html/syntax.html#adjust-svg-attributes
 // TODO: Adjust SVG attributes
@@ -30,6 +33,29 @@ const SVG_INTEGRATION_POINTS = { foreignObject: 1, desc: 1, title: 1 };
 
 // http://www.w3.org/TR/html/syntax.html#parsing-main-inforeign
 export const BLACKLIST_TABLE = Object.create(null) as Dict<1>;
+
+// Whether `tag` (lowercased) inside the SVG or MathML element `context` stays
+// in the context's namespace `ns`, rather than being created by the HTML rules.
+// The parser lowercases tag names, so `<foreignobject>` is an integration point.
+function isForeignChild(context: SimpleElement, ns: Namespace, tag: string): boolean {
+  let name = context.tagName.toLowerCase();
+
+  if (ns === NS_SVG) {
+    return !SVG_INTEGRATION_POINTS.has(name);
+  }
+
+  if (MATHML_TEXT_INTEGRATION_POINTS.has(name)) {
+    return tag === 'mglyph' || tag === 'malignmark';
+  }
+
+  if (name === 'annotation-xml') {
+    if (tag === 'svg') return false;
+    let encoding = (context.getAttribute('encoding') || '').toLowerCase();
+    return encoding !== 'text/html' && encoding !== 'application/xhtml+xml';
+  }
+
+  return true;
+}
 
 export class DOMOperations {
   declare protected uselessElement: SimpleElement; // Set by this.setupUselessElement() in constructor
@@ -44,36 +70,36 @@ export class DOMOperations {
     this.uselessElement = this.document.createElement('div');
   }
 
+  // Follows the HTML parser's tree construction dispatcher, so an element gets
+  // the namespace the browser gives it when it parses server-rendered HTML.
+  // https://html.spec.whatwg.org/multipage/parsing.html#tree-construction-dispatcher
   createElement(tag: string, context?: SimpleElement): SimpleElement {
-    let isElementInSVGNamespace: boolean,
-      isHTMLIntegrationPoint: boolean,
-      isElementInMathMlNamespace: boolean,
-      ns: Namespace;
-
     if (context) {
-      isElementInSVGNamespace = context.namespaceURI === NS_SVG || tag === 'svg';
-      isElementInMathMlNamespace = context.namespaceURI === NS_MATHML || tag === 'math';
-      isHTMLIntegrationPoint = !!(SVG_INTEGRATION_POINTS as Dict<number>)[context.tagName];
-    } else {
-      isElementInSVGNamespace = tag === 'svg';
-      isElementInMathMlNamespace = tag === 'math';
-      isHTMLIntegrationPoint = false;
+      let ns = context.namespaceURI as Namespace;
+
+      if (ns === NS_SVG || ns === NS_MATHML) {
+        // The parser lowercases tag names. Only SVG and MathML content pays for it.
+        let name = tag.toLowerCase();
+
+        if (isForeignChild(context, ns, name)) {
+          // FIXME: This does not properly handle <font> with color, face, or
+          // size attributes, which is also disallowed by the spec. We should fix
+          // this.
+          if (BLACKLIST_TABLE[name]) {
+            throw new Error(`Cannot create a ${tag} inside an SVG context`);
+          }
+
+          return this.document.createElementNS(ns, tag);
+        }
+
+        tag = name;
+      }
     }
 
-    if ((isElementInMathMlNamespace || isElementInSVGNamespace) && !isHTMLIntegrationPoint) {
-      // FIXME: This does not properly handle <font> with color, face, or
-      // size attributes, which is also disallowed by the spec. We should fix
-      // this.
-      if (BLACKLIST_TABLE[tag]) {
-        throw new Error(`Cannot create a ${tag} inside an SVG context`);
-      }
-      if (isElementInMathMlNamespace) {
-        ns = NS_MATHML;
-      } else {
-        ns = NS_SVG;
-      }
-
-      return this.document.createElementNS(ns, tag);
+    if (tag === 'svg') {
+      return this.document.createElementNS(NS_SVG, tag);
+    } else if (tag === 'math') {
+      return this.document.createElementNS(NS_MATHML, tag);
     } else {
       return this.document.createElement(tag);
     }

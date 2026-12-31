@@ -88,7 +88,7 @@ export function preparePath(data, sexpr, parts, loc) {
     depth,
     head,
     tail,
-    parts: head ? [head, ...tail] : tail,
+    parts: head !== undefined ? [head, ...tail] : tail,
     original,
     loc,
   };

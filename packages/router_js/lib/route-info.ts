@@ -8,7 +8,7 @@ import { isTransition, PARAMS_SYMBOL, QUERY_PARAMS_SYMBOL, STATE_SYMBOL } from '
 import { isParam, isPromise, merge } from './utils';
 import { throwIfAborted } from './transition-aborted-error';
 import type { EnterState, RouteManagement, RouteManager, RouteStateBucket } from './route-manager';
-import { hasClassicInterop, invokableFor } from './route-manager';
+import { hasClassicInterop, loadInvokable } from './route-manager';
 
 export type IModel = {} & {
   id?: string | number;
@@ -207,6 +207,10 @@ export default class InternalRouteInfo<R = unknown> {
   enterPromise?: globalThis.Promise<unknown> = undefined;
   private beginPromise?: Promise<unknown> = undefined;
   private beginTransition?: InternalTransition<R> = undefined;
+  private loadingInvokable?: { promise: PromiseLike<unknown>; settled: boolean } = undefined;
+  private managementWasSynchronous = false;
+  // The transition whose eager start waits for this route's manager to load.
+  private transitionWaitingForLoad?: InternalTransition<R> = undefined;
 
   constructor(router: Router<R>, name: string, paramNames: string[], management?: RouteManagement) {
     this.name = name;
@@ -225,101 +229,275 @@ export default class InternalRouteInfo<R = unknown> {
     return this.params || {};
   }
 
-  beginEnter(transition: InternalTransition<R>, eager = false): Promise<unknown> {
-    if (eager) {
-      const eagerManager = this._management?.manager;
-
-      // Classic keeps the sequential walk, so its legacy timings are exact.
-      if (this.isResolved || (eagerManager && hasClassicInterop(eagerManager))) {
-        return Promise.resolve(undefined);
-      } else if (!eagerManager) {
-        // LinkTo may load routes later than direct visit navigation.
-        return Promise.resolve(this.managementPromise).then(() => {
-          const loadedManager = this._management?.manager;
-
-          if (loadedManager && hasClassicInterop(loadedManager)) {
-            return undefined;
-          }
-
-          return this.beginEnter(transition);
-        });
-      }
+  /**
+    Called on every route when a transition starts, before the walk. Starts a
+    route that is not classic, so that such routes load in parallel. A classic
+    route is left to the walk, so that its timings stay those of v7.4.2.
+   */
+  beginEnterEagerly(transition: InternalTransition<R>): void {
+    if (this.isResolved) {
+      return;
     }
 
+    // `manager` is a getter that reads `this.management`, which has the side
+    // effect of calling `getRoute` the first time it is read, and for a route
+    // of an engine that has not loaded, that call starts the load. So this read
+    // makes every route of the transition start loading now, as in v7.4.2, and
+    // not when the walk reaches it.
+    const manager = this.manager;
+
+    if (manager === undefined) {
+      // The route is still loading, and it starts once it has loaded, unless
+      // it turns out to be classic (see `startAfterLoad`).
+      //
+      // This does not wait on `managementPromise`. v7.4.2 waited on a route's
+      // promise only once the walk reached the route, so when a route below
+      // that one failed to load, nothing handled the rejection and the host
+      // heard of it as an unhandled rejection, once for each such route.
+      // Waiting here would handle it. The scenarios "an engine fails to load"
+      // in classic_lifecycle_test.js pin the reports.
+      this.transitionWaitingForLoad = transition;
+      return;
+    }
+
+    if (!hasClassicInterop(manager)) {
+      this.beginEnter(transition, true).catch(() => {
+        // Surfaced when the walk reaches the route.
+      });
+    }
+  }
+
+  beginEnter(
+    transition: InternalTransition<R>,
+    eager = false,
+    abortCheckedThisTurn = false
+  ): Promise<unknown> {
     if (this.beginPromise !== undefined && this.beginTransition === transition) {
       return this.beginPromise;
     }
 
     this.beginTransition = transition;
+
+    // A route whose manager was there from the start, and which
+    // `beginEnterEagerly` did not start, starts here without waiting a turn of
+    // the promise queue. In a transition that is a classic route: the eager
+    // call starts every other route. Its promise is the manager's own, with no
+    // link of ours in front of it or after it, so a classic route resolves in
+    // exactly as many turns as it did in v7.4.2. See the note in
+    // `ClassicRouteManager#enter` on why the turns are counted.
+    //
+    // A classic route whose manager had to load starts here too, once
+    // `resolveOnceLoaded` has waited for `managementPromise` and checked for an
+    // abort (`abortCheckedThisTurn`). A URL transition chains its check that
+    // the route may be reached by URL onto that promise.
+    let manager = this.manager;
+    if (
+      !eager &&
+      manager !== undefined &&
+      (this.managementWasSynchronous || (abortCheckedThisTurn && hasClassicInterop(manager))) &&
+      !transition.isAborted
+    ) {
+      try {
+        this.beginPromise = Promise.resolve(
+          this.startEntering(transition, false, abortCheckedThisTurn)
+        );
+      } catch (error) {
+        this.beginPromise = Promise.reject(error);
+      }
+      return this.beginPromise;
+    }
+
+    // Otherwise the route starts once its manager has loaded. A route that the
+    // eager call starts, which is one of any kind but classic, waits for its
+    // invokable as part of this promise. One of those that was lazily loaded
+    // leaves that wait to `resolve`.
     this.beginPromise = Promise.resolve(this.managementPromise)
       .then((management: RouteManagement) => {
         throwIfAborted(transition);
         return management;
       })
-      .then(() => {
-        const { manager, bucket } = this;
-        if (manager === undefined || bucket === undefined) {
-          throw new Error(
-            `Route '${this.name}' has no RouteManager attached. Use \`setRouteManager\` to associate one with the route class.`
-          );
-        }
-
-        // RFC NavigationState: transition-level from/to, populated by
-        // routeWillChange before any lifecycle hook runs. Hand-built
-        // transitions in unit tests may lack `to`; fall back to this route's
-        // own public info.
-        const to =
-          (transition.to as RouteInfo | undefined) ??
-          (ROUTE_INFOS.get(this as unknown as RouteInfosKey) as RouteInfo | undefined) ??
-          (this as unknown as RouteInfo);
-        const from = (transition.from ?? undefined) as RouteInfo | undefined;
-
-        const navigationArgs: EnterState = {
-          from,
-          to,
-          cancel: () => transition.abort(),
-          signal: transition.signal,
-          getAncestorPromise: (ancestor: RouteInfo) => {
-            const routeInfos = transition[STATE_SYMBOL]?.routeInfos ?? [];
-            // Only true ancestors count: searching the whole hierarchy would
-            // hand a route its own (or a descendant's) pending enter promise —
-            // an easy deadlock for a manager that awaits it. When this info
-            // isn't in the transition state (hand-built test transitions),
-            // fall back to searching the full list.
-            const selfIndex = routeInfos.indexOf(this);
-            const ancestors = selfIndex === -1 ? routeInfos : routeInfos.slice(0, selfIndex);
-            const matched = ancestors.find((ri) => ri?.name === ancestor.name);
-            return matched?.enterPromise ?? Promise.resolve(undefined);
-          },
-        };
-
-        // The raw transition and the internal route info are classic-interop
-        // concerns; only provide them when the manager opts in.
-        if (hasClassicInterop(manager)) {
-          Object.assign(navigationArgs, { transition, internalRouteInfo: this });
-        }
-
-        manager.willEnter(bucket, navigationArgs);
-
-        const enterPromise = manager.enter(bucket, navigationArgs);
-        this.enterPromise = enterPromise;
-
-        const invokablePromise = Promise.resolve(invokableFor(manager, bucket));
-
-        return Promise.all([enterPromise, invokablePromise]).then(([enteredContext]) => {
-          return enteredContext;
-        });
-      });
+      .then(() => this.startEntering(transition, eager));
 
     return this.beginPromise;
   }
 
-  resolve(transition: InternalTransition<R>): Promise<ResolvedRouteInfo<R>> {
-    return this.beginEnter(transition).then((enteredContext) => {
-      throwIfAborted(transition);
+  /**
+    Calls `willEnter` and `enter` on the route's manager and starts to load its
+    invokable.
 
-      return this.becomeResolved(transition, enteredContext as R | undefined);
+    With `joinInvokable` the returned promise also waits for the invokable.
+    Without it the returned promise is the manager's enter promise itself, and
+    `resolve` waits for the invokable only if it is still loading by then.
+   */
+  private startEntering(
+    transition: InternalTransition<R>,
+    joinInvokable: boolean,
+    abortCheckedThisTurn = false
+  ): globalThis.Promise<unknown> {
+    const { manager, bucket } = this;
+    if (manager === undefined || bucket === undefined) {
+      throw new Error(
+        `Route '${this.name}' has no RouteManager attached. Use \`setRouteManager\` to associate one with the route class.`
+      );
+    }
+
+    // RFC NavigationState: transition-level from/to, populated by
+    // routeWillChange before any lifecycle hook runs. Hand-built
+    // transitions in unit tests may lack `to`; fall back to this route's
+    // own public info.
+    const to =
+      (transition.to as RouteInfo | undefined) ??
+      (ROUTE_INFOS.get(this as unknown as RouteInfosKey) as RouteInfo | undefined) ??
+      (this as unknown as RouteInfo);
+    const from = (transition.from ?? undefined) as RouteInfo | undefined;
+
+    const navigationArgs: EnterState = {
+      from,
+      to,
+      cancel: () => transition.abort(),
+      signal: transition.signal,
+      getAncestorPromise: (ancestor: RouteInfo) => {
+        const routeInfos = transition[STATE_SYMBOL]?.routeInfos ?? [];
+        // Only true ancestors count: searching the whole hierarchy would
+        // hand a route its own (or a descendant's) pending enter promise —
+        // an easy deadlock for a manager that awaits it. When this info
+        // isn't in the transition state (hand-built test transitions),
+        // fall back to searching the full list.
+        const selfIndex = routeInfos.indexOf(this);
+        const ancestors = selfIndex === -1 ? routeInfos : routeInfos.slice(0, selfIndex);
+        const matched = ancestors.find((ri) => ri?.name === ancestor.name);
+        return matched?.enterPromise ?? Promise.resolve(undefined);
+      },
+    };
+
+    // The raw transition and the internal route info are classic-interop
+    // concerns; only provide them when the manager opts in.
+    if (hasClassicInterop(manager)) {
+      Object.assign(navigationArgs, { transition, internalRouteInfo: this, abortCheckedThisTurn });
+    }
+
+    manager.willEnter(bucket, navigationArgs);
+
+    const enterPromise = manager.enter(bucket, navigationArgs);
+    this.enterPromise = enterPromise;
+
+    const invokable = loadInvokable(manager, bucket);
+
+    if (joinInvokable) {
+      return Promise.all([enterPromise, Promise.resolve(invokable)]).then(([enteredContext]) => {
+        return enteredContext;
+      });
+    }
+
+    if (isPromise(invokable)) {
+      let loading = { promise: invokable, settled: false };
+      this.loadingInvokable = loading;
+      // A failed load stays unsettled here, so that `resolve` waits for the
+      // promise and fails with its reason.
+      invokable.then(
+        () => {
+          loading.settled = true;
+        },
+        () => {}
+      );
+    }
+
+    return enterPromise;
+  }
+
+  resolve(transition: InternalTransition<R>): Promise<ResolvedRouteInfo<R>> {
+    // V742-PARITY-BUG: a known bug, kept on purpose. Do not check here whether
+    // the transition was aborted.
+    //
+    // When a route's `afterModel` aborts the transition or redirects, v7.4.2
+    // still marked the route as resolved and called its `redirect` hook, and
+    // only then noticed the abort. So `redirect` runs for a transition that is
+    // already over, and a `transitionTo` in it replaces the one `afterModel`
+    // started. Checking here would be the correct behaviour. It is not done
+    // because classic routing matches v7.4.2 bug for bug until the router is
+    // replaced. The scenarios "redirect from afterModel" and "abort from
+    // afterModel" in classic_lifecycle_test.js pin it.
+    //
+    // Reading `manager` fetches the route.
+    if (this.manager === undefined || !this.managementWasSynchronous) {
+      return this.resolveOnceLoaded(transition);
+    }
+
+    return this.beginEnter(transition).then((enteredContext) =>
+      this.resolveEntered(transition, enteredContext)
+    );
+  }
+
+  /**
+    Resolves a route whose manager came from a promise, in as many turns of the
+    promise queue as v7.4.2 took.
+
+    v7.4.2 built a route's whole chain when the walk reached the route, on the
+    promise that loaded it: a check for an abort, then the model hooks. Here
+    the model hooks are the manager's chain, which exists only once the manager
+    has loaded. So:
+
+    - For a classic route the check is made here, one turn after
+      `managementPromise` fulfils, and the route starts in that same turn. The
+      manager is told (`abortCheckedThisTurn`), so that its chain starts at
+      `beforeModel`.
+    - The promise returned here is made now and settled by hand, in the
+      callback that v7.4.2's last link ran in. Returning the manager's chain
+      from a callback of `managementPromise` would cost one more turn at the
+      end, because a promise takes a turn to take on another.
+    - When the route fails to load, or the transition was aborted while a
+      classic route loaded, the route never starts, so there is no chain.
+      After a failed load there is no manager to ask for one either, which is
+      why this is done here. v7.4.2 passed that rejection down the six links
+      that came after the check. The six links at the end of this method stand
+      in for them.
+
+    The scenarios with "loads lazily" and "is loading" in
+    classic_lifecycle_test.js pin the order of the hooks that this gives.
+   */
+  private resolveOnceLoaded(transition: InternalTransition<R>): Promise<ResolvedRouteInfo<R>> {
+    return new Promise((resolve, reject) => {
+      let started: Promise<unknown> = Promise.resolve(this.managementPromise).then(() => {
+        let manager = this.manager;
+        if (manager !== undefined && hasClassicInterop(manager)) {
+          throwIfAborted(transition);
+        }
+        this.beginEnter(transition, false, true)
+          .then((enteredContext) => {
+            resolve(this.resolveEntered(transition, enteredContext));
+          }, reject)
+          .then(undefined, reject);
+      });
+
+      // THIS IS PURE NONSENSE, BUT IT MATCHES V7.4.2.
+      // Stands in for the links of v7.4.2's chain that came after its first check,
+      // so that a failed load, or an abort while a classic route loaded, rejects
+      // this promise in as many turns as it did then. See the note above.
+      // It is built for every route whose manager comes from a promise, because
+      // after a failed load there is no manager to build it. When the route starts,
+      // these links fulfil and do nothing.
+      started
+        .then() // beforeModel
+        .then() // check
+        .then() // model
+        .then() // check
+        .then() // afterModel
+        .then(undefined, reject); // the route is marked as resolved
     });
+  }
+
+  private resolveEntered(
+    transition: InternalTransition<R>,
+    enteredContext: unknown
+  ): ResolvedRouteInfo<R> | Promise<ResolvedRouteInfo<R>> {
+    let loading = this.loadingInvokable;
+    if (loading !== undefined && !loading.settled) {
+      return Promise.resolve(loading.promise).then(() =>
+        this.becomeResolved(transition, enteredContext as R | undefined)
+      );
+    }
+
+    return this.becomeResolved(transition, enteredContext as R | undefined);
   }
 
   becomeResolved(
@@ -436,6 +614,19 @@ export default class InternalRouteInfo<R = unknown> {
     transition.resolvedModels[this.name] = resolvedModel;
   }
 
+  // Starts a route whose manager has just loaded, for the transition whose
+  // eager start found it still loading. A classic route is left to the walk.
+  private startAfterLoad(management: RouteManagement) {
+    let transition = this.transitionWaitingForLoad;
+    this.transitionWaitingForLoad = undefined;
+
+    if (transition !== undefined && !hasClassicInterop(management.manager)) {
+      this.beginEnter(transition).catch(() => {
+        // Surfaced when the walk reaches the route.
+      });
+    }
+  }
+
   private fetchManagement() {
     let management = this.router.getRoute(this.name);
     return this._processManagement(management);
@@ -450,6 +641,7 @@ export default class InternalRouteInfo<R = unknown> {
     if (isPromise(management)) {
       this.managementPromise = this.managementPromise.then((m) => {
         this.management = m;
+        this.startAfterLoad(m);
         return m;
       });
       // set to undefined to avoid recursive loop in the management getter
@@ -457,6 +649,7 @@ export default class InternalRouteInfo<R = unknown> {
       return undefined;
     } else if (management) {
       this.management = management;
+      this.managementWasSynchronous = true;
       return management;
     }
 

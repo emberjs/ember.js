@@ -89,6 +89,42 @@ module('@glimmer/validator: trackedMap', function () {
     assert.ok('This browser has not implemented getOrInsert');
   });
 
+  test('getOrInsert and getOrInsertComputed invalidate what they insert', (assert) => {
+    type Upsert = {
+      getOrInsert(key: string, value: number): number;
+      getOrInsertComputed(key: string, callbackfn: (key: string) => number): number;
+    };
+    const map = trackedMap<string, number>() as Map<string, number> & Upsert;
+
+    let fooTag = track(() => map.get('foo'));
+    let sizeTag = track(() => map.size);
+    let fooSnapshot = valueForTag(fooTag);
+    let sizeSnapshot = valueForTag(sizeTag);
+
+    assert.strictEqual(map.getOrInsert('foo', 123), 123);
+    assert.false(validateTag(fooTag, fooSnapshot), 'getOrInsert invalidates the inserted key');
+    assert.false(validateTag(sizeTag, sizeSnapshot), 'getOrInsert invalidates size');
+
+    const barTag = track(() => map.get('bar'));
+    const barSnapshot = valueForTag(barTag);
+    sizeSnapshot = valueForTag(sizeTag);
+
+    assert.strictEqual(
+      map.getOrInsertComputed('bar', (key) => key.length),
+      3
+    );
+    assert.false(validateTag(barTag, barSnapshot), 'getOrInsertComputed invalidates the key');
+    assert.false(validateTag(sizeTag, sizeSnapshot), 'getOrInsertComputed invalidates size');
+
+    fooTag = track(() => map.get('foo'));
+    fooSnapshot = valueForTag(fooTag);
+    sizeSnapshot = valueForTag(sizeTag);
+
+    assert.strictEqual(map.getOrInsert('foo', 456), 123, 'returns the existing value');
+    assert.true(validateTag(fooTag, fooSnapshot), 'an existing key is not invalidated');
+    assert.true(validateTag(sizeTag, sizeSnapshot), 'size is not invalidated');
+  });
+
   test('has', (assert) => {
     const map = trackedMap();
 

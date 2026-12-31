@@ -1,4 +1,4 @@
-import { trackedArray } from '@glimmer/validator';
+import { track, trackedArray, validateTag, valueForTag } from '@glimmer/validator';
 import { expectTypeOf } from 'expect-type';
 
 import { module, test } from '../-utils';
@@ -38,6 +38,84 @@ module('@glimmer/validator: trackedArray()', () => {
 
     assert.strictEqual(arr.length, 0);
     assert.strictEqual(arr[0], undefined);
+  });
+
+  test('a write to an index invalidates reads of that index only', (assert) => {
+    let arr = trackedArray([1, 2, 3]);
+
+    let firstTag = track(() => arr[0]);
+    let secondTag = track(() => arr[1]);
+    let joinTag = track(() => arr.join(','));
+    let firstSnapshot = valueForTag(firstTag);
+    let secondSnapshot = valueForTag(secondTag);
+    let joinSnapshot = valueForTag(joinTag);
+
+    arr[1] = 5;
+
+    assert.true(validateTag(firstTag, firstSnapshot), 'a read of another index is still valid');
+    assert.false(validateTag(secondTag, secondSnapshot), 'a read of the index is invalidated');
+    assert.false(validateTag(joinTag, joinSnapshot), 'iteration is invalidated');
+  });
+
+  test('a shorter length invalidates reads of the removed indexes only', (assert) => {
+    let arr = trackedArray([1, 2, 3]);
+
+    let firstTag = track(() => arr[0]);
+    let lastTag = track(() => arr[2]);
+    let firstSnapshot = valueForTag(firstTag);
+    let lastSnapshot = valueForTag(lastTag);
+
+    arr.length = 2;
+
+    assert.true(validateTag(firstTag, firstSnapshot), 'a read of a kept index is still valid');
+    assert.false(validateTag(lastTag, lastSnapshot), 'a read of a removed index is invalidated');
+
+    let secondTag = track(() => arr[1]);
+    let secondSnapshot = valueForTag(secondTag);
+    firstSnapshot = valueForTag(firstTag);
+
+    assert.strictEqual(arr.pop(), 2);
+    assert.true(validateTag(firstTag, firstSnapshot), 'pop keeps a read of another index');
+    assert.false(validateTag(secondTag, secondSnapshot), 'pop invalidates a read of the index');
+  });
+
+  test('deleting an index invalidates reads of it', (assert) => {
+    let arr = trackedArray([1, 2, 3]);
+
+    let secondTag = track(() => arr[1]);
+    let joinTag = track(() => arr.join(','));
+    let secondSnapshot = valueForTag(secondTag);
+    let joinSnapshot = valueForTag(joinTag);
+
+    // eslint-disable-next-line @typescript-eslint/no-array-delete
+    delete arr[1];
+
+    assert.strictEqual(arr[1], undefined);
+    assert.false(validateTag(secondTag, secondSnapshot), 'a read of the index is invalidated');
+    assert.false(validateTag(joinTag, joinSnapshot), 'iteration is invalidated');
+
+    // copyWithin deletes the target when the source is a hole
+    let firstTag = track(() => arr[0]);
+    let firstSnapshot = valueForTag(firstTag);
+
+    arr.copyWithin(0, 1, 2);
+
+    assert.strictEqual(arr[0], undefined);
+    assert.false(validateTag(firstTag, firstSnapshot), 'copyWithin from a hole invalidates');
+  });
+
+  test('only canonical index strings are indexes', (assert) => {
+    let arr = trackedArray(['a', 'b']);
+    let props = arr as unknown as Record<string, string | undefined>;
+
+    for (let key of ['1.0', '01', ' 1', '1e0', '', '-0', '-1']) {
+      props[key] = 'hello';
+
+      assert.strictEqual(props[key], 'hello', `"${key}" reads what was written`);
+    }
+
+    assert.deepEqual([...arr], ['a', 'b'], 'the elements are unchanged');
+    assert.strictEqual(arr.length, 2);
   });
 
   module('methods', () => {

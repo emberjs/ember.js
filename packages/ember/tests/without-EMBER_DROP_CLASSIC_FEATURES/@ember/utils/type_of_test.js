@@ -3,11 +3,11 @@ import EmberObject from '@ember/object';
 import { moduleFor, AbstractTestCase, expectDeprecation, testUnless } from 'internal-test-helpers';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let UTILS = DEPRECATIONS.DEPRECATE_EMBER_UTILS;
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Ember Type Checking',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Ember Type Checking',
     class extends AbstractTestCase {
       [`${testUnless(UTILS.isRemoved)} @test Ember.typeOf`](assert) {
         expectDeprecation(/from `@ember\/utils` is deprecated/, UTILS.isEnabled);

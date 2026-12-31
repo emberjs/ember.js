@@ -5,9 +5,9 @@ import EmberObject, { get, set, observer } from '@ember/object';
 import { DEBUG } from '@glimmer/env';
 import { moduleFor, AbstractTestCase, runLoopSettled } from 'internal-test-helpers';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: @ember/-internals/runtime/system/object/destroy_test',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: @ember/-internals/runtime/system/object/destroy_test',
     class extends AbstractTestCase {
       ['@test should schedule objects to be destroyed at the end of the run loop'](assert) {
         let obj = EmberObject.create();

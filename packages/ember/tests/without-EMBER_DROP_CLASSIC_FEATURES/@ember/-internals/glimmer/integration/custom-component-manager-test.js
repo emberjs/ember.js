@@ -6,7 +6,7 @@ import { set, setProperties, computed } from '@ember/object';
 import { setComponentManager } from '@ember/-internals/glimmer';
 import { precompileTemplate } from '@ember/template-compilation';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   class BasicComponentManager extends EmberObject {
     capabilities = componentCapabilities('3.13');
 
@@ -101,7 +101,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Component Manager - Curly Invocation',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Component Manager - Curly Invocation',
     class extends ComponentManagerTest {
       ['@test it can render a basic component with custom component manager']() {
         let ComponentClass = setComponentManager(
@@ -611,7 +611,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Component Manager - Angle Invocation',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Component Manager - Angle Invocation',
     class extends ComponentManagerTest {
       ['@test it can render a basic component with custom component manager']() {
         let ComponentClass = setComponentManager(

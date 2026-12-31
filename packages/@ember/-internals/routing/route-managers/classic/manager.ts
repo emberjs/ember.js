@@ -3,7 +3,7 @@
   behaviour behind the `RouteManager` API.
 */
 
-import type { Template, TemplateFactory } from '@glimmer/interfaces';
+import type { TemplateFactory } from '@glimmer/interfaces';
 import { hasInternalComponentManager } from '@glimmer/manager/lib/internal/api';
 import { DEBUG } from '@glimmer/env';
 import { assert, info } from '@ember/debug';
@@ -11,10 +11,9 @@ import { getOwner } from '@ember/-internals/owner';
 import type { default as Owner } from '@ember/-internals/owner';
 import { get } from '@ember/-internals/metal/lib/property_get';
 import { sendEvent } from '@ember/-internals/metal/lib/events';
-import { makeRouteTemplate } from '@ember/-internals/glimmer/lib/component-managers/route-template';
 import { precompileTemplate } from '@ember/template-compilation';
-import { createConstRef } from '@glimmer/reference/lib/reference';
 import { CLASSIC_OUTLET } from './outlet-component';
+import { makeRouteTemplate } from './route-template';
 import { Promise as RSVPPromise } from 'rsvp';
 import { cancel, scheduleOnce } from '@ember/runloop';
 import type { InternalRouteInfo, RouteInfo, Transition } from 'router_js';
@@ -93,10 +92,6 @@ export class ClassicRouteManager implements RouteManagerWithClassicInterop<Class
   }
 
   willEnter(bucket: ClassicRouteBucket, state: ClassicWillEnterState): void {
-    // Ensure the controller exists (idempotent) so the wrapper can forward
-    // @controller as soon as the route renders.
-    bucket.route._initController();
-
     const transition = state.transition as Transition & { isActive: boolean };
     if (!transition.isActive) {
       return;
@@ -122,21 +117,38 @@ export class ClassicRouteManager implements RouteManagerWithClassicInterop<Class
     const transition = state.transition as TransitionLike;
     const routeInfo = state.internalRouteInfo;
 
-    // Classic event, fired before beforeModel (matching the pre-manager
-    // router): observable via route `actions.willResolveModel` handlers.
-    transition.trigger?.(true, 'willResolveModel', transition, route);
-
     const ancestorPromises: unknown[] = [];
     ancestorRouteInfos(transition as ActiveTransition, bucket, (routeInfo) => {
       ancestorPromises.push(routeInfo.enterPromise);
       return false;
     });
 
-    return RSVPPromise.all(ancestorPromises)
+    // This chain has the same links, in the same order, as `resolve` of a route
+    // info had in v7.4.2: check, beforeModel, check, model, check, afterModel.
+    // Each `then` is one turn of the promise queue. While two transitions are
+    // under way, as after a redirect, their hooks take turns, so the number of
+    // links decides which hook of one runs before which hook of the other. Do
+    // not merge two links into one, or add one, without running
+    // classic_lifecycle_test.js.
+    //
+    // A route whose manager loaded lazily is entered one turn after it loaded,
+    // right after the router has checked for an abort
+    // (`abortCheckedThisTurn`). That check is the first link, as the check
+    // after a route loaded was in v7.4.2, so the chain starts at `beforeModel`.
+    // If that check fails, the router lets as many turns go by as this chain
+    // has links after the first (`resolveOnceLoaded` in router_js).
+    let ancestorsResolved = RSVPPromise.all(ancestorPromises);
+    let checked = state.abortCheckedThisTurn
+      ? ancestorsResolved
+      : ancestorsResolved.then(() => {
+          throwIfAborted(transition);
+        });
+    return checked
       .then(() => {
-        throwIfAborted(transition);
-      })
-      .then(() => {
+        // Classic event, fired before beforeModel: observable via route
+        // `actions.willResolveModel` handlers.
+        transition.trigger?.(true, 'willResolveModel', transition, route);
+
         let result: unknown;
         if (route.beforeModel !== undefined) {
           result = route.beforeModel(transition);
@@ -148,12 +160,17 @@ export class ClassicRouteManager implements RouteManagerWithClassicInterop<Class
       })
       .then(() => {
         throwIfAborted(transition);
+      })
+      .then(() => {
         // We use the `getModel` on the routeInfo, as the routeInfo will be the correct
         // subclass (e.g. ResolvedRouteInfo vs InternalRouteInfo).
         return routeInfo.getModel(transition);
       })
       .then((resolvedModel) => {
         throwIfAborted(transition);
+        return resolvedModel;
+      })
+      .then((resolvedModel) => {
         transition.resolvedModels = transition.resolvedModels || {};
         transition.resolvedModels[routeInfo.name] = resolvedModel;
 
@@ -183,8 +200,22 @@ export class ClassicRouteManager implements RouteManagerWithClassicInterop<Class
     const context = state.internalRouteInfo.context;
 
     if (state.enter) {
+      bucket.hasRenderState = false;
       route.activate(transition);
       sendEvent(route, 'activate', [transition]);
+    }
+
+    // Stop if the transition has been aborted, which happens when a hook
+    // starts another transition. That hook can be this route's `activate`,
+    // which has just run, or an exit hook that ran before it. v7.4.2 checked
+    // at this point too, so `setupController` does not run for a transition
+    // that is already over.
+    //
+    // The router asks for this only when every route of the navigation is
+    // classic. In a navigation with a route of another manager, a route that
+    // is entered is always set up, so that it can be exited like any other.
+    if (state.stopIfAborted) {
+      throwIfAborted(transition);
     }
 
     route.context = context;
@@ -195,19 +226,71 @@ export class ClassicRouteManager implements RouteManagerWithClassicInterop<Class
     if (route.setup !== undefined) {
       route.setup(context, transition);
     }
+
+    bucket.hasRenderState = true;
   }
 
   willExit(bucket: ClassicRouteBucket, state: ClassicWillExitState): void {
-    // Classic _internalReset resets the QP delegate on the controller.
-    bucket.route._internalReset(state.isExiting, state.transition);
+    // For a route that is being left, this does nothing. That route is reset
+    // in `exit`, next to `deactivate`.
+    //
+    // The router also calls this hook, with `isExiting: false`, on a route
+    // that is not being left: one that stays active and gets a new model. A
+    // classic route calls `resetController` then, with `isExiting` false, and
+    // `setupController` again afterwards. It does not call `deactivate`. That
+    // is documented behaviour of `resetController`, not a bug kept for parity.
+    //
+    // The name does not fit that call. The route manager RFC has no hook for a
+    // route that stays with new data, and leaves that to the manager. The
+    // router is what works out which routes those are, so it tells a classic
+    // manager through `willExit` and a classic-only flag.
+    //
+    // The reset cannot move into `didEnter`, which the router calls once per
+    // route, parent first. When a parent and its child both get a new model,
+    // every such route is reset first, leaf first, and only then is each one
+    // set up, parent first.
+    if (!state.isExiting) {
+      bucket.route._internalReset(false, state.transition);
+    }
   }
 
   exit(bucket: ClassicRouteBucket, state: ClassicExitState = {}): void {
     const route = bucket.route;
+    const transition = state.transition;
     delete route.context;
-    route.deactivate(state.transition);
-    sendEvent(route, 'deactivate', [state.transition]);
+    // There is no transition when the router is torn down, and a route is not
+    // reset then.
+    //
+    // Nor is a route that has no controller, because it was never set up. That
+    // can only be a route whose `activate` threw in a navigation with a route
+    // of another manager, where a route counts as entered all the same. When
+    // every route is classic, a route that was not set up is never exited.
+    if (transition !== undefined && bucket.controller !== undefined) {
+      route._internalReset(true, transition);
+    }
+    route.deactivate(transition);
+    sendEvent(route, 'deactivate', [transition]);
     route.teardownViews();
+
+    // V742-PARITY-BUG: a known bug, kept on purpose. A route that has exited
+    // renders nothing until it is set up again, even while the router has it
+    // as a current route.
+    //
+    // The router puts its previous routes back when a setup hook throws or
+    // starts another transition, although those routes have exited (see
+    // `settleRoutes` in router_js). In v7.4.2 an exited route had lost its
+    // render state, so its template and the templates below it were removed
+    // and the outlet above stayed empty. If nothing replaces the routes, for
+    // example because `setupController` aborted the transition, the app shows
+    // only the routes above them while the URL and the router service still
+    // name the exited route.
+    //
+    // Not exiting routes that will stay current would be the correct
+    // behaviour. It is not done because classic routing matches v7.4.2 bug for
+    // bug until the router is replaced. The scenarios "abort from
+    // setupController" and "setupController throws with no error substate" in
+    // classic_lifecycle_test.js pin it.
+    bucket.hasRenderState = false;
   }
 
   didExit(_bucket: ClassicRouteBucket, _state: ClassicDidExitState): void {
@@ -332,7 +415,11 @@ export class ClassicRouteManager implements RouteManagerWithClassicInterop<Class
 
   triggerLoadingEvent(bucket: ClassicRouteBucket, transition: Transition): void {
     const active = transition as ActiveTransition;
-    if (!active.isActive) {
+
+    // As in v7.4.2, the event fires only while the router has a transition
+    // under way. `recognizeAndLoad` resolves models through a transition that
+    // the router never makes its own, so it must not fire `loading`.
+    if (!bucket.route._router._routerMicrolib.activeTransition) {
       return;
     }
 
@@ -342,7 +429,7 @@ export class ClassicRouteManager implements RouteManagerWithClassicInterop<Class
   triggerErrorEvent(
     _bucket: ClassicRouteBucket,
     transition: Transition,
-    error: Error,
+    error: unknown,
     originBucket: RouteStateBucket | undefined
   ): void {
     const active = transition as ActiveTransition;
@@ -357,10 +444,28 @@ export class ClassicRouteManager implements RouteManagerWithClassicInterop<Class
     originBucket: RouteStateBucket | undefined
   ): void {
     const active = transition as ActiveTransition;
-    if (!active.isActive) {
-      return;
-    }
 
+    // V742-PARITY-BUG: a known bug, kept on purpose. Do not add a check here
+    // that the transition is still active.
+    //
+    // This removes
+    //
+    // if (!active.isActive) {
+    //  return;
+    // }
+    //
+    // When a route's `loading` action calls `transition.abort()` and then
+    // returns `true`, the event bubbles to this handler although the
+    // transition is over. v7.4.2 entered the loading substate anyway. The
+    // model that was loading no longer leads anywhere, so the app is stuck in
+    // the substate until something starts another transition. The same happens
+    // when the action redirects, except that the redirect's own transition
+    // then leaves the substate.
+    //
+    // Skipping an inactive transition here would be the correct behaviour. It
+    // is not done because classic routing matches v7.4.2 bug for bug until the
+    // router is replaced. The scenarios "abort from the loading action" and
+    // "redirect from the loading action" in classic_lifecycle_test.js pin it.
     const substateName = findSubstateName(originBucket, active, 'loading');
     if (substateName) {
       bucket.route._router.intermediateTransitionTo(substateName);
@@ -388,6 +493,18 @@ export class ClassicRouteManager implements RouteManagerWithClassicInterop<Class
   }
 }
 
+function isTemplateFactory(value: object): value is TemplateFactory {
+  return typeof value === 'function';
+}
+
+function describeValue(value: unknown) {
+  try {
+    return `\`${String(value)}\``;
+  } catch {
+    return 'an unknown object';
+  }
+}
+
 /**
  *  Passthrough for a route with no template of its own.
  *  This is the auto-generated template
@@ -397,10 +514,37 @@ const OutletTemplate = precompileTemplate(`<@outlet />`, {
   strictMode: true,
 });
 
+// owner -> template name -> the route template made for it
+const ROUTE_TEMPLATES = new WeakMap<object, Map<string, object>>();
+
+// `makeRouteTemplate` makes a new object on every call. Routes that render the
+// same template get the same one from here, so the outlet keeps their level, and
+// its DOM, when the app goes from one of these routes to another, as v7.4.2 did.
+// A template that is a component needs no cache: the container returns the same
+// object for every route that looks it up.
+function cachedRouteTemplate(owner: object, name: string, makeTemplate: TemplateFactory): object {
+  let routeTemplates = ROUTE_TEMPLATES.get(owner);
+  if (routeTemplates === undefined) {
+    routeTemplates = new Map();
+    ROUTE_TEMPLATES.set(owner, routeTemplates);
+  }
+
+  let routeTemplate = routeTemplates.get(name);
+  if (routeTemplate === undefined) {
+    routeTemplate = makeRouteTemplate(name, makeTemplate(owner));
+    routeTemplates.set(name, routeTemplate);
+  }
+
+  return routeTemplate;
+}
+
 // Build invokable for a classic route: look up `template:<name>`,
 // upgrade a TemplateFactory into a Template, then wrap as a RouteTemplate. If the
 // lookup returns a component definition, use it directly. Falls back to the
 // shared top-level `{{outlet}}` template when no template is registered.
+//
+// The invokable belongs to no route. A route template's `this` is the
+// controller the classic wrapper in `outlet-component.ts` renders it with.
 function buildClassicInvokable(bucket: ClassicRouteBucket): object {
   const route = bucket.route;
   const owner = getOwner(route);
@@ -408,41 +552,11 @@ function buildClassicInvokable(bucket: ClassicRouteBucket): object {
 
   const name = route.templateName || route.routeName;
   const templateFactoryOrComponent = owner.lookup(`template:${name}`) as
-    | TemplateFactory
     | object
+    | TemplateFactory
     | undefined;
 
-  // The route template renders with the controller as its `self` (`this`).
-  // This is the routing layer deciding what `self` is; the route template
-  // manager itself is controller-agnostic.
-  const self = createConstRef(bucket.controller, 'this');
-
-  let invokable: object;
-
-  if (templateFactoryOrComponent) {
-    if (hasInternalComponentManager(templateFactoryOrComponent)) {
-      // ComponentLike, used directly as the invokable.
-      invokable = templateFactoryOrComponent;
-    } else {
-      if (DEBUG && typeof templateFactoryOrComponent !== 'function') {
-        let label: string;
-        try {
-          label = `\`${String(templateFactoryOrComponent)}\``;
-        } catch {
-          label = 'an unknown object';
-        }
-        assert(
-          `Failed to render the ${name} route, expected ` +
-            `\`template:${name}\` to resolve into ` +
-            `a component or a \`TemplateFactory\`, got: ${label}. ` +
-            `Most likely an improperly defined class or an invalid module export.`
-        );
-      }
-
-      const template = (templateFactoryOrComponent as TemplateFactory)(owner);
-      invokable = makeRouteTemplate(name, template as Template, self);
-    }
-  } else {
+  if (!templateFactoryOrComponent) {
     if (DEBUG) {
       const LOG_VIEW_LOOKUPS = get(route._router, 'namespace.LOG_VIEW_LOOKUPS');
       if (LOG_VIEW_LOOKUPS) {
@@ -451,8 +565,21 @@ function buildClassicInvokable(bucket: ClassicRouteBucket): object {
         });
       }
     }
-    const template = OutletTemplate(owner);
-    invokable = makeRouteTemplate(name, template as Template, self);
+    return cachedRouteTemplate(owner, name, OutletTemplate);
   }
-  return invokable;
+
+  if (hasInternalComponentManager(templateFactoryOrComponent)) {
+    return templateFactoryOrComponent;
+  }
+
+  if (!isTemplateFactory(templateFactoryOrComponent)) {
+    assert(
+      `Failed to render the ${name} route, expected ` +
+        `\`template:${name}\` to resolve into ` +
+        `a component or a \`TemplateFactory\`, got: ${describeValue(templateFactoryOrComponent)}. ` +
+        `Most likely an improperly defined class or an invalid module export.`
+    );
+  }
+
+  return cachedRouteTemplate(owner, name, templateFactoryOrComponent);
 }

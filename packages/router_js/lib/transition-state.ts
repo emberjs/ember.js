@@ -57,7 +57,6 @@ function proceed<R>(
   resolvedRouteInfo: ResolvedRouteInfo<R>
 ): void | Promise<void> {
   let wasAlreadyResolved = currentState.routeInfos[transition.resolveIndex]!.isResolved;
-  const routeIndex = transition.resolveIndex;
   // Swap the previously unresolved routeInfo with
   // the resolved routeInfo
   currentState.routeInfos[transition.resolveIndex++] = resolvedRouteInfo;
@@ -77,8 +76,6 @@ function proceed<R>(
       );
     }
   }
-
-  transition.router?.onRouteResolved(resolvedRouteInfo, routeIndex);
 
   // Proceed after ensuring that the redirect hook
   // didn't abort this transition by transitioning elsewhere.
@@ -110,9 +107,7 @@ export default class TransitionState<R = unknown> {
     let params = this.params;
     forEach(this.routeInfos, (routeInfo) => {
       params[routeInfo.name] = routeInfo.params || {};
-      routeInfo.beginEnter(transition, true).catch(() => {
-        // Surfaced by the sequential pass below.
-      });
+      routeInfo.beginEnterEagerly(transition);
       return true;
     });
 

@@ -4,9 +4,9 @@ import EmberObject from '@ember/object';
 import { buildOwner } from 'internal-test-helpers';
 import { runDestroy, moduleFor, AbstractTestCase } from 'internal-test-helpers';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: inject',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: inject',
     class extends AbstractTestCase {
       ['@test attempting to inject a nonexistent container key should error']() {
         let owner = buildOwner();

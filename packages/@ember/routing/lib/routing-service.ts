@@ -9,7 +9,7 @@ import type Route from '@ember/routing/route';
 import type { ModelFor } from '@ember/routing/route';
 import EmberRouter from '@ember/routing/router';
 import type RouterState from './router_state';
-import { ROUTER } from '@ember/routing/router-service';
+import { ROUTER, classicDependentKey } from '@ember/routing/router-service';
 
 /**
   The Routing service is used by LinkTo, and provides facilities for
@@ -24,18 +24,22 @@ import { ROUTER } from '@ember/routing/router-service';
 export default class RoutingService<R extends Route> extends Service {
   [ROUTER]?: EmberRouter;
 
+  @classicDependentKey
   get targetState(): EmberRouter['targetState'] {
     return this.router.targetState;
   }
 
+  @classicDependentKey
   get currentState(): EmberRouter['currentState'] {
     return this.router.currentState;
   }
 
+  @classicDependentKey
   get currentRouteName(): EmberRouter['currentRouteName'] {
     return this.router.currentRouteName;
   }
 
+  @classicDependentKey
   get currentPath(): EmberRouter['currentPath'] {
     return this.router.currentPath;
   }

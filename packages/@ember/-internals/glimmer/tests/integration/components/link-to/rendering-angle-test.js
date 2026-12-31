@@ -3,12 +3,12 @@ import {
   ApplicationTestCase,
   RenderingTestCase,
   RouterNonApplicationTestCase,
-  runTask,
 } from 'internal-test-helpers';
 import Router from '@ember/routing/router';
 import Route from '@ember/routing/route';
 import Controller from '@ember/controller';
-import { set } from '@ember/object';
+import { tracked } from '@glimmer/tracking';
+import { settled } from '@ember/test-helpers';
 import { precompileTemplate } from '@ember/template-compilation';
 import { DEBUG } from '@glimmer/env';
 
@@ -67,7 +67,7 @@ moduleFor(
             controller = this;
           }
 
-          title = 'foo';
+          @tracked title = 'foo';
         }
       );
 
@@ -75,7 +75,8 @@ moduleFor(
 
       this.assertText('foo');
 
-      runTask(() => set(controller, 'title', 'bar'));
+      controller.title = 'bar';
+      await settled();
 
       this.assertText('bar');
     }
@@ -96,7 +97,7 @@ moduleFor(
             controller = this;
           }
 
-          routeName = 'index';
+          @tracked routeName = 'index';
         }
       );
 
@@ -108,7 +109,8 @@ moduleFor(
 
       assert.equal(this.firstChild.classList.contains('active'), false);
 
-      runTask(() => set(controller, 'routeName', 'bar'));
+      controller.routeName = 'bar';
+      await settled();
 
       assert.equal(this.firstChild.classList.contains('active'), true);
     }

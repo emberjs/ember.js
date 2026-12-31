@@ -10,10 +10,10 @@ import { Component as EmberComponent } from '@ember/-internals/glimmer';
 import { precompileTemplate } from '@ember/template-compilation';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   if (!DEPRECATIONS.DEPRECATE_EMBER_COMPONENT.isRemoved) {
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: Route - template rendering (classic component)',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Route - template rendering (classic component)',
       class extends ApplicationTestCase {
         ['@test Components inside an outlet have their didInsertElement hook invoked when the route is displayed'](
           assert

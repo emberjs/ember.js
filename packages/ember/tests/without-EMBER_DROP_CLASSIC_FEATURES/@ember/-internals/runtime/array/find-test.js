@@ -2,7 +2,7 @@ import EmberObject from '@ember/object';
 import { AbstractTestCase } from 'internal-test-helpers';
 import { runArrayTests } from '../../../../../../../@ember/-internals/runtime/tests/helpers/array';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   class FindTests extends AbstractTestCase {
     '@test find should invoke callback on each item as long as you return false'() {
       let obj = this.newObject();
@@ -83,6 +83,6 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
     }
   }
 
-  runArrayTests('without EMBER_DROP_CLASSIC_FEATURES: find', FindTests);
-  runArrayTests('without EMBER_DROP_CLASSIC_FEATURES: findBy', FindByTests);
+  runArrayTests('without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: find', FindTests);
+  runArrayTests('without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: findBy', FindByTests);
 }

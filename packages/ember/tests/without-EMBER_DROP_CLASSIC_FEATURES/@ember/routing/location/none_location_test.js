@@ -3,7 +3,7 @@ import { set } from '@ember/object';
 import NoneLocation from '@ember/routing/none-location';
 import { moduleFor, AbstractTestCase } from 'internal-test-helpers';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let NoneTestLocation, location;
 
   function createLocation(options) {
@@ -14,7 +14,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: NoneLocation',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: NoneLocation',
     class extends AbstractTestCase {
       constructor() {
         super();

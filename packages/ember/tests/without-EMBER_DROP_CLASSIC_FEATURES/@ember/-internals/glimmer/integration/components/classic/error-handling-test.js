@@ -10,10 +10,10 @@ import { Component as EmberComponent } from '../../../../../../../../../@ember/-
 import { backtrackingMessageFor } from '../../../../../../../../../@ember/-internals/glimmer/tests/utils/debug-stack';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   if (!DEPRECATIONS.DEPRECATE_EMBER_COMPONENT.isRemoved) {
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: Errors thrown during render (classic component)',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Errors thrown during render (classic component)',
       class extends ClassicRenderingTestCase {
         ['@test it can recover resets the transaction when an error is thrown during initial render'](
           assert

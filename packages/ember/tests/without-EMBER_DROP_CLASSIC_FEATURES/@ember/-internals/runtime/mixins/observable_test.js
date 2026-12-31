@@ -2,9 +2,9 @@ import { addObserver } from '@ember/-internals/metal';
 import EmberObject, { computed, get } from '@ember/object';
 import { moduleFor, AbstractTestCase, runLoopSettled } from 'internal-test-helpers';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: mixins/observable',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: mixins/observable',
     class extends AbstractTestCase {
       ['@test should be able to use getProperties to get a POJO of provided keys'](assert) {
         let obj = EmberObject.create({

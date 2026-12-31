@@ -6,9 +6,9 @@ import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
 import Component from '@glimmer/component';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Run loop and lifecycle hooks',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Run loop and lifecycle hooks',
     class extends RenderingTestCase {
       ['@test afterRender set']() {
         let ComponentClass = class extends Component {

@@ -224,4 +224,37 @@ module('Nested engines', function (hooks) {
     assert.strictEqual(parentOf('comments'), 'blog');
     assert.notStrictEqual(owners.comments, topLevel, 'each mount has its own instance');
   });
+
+  test('a host route and an engine whose templates are the same component render it with their own owner', async function (assert) {
+    let rendered = [];
+
+    class Shared extends Component {
+      constructor(owner, args) {
+        super(owner, args);
+        rendered.push(owner);
+      }
+
+      <template>shared</template>
+    }
+
+    application.register('template:index', Shared);
+    application.register(
+      'engine:blog',
+      class extends Engine {
+        modules = { './templates/application.js': Shared };
+      }
+    );
+    map(function () {
+      this.mount('blog');
+    });
+
+    await visit('/');
+    assert.dom().hasText('app:shared');
+
+    await visit('/blog');
+    assert.dom().hasText('app:shared');
+    assert.strictEqual(rendered.length, 2, 'the engine renders the component again');
+    assert.strictEqual(rendered[0].mountPoint, undefined, 'the host route gets the host owner');
+    assert.strictEqual(rendered[1].mountPoint, 'blog', 'the engine route gets the engine owner');
+  });
 });

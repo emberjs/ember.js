@@ -14,10 +14,10 @@ import { setComponentTemplate } from '@glimmer/manager';
 import { Component } from '../../../../../../../../../@ember/-internals/glimmer/tests/utils/helpers';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   if (!DEPRECATIONS.DEPRECATE_EMBER_COMPONENT.isRemoved) {
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: Components instrumentation',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Components instrumentation',
       class extends RenderingTestCase {
         constructor() {
           super(...arguments);

@@ -6,14 +6,14 @@ import { A as emberA } from '@ember/array';
 import { moduleFor, AbstractTestCase, expectDeprecation, testUnless } from 'internal-test-helpers';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let { DEPRECATE_ARRAY_PROXY, DEPRECATE_EMBER_ARRAY_A } = DEPRECATIONS;
   let REMOVED = DEPRECATE_ARRAY_PROXY.isRemoved || DEPRECATE_EMBER_ARRAY_A.isRemoved;
   let ENABLED = DEPRECATE_ARRAY_PROXY.isEnabled || DEPRECATE_EMBER_ARRAY_A.isEnabled;
   let DEPRECATION = /`ArrayProxy` is deprecated|`A` from `@ember\/array` is deprecated/;
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: ArrayProxy - content change',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: ArrayProxy - content change',
     class extends AbstractTestCase {
       beforeEach() {
         expectDeprecation(DEPRECATION, ENABLED);

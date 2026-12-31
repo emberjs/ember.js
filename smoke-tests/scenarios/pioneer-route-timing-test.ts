@@ -393,44 +393,30 @@ v1AppScenarios
                 assert.dom('[data-test="zebra.classic"]').hasText('zebra.classic');
               });
 
-              test('direct visits render a wrapper only after its route resolves', async function (assert) {
+              test('direct visits render once every route has resolved', async function (assert) {
                 let flow = this.owner.lookup('service:flow');
                 let navigation = visit('/parent/child/grandchild');
 
                 await waitUntil(() => flow.starts.length === 3, { timeout: 2000 });
 
+                flow.release('application');
+                flow.release('parent');
+                flow.release('child');
+                await waitUntil(() => flow.starts.includes('grandchild'), { timeout: 2000 });
+                // Long enough for the router to have rendered, if it rendered early.
+                await new Promise((resolve) => setTimeout(resolve, 50));
+
                 assert
                   .dom('[data-test="application"]')
-                  .doesNotExist('the unresolved root route has no wrapper');
-
-                flow.release('application');
-                await waitUntil(() => document.querySelector('[data-test="application"]'));
-
-                assert.dom('[data-test="application"]').hasText('application');
-                assert
-                  .dom('[data-test="parent"]')
-                  .doesNotExist('the unresolved parent route has no wrapper');
-
-                flow.release('parent');
-                await waitUntil(() => document.querySelector('[data-test="parent"]'));
-
-                assert.dom('[data-test="parent"]').hasText('parent');
-                assert
-                  .dom('[data-test="child"]')
-                  .doesNotExist('the unresolved child route has no wrapper');
-
-                flow.release('child');
-                await waitUntil(() => document.querySelector('[data-test="child"]'));
-
-                assert.dom('[data-test="child"]').hasText('child');
-                assert
-                  .dom('[data-test="grandchild"]')
-                  .doesNotExist('the unresolved grandchild route has no wrapper');
+                  .doesNotExist('nothing renders while a route is pending');
 
                 flow.release('grandchild');
                 await navigation;
                 await settled();
 
+                assert.dom('[data-test="application"]').hasText('application');
+                assert.dom('[data-test="parent"]').hasText('parent');
+                assert.dom('[data-test="child"]').hasText('child');
                 assert.dom('[data-test="grandchild"]').hasText('grandchild');
               });
             });

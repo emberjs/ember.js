@@ -3,7 +3,7 @@ import Component from '@glimmer/component';
 import Route from '@ember/routing/route';
 import NoneLocation from '@ember/routing/none-location';
 import Controller from '@ember/controller';
-import { action, get, set } from '@ember/object';
+import { action } from '@ember/object';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
 import { RouterTestCase, moduleFor } from 'internal-test-helpers';
@@ -24,12 +24,12 @@ moduleFor(
         class extends NoneLocation {
           setURL(path) {
             testCase.state.push(path);
-            set(this, 'path', path);
+            this.path = path;
           }
 
           replaceURL(path) {
             testCase.state.splice(testCase.state.length - 1, 1, path);
-            set(this, 'path', path);
+            this.path = path;
           }
         }
       );
@@ -116,7 +116,7 @@ moduleFor(
             }
             @action
             transitionToSister() {
-              get(this, 'routerService').transitionTo('parent.sister');
+              this.routerService.transitionTo('parent.sister');
             }
           }
         )
@@ -150,7 +150,7 @@ moduleFor(
             }
             @action
             transitionToSister() {
-              get(this, 'routerService').transitionTo('/sister');
+              this.routerService.transitionTo('/sister');
             }
           }
         )
@@ -186,7 +186,7 @@ moduleFor(
             }
             @action
             transitionToDynamic() {
-              get(this, 'routerService').transitionTo('dynamic', dynamicModel);
+              this.routerService.transitionTo('dynamic', dynamicModel);
             }
           }
         )
@@ -233,7 +233,7 @@ moduleFor(
             }
             @action
             transitionToDynamic() {
-              get(this, 'routerService').transitionTo('dynamic', 1);
+              this.routerService.transitionTo('dynamic', 1);
             }
           }
         )

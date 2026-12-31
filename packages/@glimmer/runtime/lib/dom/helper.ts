@@ -35,6 +35,7 @@ import { BLACKLIST_TABLE, DOMOperations } from './operations';
   'li',
   'listing',
   'main',
+  'menu',
   'meta',
   'nobr',
   'ol',

@@ -21,7 +21,7 @@ import {
 } from '../../../../../@ember/debug/index';
 import { moduleForDevelopment, AbstractTestCase as TestCase } from 'internal-test-helpers';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let originalEnvValue;
   let originalDeprecateHandler;
   let originalWarnHandler;
@@ -30,7 +30,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   let noop = function () {};
 
   moduleForDevelopment(
-    'without EMBER_DROP_CLASSIC_FEATURES: ember-debug',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: ember-debug',
     class extends TestCase {
       constructor() {
         super();

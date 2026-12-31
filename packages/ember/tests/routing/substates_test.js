@@ -1,3 +1,4 @@
+import { getOnerror, setOnerror } from '@ember/-internals/error-handling';
 import { RSVP } from '@ember/-internals/runtime';
 import Route from '@ember/routing/route';
 import Controller from '@ember/controller';
@@ -6,7 +7,8 @@ import { action } from '@ember/object';
 import { service } from '@ember/service';
 import { precompileTemplate } from '@ember/template-compilation';
 
-import { moduleFor, ApplicationTestCase, runTask } from 'internal-test-helpers';
+import { moduleFor, ApplicationTestCase, defineSimpleModifier } from 'internal-test-helpers';
+import { settled } from '@ember/test-helpers';
 
 let counter;
 
@@ -26,23 +28,13 @@ moduleFor(
       this.add('template:index', precompileTemplate('INDEX'));
     }
 
-    visit(...args) {
-      return runTask(() => super.visit(...args));
-    }
-
     getController(name) {
       return this.applicationInstance.lookup(`controller:${name}`);
     }
 
-    get currentPath() {
-      let currentPath;
-      expectDeprecation(() => {
-        currentPath = this.getController('application').get('currentPath');
-      }, 'Accessing `currentPath` on `controller:application` is deprecated, use the `currentPath` property on `service:router` instead.');
-      return currentPath;
-    }
-
-    ['@test Slow promise from a child route of application enters nested loading state'](assert) {
+    async ['@test Slow promise from a child route of application enters nested loading state'](
+      assert
+    ) {
       let turtleDeferred = RSVP.defer();
 
       this.router.map(function () {
@@ -78,6 +70,7 @@ moduleFor(
           `turtle template has loaded and replaced the loading template`
         );
       });
+      await settled();
 
       let text = this.$('#app').text();
       assert.equal(
@@ -90,7 +83,87 @@ moduleFor(
       return promise;
     }
 
-    ['@test Loading substate template can access its controller via {{this}}'](assert) {
+    async ['@test A loading substate renders in the same pass as the routes above it'](assert) {
+      let deferred = RSVP.defer();
+      let renderedWhenInserted;
+      let inserted = defineSimpleModifier((element) => {
+        renderedWhenInserted = element.textContent;
+      });
+
+      this.router.map(function () {
+        this.route('turtle');
+      });
+
+      this.add(
+        'template:application',
+        precompileTemplate('<div id="app" {{inserted}}>{{outlet}}</div>', {
+          strictMode: true,
+          scope: () => ({ inserted }),
+        })
+      );
+      this.add('template:turtle', precompileTemplate('TURTLE'));
+      this.add('template:loading', precompileTemplate('LOADING'));
+      this.add(
+        'route:turtle',
+        class extends Route {
+          model() {
+            return deferred.promise;
+          }
+        }
+      );
+
+      let promise = this.visit('/turtle');
+      await settled();
+
+      assert.equal(
+        renderedWhenInserted,
+        'LOADING',
+        'the loading template was rendered when the application template was inserted'
+      );
+
+      deferred.resolve();
+      await promise;
+
+      assert.equal(this.$('#app').text(), 'TURTLE');
+    }
+
+    async ['@test An error substate renders in the same pass as the routes above it'](assert) {
+      let renderedWhenInserted;
+      let inserted = defineSimpleModifier((element) => {
+        renderedWhenInserted = element.textContent;
+      });
+
+      this.router.map(function () {
+        this.route('turtle');
+      });
+
+      this.add(
+        'template:application',
+        precompileTemplate('<div id="app" {{inserted}}>{{outlet}}</div>', {
+          strictMode: true,
+          scope: () => ({ inserted }),
+        })
+      );
+      this.add('template:error', precompileTemplate('ERROR: {{@model.msg}}'));
+      this.add(
+        'route:turtle',
+        class extends Route {
+          model() {
+            return RSVP.reject({ msg: 'did it broke?' });
+          }
+        }
+      );
+
+      await this.visit('/turtle');
+
+      assert.equal(
+        renderedWhenInserted,
+        'ERROR: did it broke?',
+        'the error template was rendered when the application template was inserted'
+      );
+    }
+
+    async ['@test Loading substate template can access its controller via {{this}}'](assert) {
       // Regression test: substate routes enter via intermediate transitions
       // that skip the manager's willEnter, so the controller must be read
       // through the route rather than cached on the bucket at willEnter time.
@@ -124,6 +197,7 @@ moduleFor(
           'turtle template has loaded and replaced the loading template'
         );
       });
+      await settled();
 
       assert.equal(
         this.$('#app').text(),
@@ -135,7 +209,9 @@ moduleFor(
       return promise;
     }
 
-    [`@test Slow promises returned from ApplicationRoute#model don't enter LoadingRoute`](assert) {
+    async [`@test Slow promises returned from ApplicationRoute#model don't enter LoadingRoute`](
+      assert
+    ) {
       let appDeferred = RSVP.defer();
 
       this.add(
@@ -160,6 +236,7 @@ moduleFor(
 
         assert.equal(text, 'INDEX', `index template has been rendered`);
       });
+      await settled();
 
       if (this.element) {
         assert.equal(this.element.textContent, '');
@@ -186,12 +263,13 @@ moduleFor(
       );
       this.add('template:dummy', precompileTemplate('DUMMY'));
 
-      return this.visit('/').then(() => {
+      return this.visit('/').then(async () => {
         let promise = this.visit('/dummy').then(() => {
           let text = this.$('#app').text();
 
           assert.equal(text, 'DUMMY', `dummy template has been rendered`);
         });
+        await settled();
 
         assert.ok(
           this.appRouter.currentPath !== 'loading',
@@ -231,12 +309,13 @@ moduleFor(
       );
       this.add('template:dummy', precompileTemplate('DUMMY'));
 
-      return this.visit('/').then(() => {
+      return this.visit('/').then(async () => {
         let promise = this.visit('/dummy').then(() => {
           let text = this.$('#app').text();
 
           assert.equal(text, 'DUMMY', `dummy template has been rendered`);
         });
+        await settled();
         assert.equal(this.appRouter.currentPath, 'loading', `loading state entered`);
         deferred.resolve();
 
@@ -280,7 +359,7 @@ moduleFor(
       );
       this.add('template:dummy', precompileTemplate('DUMMY'));
 
-      return this.visit('/?qux=updated').then(() => {
+      return this.visit('/?qux=updated').then(async () => {
         assert.equal(
           this.getController('application').qux,
           'updated',
@@ -297,6 +376,7 @@ moduleFor(
             'the application controller has the correct qp value'
           );
         });
+        await settled();
 
         assert.equal(this.appRouter.currentPath, 'loading', `loading state entered`);
         assert.equal(
@@ -357,7 +437,7 @@ moduleFor(
 
       this.add('template:parent.child', precompileTemplate('CHILD'));
 
-      return this.visit('/parent?qux=updated').then(() => {
+      return this.visit('/parent?qux=updated').then(async () => {
         assert.equal(
           this.getController('parent').qux,
           'updated',
@@ -374,6 +454,7 @@ moduleFor(
             'after entered in the parent.child route, the parent controller has the correct qp value'
           );
         });
+        await settled();
 
         assert.equal(
           this.appRouter.currentPath,
@@ -399,7 +480,7 @@ moduleFor(
       });
     }
 
-    ['@test Slow promises returned from ApplicationRoute#model enter ApplicationLoadingRoute if present'](
+    async ['@test Slow promises returned from ApplicationRoute#model enter ApplicationLoadingRoute if present'](
       assert
     ) {
       let appDeferred = RSVP.defer();
@@ -425,13 +506,14 @@ moduleFor(
       let promise = this.visit('/').then(() => {
         assert.equal(this.$('#app').text(), 'INDEX', 'index route loaded');
       });
+      await settled();
       assert.ok(loadingRouteEntered, 'ApplicationLoadingRoute was entered');
       appDeferred.resolve();
 
       return promise;
     }
 
-    ['@test Slow promises returned from ApplicationRoute#model enter application_loading if template present'](
+    async ['@test Slow promises returned from ApplicationRoute#model enter application_loading if template present'](
       assert
     ) {
       let appDeferred = RSVP.defer();
@@ -460,6 +542,7 @@ moduleFor(
         assert.equal(length, 0, `top-level loading view has been entirely removed from the DOM`);
         assert.equal(text, 'INDEX', 'index has fully rendered');
       });
+      await settled();
       let text = this.$('#toplevel-loading').text();
 
       assert.equal(text, 'TOPLEVEL LOADING', 'still loading the top level');
@@ -489,12 +572,13 @@ moduleFor(
         }
       );
 
-      return this.visit('/').then(() => {
+      return this.visit('/').then(async () => {
         let promise = this.visit('/foo/bar').then(() => {
           text = this.$('#app').text();
 
           assert.equal(text, 'YAY', 'foo.bar.index fully loaded');
         });
+        await settled();
         let text = this.$('#app').text();
 
         assert.equal(
@@ -529,12 +613,13 @@ moduleFor(
         }
       );
 
-      return this.visit('/').then(() => {
+      return this.visit('/').then(async () => {
         let promise = this.visit('/foo/bar').then(() => {
           text = this.$('#app').text();
 
           assert.equal(text, 'YAY', 'bar.index fully loaded');
         });
+        await settled();
 
         let text = this.$('#app').text();
 
@@ -549,7 +634,7 @@ moduleFor(
       });
     }
 
-    ['@test Prioritized loading substate entry works with preserved-namespace nested routes'](
+    async ['@test Prioritized loading substate entry works with preserved-namespace nested routes'](
       assert
     ) {
       let deferred = RSVP.defer();
@@ -577,6 +662,7 @@ moduleFor(
 
         assert.equal(text, 'YAY', 'foo.bar has rendered');
       });
+      await settled();
       let text = this.$('#app').text();
 
       assert.equal(
@@ -623,7 +709,9 @@ moduleFor(
       );
     }
 
-    ['@test Prioritized loading substate entry works with auto-generated index routes'](assert) {
+    async ['@test Prioritized loading substate entry works with auto-generated index routes'](
+      assert
+    ) {
       let deferred = RSVP.defer();
       this.add('template:foo.index_loading', precompileTemplate('FOO LOADING'));
       this.add('template:foo.index', precompileTemplate('YAY'));
@@ -657,6 +745,7 @@ moduleFor(
 
         assert.equal(text, 'YAY', 'foo.index was rendered');
       });
+      await settled();
       let text = this.$('#app').text();
       assert.equal(text, 'FOO LOADING', 'foo.index_loading was entered');
 
@@ -717,9 +806,6 @@ moduleFor(
       this.add(
         'route:application',
         class extends Route {
-          init() {
-            super.init(...arguments);
-          }
           model() {
             if (reject) {
               return RSVP.reject({ msg: 'BAD NEWS BEARS' });
@@ -797,7 +883,7 @@ moduleFor(
         }
       );
 
-      let promise = runTask(() => this.visit('/grandma/mom')).then(() => {
+      let promise = this.visit('/grandma/mom').then(() => {
         text = this.$('#app').text();
 
         assert.equal(text, 'GRANDMA MOM', `Grandma.mom loaded text is displayed`);
@@ -807,6 +893,7 @@ moduleFor(
           `currentPath reflects final state`
         );
       });
+      await settled();
       let text = this.$('#app').text();
 
       assert.equal(text, 'GRANDMA GRANDMALOADING', `Grandma.mom loading text displayed`);
@@ -860,11 +947,13 @@ moduleFor(
 
       await this.visit('/');
 
-      // Drive the transition inside a run loop so resolution genuinely parks
-      // on sally's pending model; otherwise the deferred resolves before the
-      // waterfall reaches it and the transition is never actually slow.
-      let promise = runTask(() => this.visit('/grandma/mom/sally'));
-      assert.equal(this.appRouter.currentPath, 'index', 'Initial route fully loaded');
+      let promise = this.visit('/grandma/mom/sally');
+      await settled();
+      assert.equal(
+        this.appRouter.currentPath,
+        'index',
+        'no route renders while sally is pending, because there is no loading substate'
+      );
       assert.ok(
         loadingActionCalls > 0,
         'loading action bubbled to ApplicationRoute during the slow transition'
@@ -876,7 +965,8 @@ moduleFor(
       assert.equal(this.appRouter.currentPath, 'grandma.mom.sally', 'transition completed');
 
       let callsBeforeSecondTransition = loadingActionCalls;
-      let visit = runTask(() => this.visit('/grandma/puppies'));
+      let visit = this.visit('/grandma/puppies');
+      await settled();
       assert.equal(
         this.appRouter.currentPath,
         'grandma.mom.sally',
@@ -887,7 +977,7 @@ moduleFor(
         'loading action bubbled to ApplicationRoute for the transition above the pivot'
       );
 
-      runTask(() => puppiesDeferred.resolve());
+      puppiesDeferred.resolve();
       await visit;
 
       assert.equal(this.appRouter.currentPath, 'grandma.puppies', 'Finished transition');
@@ -921,6 +1011,146 @@ moduleFor(
 
       assert.equal(this.$('#app').text(), 'GRANDMA ERROR: did it broke?', 'error bubbles');
       assert.equal(this.appRouter.currentPath, 'grandma.error', 'Initial route fully loaded');
+    }
+
+    async ['@test Entering the error substate again with a new error updates it'](assert) {
+      await this.visit('/');
+
+      let attempt = 0;
+      let resets = [];
+
+      this.add('template:grandma.error', precompileTemplate('ERROR: {{@model.msg}}'));
+      this.add(
+        'route:grandma.error',
+        class extends Route {
+          resetController(_controller, isExiting) {
+            resets.push(isExiting);
+          }
+        }
+      );
+      this.add(
+        'route:mom.sally',
+        class extends Route {
+          model() {
+            attempt++;
+            return RSVP.reject({ msg: `attempt ${attempt}` });
+          }
+        }
+      );
+
+      await this.visit('/grandma/mom/sally');
+
+      assert.equal(this.$('#app').text(), 'GRANDMA ERROR: attempt 1');
+
+      await this.visit('/grandma/mom/sally');
+
+      assert.equal(
+        this.$('#app').text(),
+        'GRANDMA ERROR: attempt 2',
+        'the substate shows the new error'
+      );
+      assert.equal(this.appRouter.currentPath, 'grandma.error', 'the substate is still current');
+      assert.deepEqual(resets, [false], 'the substate is reset without exiting');
+    }
+
+    async ['@test A parent whose model changes while its child loads is set up with the new model'](
+      assert
+    ) {
+      let deferred;
+      let setups = [];
+
+      this.add('template:memere', precompileTemplate('MEMERE {{@model.seg}} {{outlet}}'));
+      this.add('template:memere.loading', precompileTemplate('LOADING'));
+      this.add('template:memere.index', precompileTemplate('INDEX'));
+      this.add(
+        'route:memere',
+        class extends Route {
+          model(params) {
+            return { seg: params.seg };
+          }
+          setupController(controller, model) {
+            super.setupController(controller, model);
+            setups.push(model.seg);
+          }
+        }
+      );
+      this.add(
+        'route:memere.index',
+        class extends Route {
+          model() {
+            return deferred?.promise;
+          }
+        }
+      );
+
+      await this.visit('/memere/1');
+
+      assert.equal(this.$('#app').text(), 'MEMERE 1 INDEX');
+
+      deferred = RSVP.defer();
+      let promise = this.visit('/memere/2');
+      await settled();
+
+      assert.equal(this.$('#app').text(), 'MEMERE 2 LOADING', 'the parent stays while loading');
+      assert.deepEqual(setups, ['1', '2'], 'the parent is set up with its new model');
+
+      deferred.resolve();
+      await promise;
+
+      assert.equal(this.$('#app').text(), 'MEMERE 2 INDEX');
+      assert.deepEqual(setups, ['1', '2'], 'the parent is set up once per model');
+    }
+
+    async ['@test A parent whose setup throws for its new model while its child loads enters the error substate'](
+      assert
+    ) {
+      let deferred;
+      let errors = [];
+      let previousOnerror = getOnerror();
+      setOnerror((error) => errors.push(error.message));
+
+      this.add('template:memere', precompileTemplate('MEMERE {{@model.seg}} {{outlet}}'));
+      this.add('template:memere.loading', precompileTemplate('LOADING'));
+      this.add('template:memere.index', precompileTemplate('INDEX'));
+      this.add('template:error', precompileTemplate('ERROR: {{@model.message}}'));
+      this.add(
+        'route:memere',
+        class extends Route {
+          model(params) {
+            return { seg: params.seg };
+          }
+          setupController(controller, model) {
+            super.setupController(controller, model);
+            if (model.seg === '2') {
+              throw new Error('boom');
+            }
+          }
+        }
+      );
+      this.add(
+        'route:memere.index',
+        class extends Route {
+          model() {
+            return deferred?.promise;
+          }
+        }
+      );
+
+      try {
+        await this.visit('/memere/1');
+
+        deferred = RSVP.defer();
+        let promise = this.visit('/memere/2');
+        await settled();
+        deferred.resolve();
+        await promise;
+      } finally {
+        setOnerror(previousOnerror);
+      }
+
+      assert.equal(this.$('#app').text(), 'ERROR: boom', 'the error substate shows the error');
+      assert.equal(this.appRouter.currentPath, 'error', 'the error substate is current');
+      assert.deepEqual(errors, ['boom'], 'the failed setup while loading is reported');
     }
 
     async [`@test Non-bubbled errors that re-throw aren't swallowed`](assert) {
@@ -1153,11 +1383,12 @@ moduleFor(
         }
       );
 
-      let promise = runTask(() => this.visit('/grandma/mom/sally')).then(() => {
+      let promise = this.visit('/grandma/mom/sally').then(() => {
         text = this.$('#app').text();
 
         assert.equal(text, 'GRANDMA MOM SALLY', `Sally template displayed`);
       });
+      await settled();
       let text = this.$('#app').text();
 
       assert.equal(
@@ -1166,7 +1397,8 @@ moduleFor(
         `The loading template is nested in application template's outlet`
       );
 
-      runTask(() => grandmaDeferred.resolve());
+      grandmaDeferred.resolve();
+      await settled();
       text = this.$('#app').text();
 
       assert.equal(
@@ -1207,9 +1439,10 @@ moduleFor(
       await this.visit('/grandma/mom/sally');
       assert.equal(this.appRouter.currentPath, 'grandma.mom.sally', 'Initial route fully loaded');
 
-      let promise = runTask(() => this.visit('/grandma/puppies')).then(() => {
+      let promise = this.visit('/grandma/puppies').then(() => {
         assert.equal(this.appRouter.currentPath, 'grandma.puppies', 'Finished transition');
       });
+      await settled();
 
       assert.equal(
         this.appRouter.currentPath,
@@ -1220,6 +1453,187 @@ moduleFor(
       deferred.resolve();
 
       return promise;
+    }
+
+    recordMomLifecycle() {
+      let events = [];
+
+      for (let name of ['mom', 'mom.sally']) {
+        this.add(
+          `route:${name}`,
+          class extends Route {
+            activate() {
+              events.push(`${name} activate`);
+            }
+
+            resetController(_controller, isExiting) {
+              events.push(`${name} resetController isExiting=${isExiting}`);
+            }
+
+            deactivate() {
+              events.push(`${name} deactivate`);
+            }
+          }
+        );
+      }
+
+      return events;
+    }
+
+    async ['@test Routes left through a loading substate exit'](assert) {
+      let events = this.recordMomLifecycle();
+      let deferred = RSVP.defer();
+      this.add('template:grandma.loading', precompileTemplate('GMONEYLOADING'));
+      this.add(
+        'route:grandma.puppies',
+        class extends Route {
+          model() {
+            return deferred.promise;
+          }
+        }
+      );
+
+      await this.visit('/grandma/mom/sally');
+      events.length = 0;
+
+      let promise = this.visit('/grandma/puppies');
+      await settled();
+      assert.equal(this.appRouter.currentPath, 'grandma.loading', 'in the loading substate');
+
+      let expected = [
+        'mom.sally resetController isExiting=true',
+        'mom.sally deactivate',
+        'mom resetController isExiting=true',
+        'mom deactivate',
+      ];
+      assert.deepEqual(events, expected, 'the replaced routes exit when the substate is entered');
+
+      deferred.resolve();
+      await promise;
+
+      assert.equal(this.appRouter.currentPath, 'grandma.puppies', 'finished the transition');
+      assert.deepEqual(events, expected, 'the replaced routes exit only once');
+    }
+
+    async ['@test Returning to a route left through a loading substate enters it again'](assert) {
+      let events = this.recordMomLifecycle();
+      let deferred = RSVP.defer();
+      this.add('template:grandma.loading', precompileTemplate('GMONEYLOADING'));
+      this.add(
+        'route:grandma.puppies',
+        class extends Route {
+          model() {
+            return deferred.promise;
+          }
+        }
+      );
+
+      await this.visit('/grandma/mom/sally');
+      events.length = 0;
+
+      this.visit('/grandma/puppies').catch(() => {});
+      await settled();
+      assert.equal(this.appRouter.currentPath, 'grandma.loading', 'in the loading substate');
+
+      await this.visit('/grandma/mom/sally');
+      assert.equal(this.appRouter.currentPath, 'grandma.mom.sally', 'back on the first route');
+      assert.deepEqual(
+        events,
+        [
+          'mom.sally resetController isExiting=true',
+          'mom.sally deactivate',
+          'mom resetController isExiting=true',
+          'mom deactivate',
+          'mom activate',
+          'mom.sally activate',
+        ],
+        'the routes exit before they enter again'
+      );
+
+      deferred.resolve();
+      await settled();
+      assert.equal(
+        this.appRouter.currentPath,
+        'grandma.mom.sally',
+        'the abandoned transition stays abandoned'
+      );
+    }
+
+    async ['@test Routes left through an error substate exit'](assert) {
+      let events = this.recordMomLifecycle();
+      this.add('template:grandma.error', precompileTemplate('ERROR: {{@model.msg}}'));
+      this.add(
+        'route:grandma.puppies',
+        class extends Route {
+          model() {
+            return RSVP.reject({ msg: 'did it broke?' });
+          }
+        }
+      );
+
+      await this.visit('/grandma/mom/sally');
+      events.length = 0;
+      await this.visit('/grandma/puppies');
+
+      assert.equal(this.appRouter.currentPath, 'grandma.error', 'in the error substate');
+      assert.deepEqual(
+        events,
+        [
+          'mom.sally resetController isExiting=true',
+          'mom.sally deactivate',
+          'mom resetController isExiting=true',
+          'mom deactivate',
+        ],
+        'the replaced routes exit once, leaf-first'
+      );
+    }
+
+    async leaveForARouteThatThrowsIn(hook, assert) {
+      let events = this.recordMomLifecycle();
+      this.add('template:grandma.error', precompileTemplate('ERROR: {{@model.message}}'));
+      this.add(
+        'route:grandma.puppies',
+        class extends Route {
+          [hook]() {
+            throw new Error('did it broke?');
+          }
+        }
+      );
+
+      await this.visit('/grandma/mom/sally');
+      events.length = 0;
+      await this.visit('/grandma/puppies').catch(() => {});
+
+      // The routes exit twice, as they did in v7.4.2. They exit for the
+      // transition. When the hook throws, the router makes them its current
+      // routes again without entering them, so entering the error substate
+      // exits them a second time. See the V742-PARITY-BUG note on putting the
+      // old state back in `settleRoutes` in router_js.
+      assert.equal(this.appRouter.currentPath, 'grandma.error', 'in the error substate');
+      assert.deepEqual(
+        events,
+        [
+          'mom.sally resetController isExiting=true',
+          'mom.sally deactivate',
+          'mom resetController isExiting=true',
+          'mom deactivate',
+          'mom.sally resetController isExiting=true',
+          'mom.sally deactivate',
+          'mom resetController isExiting=true',
+          'mom deactivate',
+        ],
+        'the routes left behind exit twice, leaf-first'
+      );
+    }
+
+    async ['@test Routes left for a route whose activate throws exit twice, as in v7.4.2'](assert) {
+      await this.leaveForARouteThatThrowsIn('activate', assert);
+    }
+
+    async ['@test Routes left for a route whose setupController throws exit twice, as in v7.4.2'](
+      assert
+    ) {
+      await this.leaveForARouteThatThrowsIn('setupController', assert);
     }
 
     async [`@test Error events that aren't bubbled don't throw application assertions`](assert) {
@@ -1328,9 +1742,10 @@ moduleFor(
         }
       );
 
-      let promise = runTask(() => this.visit('/grandma')).then(() => {
+      let promise = this.visit('/grandma').then(() => {
         assert.equal(this.appRouter.currentPath, 'memere.index', 'Transition should be complete');
       });
+      await settled();
       let memereController = this.getController('memere');
 
       assert.equal(this.appRouter.currentPath, 'memere.loading', 'Initial route should be loading');

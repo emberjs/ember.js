@@ -4,9 +4,7 @@ import {
   buildOwner,
   defineSimpleHelper,
   defineSimpleModifier,
-  expectClassicComponentDeprecation,
   moduleFor,
-  runTask,
 } from 'internal-test-helpers';
 
 import { precompileTemplate } from '@ember/template-compilation';
@@ -20,8 +18,6 @@ import { renderComponent } from '../../lib/renderer';
 import { createContext } from '../../lib/create-context';
 import { tracked } from '@glimmer/tracking';
 import type Owner from '@ember/owner';
-import { DEPRECATIONS } from '@ember/-internals/deprecations';
-import { ClassicRenderingTestCase } from '../utils/classic-rendering-test-case';
 
 /**
  * RFC #1200: `createContext` returns `{ Provide, value }`.
@@ -1247,28 +1243,3 @@ moduleFor(
     }
   }
 );
-
-if (!DEPRECATIONS.DEPRECATE_EMBER_COMPONENT.isRemoved) {
-  moduleFor(
-    'RFC #1200 -- createContext: classic root',
-    class extends ClassicRenderingTestCase {
-      '@test Provide and value work under a classic root'() {
-        expectClassicComponentDeprecation();
-
-        let ctx = createContext<string>();
-
-        this.render(
-          '<this.ctx.Provide @value={{this.name}}>{{this.ctx.value}}</this.ctx.Provide>',
-          {
-            ctx,
-            name: 'classic',
-          }
-        );
-        this.assertText('classic');
-
-        runTask(() => this.context.set('name', 'updated'));
-        this.assertText('updated');
-      }
-    }
-  );
-}

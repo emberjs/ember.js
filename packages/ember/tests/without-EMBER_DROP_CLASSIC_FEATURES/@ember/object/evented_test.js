@@ -13,9 +13,9 @@ import {
 } from 'internal-test-helpers';
 import { DEPRECATIONS } from '../../../../../@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Ember.Evented',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Ember.Evented',
     class extends AbstractTestCase {
       [`${testUnless(
         DEPRECATIONS.DEPRECATE_EVENTED.isRemoved

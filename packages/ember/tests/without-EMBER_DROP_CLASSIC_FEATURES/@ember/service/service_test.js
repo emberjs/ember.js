@@ -10,9 +10,9 @@ import {
 } from 'internal-test-helpers';
 import { DEPRECATIONS } from '../../../../../@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: inject - decorator',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: inject - decorator',
     class extends AbstractTestCase {
       [`${testUnless(
         DEPRECATIONS.DEPRECATE_IMPORT_INJECT.isRemoved
@@ -68,7 +68,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: service - decorator',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: service - decorator',
     class extends AbstractTestCase {
       ['@test works with native decorators'](assert) {
         let owner = buildOwner();

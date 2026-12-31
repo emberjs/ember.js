@@ -4,9 +4,9 @@ import { run } from '@ember/runloop';
 import { QueryParamTestCase, moduleFor } from 'internal-test-helpers';
 import { precompileTemplate } from '@ember/template-compilation';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Query Params - shared service state',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Query Params - shared service state',
     class extends QueryParamTestCase {
       boot() {
         this.setupApplication();

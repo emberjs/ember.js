@@ -66,6 +66,24 @@ export function trackedWeakMap<Key extends WeakKey, Value = unknown>(
         };
       }
 
+      // These can insert, so they must not fall through to the generic path
+      // below, which calls the native method without dirtying any tag.
+      if (prop === 'getOrInsert') {
+        return function (key: Key, value: Value): Value {
+          if (!target.has(key)) proxy.set(key, value);
+
+          return proxy.get(key) as Value;
+        };
+      }
+
+      if (prop === 'getOrInsertComputed') {
+        return function (key: Key, callbackfn: (key: Key) => Value): Value {
+          if (!target.has(key)) proxy.set(key, callbackfn(key));
+
+          return proxy.get(key) as Value;
+        };
+      }
+
       // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
       const value = Reflect.get(target, prop, receiver);
 

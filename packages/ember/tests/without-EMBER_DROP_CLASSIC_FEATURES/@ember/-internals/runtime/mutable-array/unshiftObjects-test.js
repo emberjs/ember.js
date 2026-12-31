@@ -5,7 +5,7 @@ import {
   newFixture,
 } from '../../../../../../../@ember/-internals/runtime/tests/helpers/array';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   class UnshiftObjectsTests extends AbstractTestCase {
     '@test returns receiver'() {
       let obj = this.newObject([]);
@@ -119,7 +119,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   runArrayTests(
-    'without EMBER_DROP_CLASSIC_FEATURES: unshiftObjects',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: unshiftObjects',
     UnshiftObjectsTests,
     'MutableArray',
     'NativeArray',

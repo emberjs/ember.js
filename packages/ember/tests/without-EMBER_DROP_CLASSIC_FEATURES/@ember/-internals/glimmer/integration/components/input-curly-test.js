@@ -4,7 +4,7 @@ import Component from '@glimmer/component';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   class InputRenderingTest extends RenderingTestCase {
     $input() {
       return this.$('input');
@@ -80,7 +80,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Components test: {{input}}',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Components test: {{input}}',
     class extends InputRenderingTest {
       ['@test a single text field is inserted into the DOM']() {
         this.render(`{{input type="text" value=this.value}}`, { value: 'hello' });
@@ -208,7 +208,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Components test: {{input}} with dynamic type',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Components test: {{input}} with dynamic type',
     class extends InputRenderingTest {
       ['@test a bound property can be used to determine type']() {
         this.render(`{{input type=this.type}}`, { type: 'password' });
@@ -273,7 +273,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    `without EMBER_DROP_CLASSIC_FEATURES: Components test: {{input type='checkbox'}}`,
+    `without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Components test: {{input type='checkbox'}}`,
     class extends InputRenderingTest {
       ['`value` property warning']() {
         let message =

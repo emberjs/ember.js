@@ -23,7 +23,7 @@ import { service } from '@ember/service';
 import Engine from '@ember/engine';
 import { InternalTransition as Transition } from 'router_js';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   /* eslint-disable no-console */
 
   let originalConsoleError;
@@ -40,7 +40,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Basic Routing - Decoupled from global resolver',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Basic Routing - Decoupled from global resolver',
     class extends ApplicationTestCase {
       constructor() {
         super(...arguments);

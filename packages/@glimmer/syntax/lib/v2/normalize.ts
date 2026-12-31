@@ -270,6 +270,11 @@ class ExpressionNormalizer {
 
     let positional = this.block.builder.positional(paramList, paramLoc);
 
+    assertUniqueNames(
+      hash.pairs.map((pair) => ({ name: pair.key, loc: this.block.loc(pair.loc) })),
+      (name) => `Duplicate named argument \`${name}\`. A named argument can only be passed once`
+    );
+
     let named = this.block.builder.named(
       hash.pairs.map((p) => this.namedArgument(p)),
       this.block.loc(hash.loc)
@@ -515,8 +520,8 @@ class StatementNormalizer {
       assign(
         {
           symbols: this.block.table,
-          program: this.Block(program),
-          inverse: inverse ? this.Block(inverse) : null,
+          program: this.Block(program, block.path),
+          inverse: inverse ? this.Block(inverse, block.path) : null,
         },
         callParts
       ),
@@ -524,14 +529,14 @@ class StatementNormalizer {
     );
   }
 
-  Block({ body, loc, blockParams }: ASTv1.Block): ASTv2.Block {
+  Block({ body, loc, blockParams }: ASTv1.Block, path: ASTv1.CallableExpression): ASTv2.Block {
     let child = this.block.child(blockParams);
     let normalizer = new StatementNormalizer(child);
     return new BlockChildren(
       this.block.loc(loc),
       body.map((b) => normalizer.normalize(b)),
       this.block
-    ).assertBlock(child.table);
+    ).assertBlock(child.table, path);
   }
 
   private get expr(): ExpressionNormalizer {
@@ -564,6 +569,20 @@ class ElementNormalizer {
 
     // the head, attributes and modifiers are in the current scope
     let path = this.classifyTag(tagHead, rest, element.loc);
+
+    let located = element.attributes
+      .filter((a) => a.name !== '...attributes')
+      .map((a) => ({ name: a.name, loc: this.ctx.loc(a.loc) }));
+
+    assertUniqueNames(
+      located.filter(({ name }) => name[0] !== '@'),
+      (name) =>
+        `Duplicate attribute \`${name}\`. An element can only have one attribute with a given name`
+    );
+    assertUniqueNames(
+      located.filter(({ name }) => name[0] === '@'),
+      (name) => `Duplicate named argument \`${name}\`. A named argument can only be passed once`
+    );
 
     let attrs = element.attributes.filter((a) => a.name[0] !== '@').map((a) => this.attr(a));
     let args = element.attributes.filter((a) => a.name[0] === '@').map((a) => this.arg(a));
@@ -908,9 +927,12 @@ class TemplateChildren extends Children {
 }
 
 class BlockChildren extends Children {
-  assertBlock(table: BlockSymbolTable): ASTv2.Block {
+  assertBlock(table: BlockSymbolTable, path: ASTv1.CallableExpression): ASTv2.Block {
     if (isPresentArray(this.namedBlocks)) {
-      throw generateSyntaxError(`Unexpected named block nested in a normal block`, this.loc);
+      throw generateSyntaxError(
+        `Unexpected named block <:${this.namedBlocks[0].name.chars}> inside {{#${printPath(path)}}} block: named blocks must be direct children of a component invocation and cannot be nested inside other blocks`,
+        this.loc
+      );
     }
 
     return this.block.builder.block(table, this.nonBlockChildren, this.loc);
@@ -1088,5 +1110,24 @@ function printHead(node: ASTv1.PathExpression | ASTv1.CallNode): string {
     return printHead(node.path);
   } else {
     return new Printer({ entityEncoding: 'raw' }).print(node);
+  }
+}
+
+/**
+ * Attributes, component arguments and named arguments are keyed by name, so a template must
+ * not repeat one. Reports the second occurrence.
+ */
+function assertUniqueNames(
+  entries: readonly { name: string; loc: SourceSpan }[],
+  message: (name: string) => string
+): void {
+  let seen = new Set<string>();
+
+  for (let { name, loc } of entries) {
+    if (seen.has(name)) {
+      throw generateSyntaxError(message(name), loc);
+    }
+
+    seen.add(name);
   }
 }

@@ -2,11 +2,11 @@ import { A } from '@ember/array';
 import { moduleFor, AbstractTestCase, expectDeprecation, testUnless } from 'internal-test-helpers';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let EMBER_A = DEPRECATIONS.DEPRECATE_EMBER_ARRAY_A;
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: NativeArray.replace',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: NativeArray.replace',
     class extends AbstractTestCase {
       [`${testUnless(EMBER_A.isRemoved)} @test raises assertion if third argument is not an array`]() {
         expectDeprecation(/`A` from `@ember\/array` is deprecated/, EMBER_A.isEnabled);

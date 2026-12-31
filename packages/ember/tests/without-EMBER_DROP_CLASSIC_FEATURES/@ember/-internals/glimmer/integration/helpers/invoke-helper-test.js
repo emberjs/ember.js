@@ -12,9 +12,9 @@ import { getValue } from '@glimmer/validator';
 import { destroy, isDestroyed, registerDestructor } from '@glimmer/destroyable';
 import { invokeHelper } from '@ember/helper';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Helpers test: invokeHelper',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Helpers test: invokeHelper',
     class extends RenderingTestCase {
       '@test it works with a component'() {
         class PlusOneHelper extends Helper {
@@ -481,7 +481,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   setHelperManager((owner) => new TestHelperManager(owner), TestHelper);
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Helpers test: invokeHelper with custom helper managers',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Helpers test: invokeHelper with custom helper managers',
     class extends RenderingTestCase {
       '@test it works with custom helper managers'() {
         class PlusOneHelper extends TestHelper {

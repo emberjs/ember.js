@@ -11,9 +11,9 @@ import { getOwner } from '@ember/owner';
 import Service, { service } from '@ember/service';
 import { precompileTemplate } from '@ember/template-compilation';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   module(
-    'without EMBER_DROP_CLASSIC_FEATURES: {{mount}} with an engine that uses the strict resolver',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: {{mount}} with an engine that uses the strict resolver',
     function (hooks) {
       setupRenderingTest(hooks);
 
@@ -107,7 +107,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   module(
-    "without EMBER_DROP_CLASSIC_FEATURES: {{mount}} with an engine from the application's modules",
+    "without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: {{mount}} with an engine from the application's modules",
     function (hooks) {
       let app;
       let instance;

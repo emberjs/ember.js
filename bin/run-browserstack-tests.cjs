@@ -1,10 +1,10 @@
 /* eslint-disable no-console */
 
-const chalk = require('chalk');
+const { styleText } = require('node:util');
 
 async function run(command, args = []) {
   const { execa } = await import('execa');
-  console.log(chalk.dim('$ ' + command + ' ' + args.join(' ')));
+  console.log(styleText('dim', '$ ' + command + ' ' + args.join(' ')));
 
   return execa(command, args, { stdout: 'inherit', stderr: 'inherit' });
 }
@@ -32,7 +32,7 @@ async function run(command, args = []) {
       try {
         await run('testem', testemArgs);
       } catch (e) {
-        console.log(chalk.yellow(`testem ci failed (${e.shortMessage}); retrying once.`));
+        console.log(styleText('yellow', `testem ci failed (${e.shortMessage}); retrying once.`));
         await run('testem', testemArgs);
       }
 

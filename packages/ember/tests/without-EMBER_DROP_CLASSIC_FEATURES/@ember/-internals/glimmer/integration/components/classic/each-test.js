@@ -11,10 +11,10 @@ import { setComponentTemplate } from '@glimmer/manager';
 import { Component as EmberComponent } from '../../../../../../../../../@ember/-internals/glimmer/tests/utils/helpers';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   if (!DEPRECATIONS.DEPRECATE_EMBER_COMPONENT.isRemoved) {
     moduleFor(
-      'without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each}} with native arrays (classic component)',
+      'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each}} with native arrays (classic component)',
       class extends RenderingTestCase {
         makeList(items) {
           this.list = items;

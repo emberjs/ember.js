@@ -1,12 +1,6 @@
-import {
-  moduleFor,
-  ApplicationTestCase,
-  expectClassicComponentDeprecation,
-  testUnless,
-} from 'internal-test-helpers';
-import { DEPRECATIONS } from '@ember/-internals/deprecations';
+import { moduleFor, ApplicationTestCase } from 'internal-test-helpers';
 
-import Component from '@ember/component';
+import Component from '@glimmer/component';
 import templateOnly from '@ember/component/template-only';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
@@ -42,16 +36,12 @@ moduleFor(
       });
     }
 
-    [`${testUnless(DEPRECATIONS.DEPRECATE_EMBER_COMPONENT.isRemoved)} @test {{outlet}} in a classic component renders the child route`]() {
-      expectClassicComponentDeprecation();
-
+    ['@test {{outlet}} in a Glimmer component renders the child route']() {
       this.add(
         'component:layout-wrapper',
         setComponentTemplate(
           precompileTemplate('<main class="wrapper">{{outlet}}</main>'),
-          class extends Component {
-            tagName = '';
-          }
+          class extends Component {}
         )
       );
       this.add('template:application', precompileTemplate('{{layout-wrapper}}'));

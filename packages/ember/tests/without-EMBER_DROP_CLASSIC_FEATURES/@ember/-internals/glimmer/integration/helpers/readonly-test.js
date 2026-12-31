@@ -4,9 +4,9 @@ import { setComponentTemplate } from '@glimmer/manager';
 import { set } from '@ember/object';
 import Component from '@glimmer/component';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Helpers test: {{readonly}}',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Helpers test: {{readonly}}',
     class extends RenderingTestCase {
       '@test updating a {{readonly}} property from above works'() {
         this.owner.register(

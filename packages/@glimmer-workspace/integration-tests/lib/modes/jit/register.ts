@@ -1,5 +1,5 @@
 import { dasherize } from '@ember/-internals/string';
-import Component from '@ember/component';
+import type Component from '@ember/component';
 import GlimmerComponent from '@glimmer/component';
 import type { Nullable, TemplateFactory } from '@glimmer/interfaces';
 import { setComponentTemplate } from '@glimmer/manager';
@@ -65,7 +65,7 @@ export function registerClassicComponent(
   owner: TestOwner,
   name: string,
   layoutSource: string,
-  Class: typeof Component = Component
+  Class: typeof Component
 ): void {
   registerSomeComponent(owner, name, createTemplate(layoutSource), class extends Class {});
 }

@@ -4,7 +4,7 @@ import { set } from '@ember/object';
 import { precompileTemplate } from '@ember/template-compilation';
 import { QueryParamTestCase, moduleFor, runLoopSettled } from 'internal-test-helpers';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   class ModelDependentQPTestCase extends QueryParamTestCase {
     boot() {
       this.setupApplication();
@@ -21,7 +21,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Query Params - model-dependent state',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Query Params - model-dependent state',
     class extends ModelDependentQPTestCase {
       setupApplication() {
         this.router.map(function () {
@@ -375,7 +375,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Query Params - model-dependent state (nested)',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Query Params - model-dependent state (nested)',
     class extends ModelDependentQPTestCase {
       setupApplication() {
         this.router.map(function () {
@@ -731,7 +731,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Query Params - model-dependent state (nested & more than 1 dynamic segment)',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Query Params - model-dependent state (nested & more than 1 dynamic segment)',
     class extends ModelDependentQPTestCase {
       setupApplication() {
         this.router.map(function () {

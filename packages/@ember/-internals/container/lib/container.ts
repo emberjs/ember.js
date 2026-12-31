@@ -420,13 +420,13 @@ function instantiateFactory(
 }
 
 /**
-  The plain framework classes of the `EMBER_DROP_CLASSIC_FEATURES` build,
+  The plain framework classes of the `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES` build,
   such as `Service`, have no `destroy` method.
 */
 function destroyInstance(value: object): void {
   if (typeof (value as { destroy?: unknown }).destroy === 'function') {
     (value as { destroy(): void }).destroy();
-  } else if (import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+  } else if (import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
     destroy(value);
   }
 }

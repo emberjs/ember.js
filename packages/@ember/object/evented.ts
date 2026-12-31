@@ -191,7 +191,7 @@ const Evented = InternalMixin.create({
 });
 
 const ExportedEvented = (
-  import.meta.env?.EMBER_DROP_CLASSIC_FEATURES ? undefined : Evented
+  import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES ? undefined : Evented
 ) as typeof Evented;
 type ExportedEvented = Evented;
 

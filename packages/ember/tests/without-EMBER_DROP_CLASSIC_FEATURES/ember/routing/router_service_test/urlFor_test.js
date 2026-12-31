@@ -3,7 +3,7 @@ import Route from '@ember/routing/route';
 import { get } from '@ember/object';
 import { RouterTestCase, moduleFor } from 'internal-test-helpers';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   function setupController(app, name) {
     let controllerName = `${name}Controller`;
 
@@ -17,7 +17,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Router Service - urlFor',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Router Service - urlFor',
     class extends RouterTestCase {
       ['@test RouterService#urlFor returns URL for simple route'](assert) {
         assert.expect(1);

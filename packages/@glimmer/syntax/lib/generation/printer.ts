@@ -1,6 +1,6 @@
 import type * as ASTv1 from '../v1/api';
 
-import { escapeAttrValue, escapeText, sortByLoc } from './util';
+import { escapeAttrValue, escapeText, printPathSegment, sortByLoc } from './util';
 
 export const voidMap = new Set([
   'area',
@@ -57,6 +57,34 @@ export interface PrinterOptions {
  */
 export function isVoidTag(tag: string): boolean {
   return voidMap.has(tag.toLowerCase()) && tag[0]?.toLowerCase() === tag[0];
+}
+
+/**
+ * Glimmer joins a slash path such as `namespace/foo` into one head name.
+ */
+function printVarHead(name: string): string {
+  for (let piece of name.split('/')) {
+    if (printPathSegment(piece) !== piece) {
+      return printPathSegment(name);
+    }
+  }
+
+  return name;
+}
+
+function opensCurlies(node: ASTv1.Node): boolean {
+  return (
+    node.type === 'MustacheStatement' ||
+    node.type === 'BlockStatement' ||
+    node.type === 'MustacheCommentStatement'
+  );
+}
+
+/**
+ * A comment ends at its first `}}`, so a `}` after it is text.
+ */
+function closesCurlies(node: ASTv1.Node): boolean {
+  return node.type === 'MustacheStatement' || node.type === 'BlockStatement';
 }
 
 export default class Printer {
@@ -226,11 +254,52 @@ export default class Printer {
       return;
     }
 
-    this.TopLevelStatements(block.body);
+    this.siblings(block.body, true);
   }
 
   TopLevelStatements(statements: ASTv1.TopLevelStatement[]): void {
-    statements.forEach((statement) => this.TopLevelStatement(statement));
+    this.siblings(statements, false);
+  }
+
+  /**
+   * Text next to curlies needs escapes.
+   * The neighbors in the list say which ones.
+   *
+   * @param inCurlies the list is a block body: `}}` is before it and `{{` is after it
+   */
+  private siblings(nodes: ASTv1.Node[], inCurlies: boolean, isInAttr?: '"'): void {
+    let afterCurlies = inCurlies;
+
+    for (let i = 0; i < nodes.length; i++) {
+      let node = nodes[i] as ASTv1.Node;
+
+      if (node.type !== 'TextNode') {
+        this.Node(node);
+        afterCurlies = closesCurlies(node);
+        continue;
+      }
+
+      if (this.handledByOverride(node)) {
+        afterCurlies = false;
+        continue;
+      }
+
+      let chars = node.chars;
+
+      /**
+       * Adjacent text prints as one text.
+       * An override gets each node, so it stops the join.
+       */
+      while (this.options.override === undefined && nodes[i + 1]?.type === 'TextNode') {
+        chars += (nodes[++i] as ASTv1.TextNode).chars;
+      }
+
+      let next = nodes[i + 1];
+      let beforeCurlies = next === undefined ? inCurlies : opensCurlies(next);
+
+      this.writeText(this.escapeChars(chars, isInAttr), afterCurlies, beforeCurlies);
+      afterCurlies = afterCurlies && chars === '';
+    }
   }
 
   ElementNode(el: ASTv1.ElementNode): void {
@@ -314,16 +383,46 @@ export default class Printer {
       return;
     }
 
+    this.writeText(this.escapeChars(text.chars, isInAttr), false, false);
+  }
+
+  private escapeChars(chars: string, isInAttr?: "'" | '"'): string {
     if (this.options.entityEncoding === 'raw') {
-      if (isInAttr && text.chars.includes(isInAttr)) {
-        this.buffer += escapeAttrValue(text.chars);
+      return isInAttr && chars.includes(isInAttr) ? escapeAttrValue(chars) : chars;
+    }
+
+    return isInAttr ? escapeAttrValue(chars) : escapeText(chars);
+  }
+
+  /**
+   * Handlebars reads `\{{` as text, and `\\{{` as `\` and a mustache.
+   * A `\` anywhere else is text.
+   * The entities cover text that has no Handlebars form.
+   *
+   * @param afterCurlies `}}` is right before the text, so a `}` would join it
+   * @param beforeCurlies `{{` is right after the text, so a `\` or `{` would join it
+   */
+  private writeText(chars: string, afterCurlies: boolean, beforeCurlies: boolean): void {
+    if (afterCurlies && chars.startsWith('}')) {
+      chars = `&#125;${chars.slice(1)}`;
+    }
+
+    let pieces = chars.split('{{');
+    let last = pieces.length - 1;
+
+    for (let i = 0; i <= last; i++) {
+      let piece = pieces[i] as string;
+
+      if (i < last) {
+        /** `\{{` is text, but `\\{{` is not. */
+        this.buffer += piece.endsWith('\\') ? `${piece.slice(0, -1)}&#92;\\{{` : `${piece}\\{{`;
+      } else if (beforeCurlies && piece.endsWith('\\')) {
+        this.buffer += `${piece}\\`;
+      } else if (beforeCurlies && piece.endsWith('{')) {
+        this.buffer += `${piece.slice(0, -1)}&#123;`;
       } else {
-        this.buffer += text.chars;
+        this.buffer += piece;
       }
-    } else if (isInAttr) {
-      this.buffer += escapeAttrValue(text.chars);
-    } else {
-      this.buffer += escapeText(text.chars);
     }
   }
 
@@ -403,13 +502,7 @@ export default class Printer {
     }
 
     this.buffer += '"';
-    concat.parts.forEach((part) => {
-      if (part.type === 'TextNode') {
-        this.TextNode(part, '"');
-      } else {
-        this.Node(part);
-      }
-    });
+    this.siblings(concat.parts, false, '"');
     this.buffer += '"';
   }
 
@@ -446,7 +539,30 @@ export default class Printer {
       return;
     }
 
-    this.buffer += path.original;
+    let { tail } = path;
+    let head = path.head as ASTv1.PathHead | undefined;
+
+    /** A node that was not made by the builders has no `head`. */
+    if (head === undefined) {
+      this.buffer += path.original;
+      return;
+    }
+
+    switch (head.type) {
+      case 'ThisHead':
+        this.buffer += 'this';
+        break;
+      case 'AtHead':
+        this.buffer += `@${printPathSegment(head.name.slice(1))}`;
+        break;
+      case 'VarHead':
+        this.buffer += printVarHead(head.name);
+        break;
+    }
+
+    for (let segment of tail) {
+      this.buffer += `.${printPathSegment(segment)}`;
+    }
   }
 
   SubExpression(sexp: ASTv1.SubExpression): void {
@@ -498,7 +614,9 @@ export default class Printer {
       return;
     }
 
-    this.buffer += JSON.stringify(str.value);
+    // Handlebars string literals only unescape `\"`, so other characters
+    // (backslashes, newlines) must be written as-is to keep their value.
+    this.buffer += `"${str.value.replace(/"/g, '\\"')}"`;
   }
 
   BooleanLiteral(bool: ASTv1.BooleanLiteral): void {

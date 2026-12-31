@@ -1,7 +1,7 @@
 import EmberObject, { get, set } from '@ember/object';
 import { moduleFor, AbstractTestCase } from 'internal-test-helpers';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   /*
   NOTE: This test is adapted from the 1.x series of unit tests.  The tests
   are the same except for places where we intend to break the API we instead
@@ -27,7 +27,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   let obj, obj1; // global variables
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: A new EmberObject instance',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: A new EmberObject instance',
     class extends AbstractTestCase {
       beforeEach() {
         obj = EmberObject.create({
@@ -69,7 +69,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: EmberObject superclass and subclasses',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: EmberObject superclass and subclasses',
     class extends AbstractTestCase {
       beforeEach() {
         obj = class extends EmberObject {

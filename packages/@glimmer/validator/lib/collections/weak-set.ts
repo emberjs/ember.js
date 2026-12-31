@@ -14,7 +14,7 @@ import { consumeKeyTag, deleteKeyTag, dirtyKeyTag } from './key-tags';
  *
  */
 export function trackedWeakSet<Value extends WeakKey>(
-  data?: Value[],
+  data?: readonly Value[],
   options?: { equals?: (a: Value, b: Value) => boolean; description?: string }
 ): WeakSet<Value> {
   const equals = options?.equals ?? Object.is;

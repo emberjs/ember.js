@@ -929,6 +929,37 @@ moduleFor(
           assert.equal(childcount, 2);
         });
     }
+
+    async ['@test Refreshing a route that is not active does nothing'](assert) {
+      this.router.map(function () {
+        this.route('visited');
+        this.route('never-visited');
+        this.route('current');
+      });
+
+      for (let name of ['application', 'visited', 'never-visited', 'current']) {
+        this.add(
+          `route:${name}`,
+          class extends Route {
+            model() {
+              assert.step(name);
+            }
+          }
+        );
+      }
+
+      await this.visit('/visited');
+      await this.visit('/current');
+      assert.verifySteps(['application', 'visited', 'current']);
+
+      for (let name of ['visited', 'never-visited']) {
+        let route = this.applicationInstance.lookup(`route:${name}`);
+        await run(() => route.refresh());
+
+        assert.verifySteps([], `refreshing ${name} loads nothing`);
+        assert.equal(this.currentURL, '/current');
+      }
+    }
   }
 );
 

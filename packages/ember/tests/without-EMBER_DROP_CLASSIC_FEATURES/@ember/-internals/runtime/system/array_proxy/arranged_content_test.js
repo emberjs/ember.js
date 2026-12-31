@@ -6,7 +6,7 @@ import { A as emberA } from '@ember/array';
 import { moduleFor, AbstractTestCase, expectDeprecation, testUnless } from 'internal-test-helpers';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let { DEPRECATE_ARRAY_PROXY, DEPRECATE_EMBER_ARRAY_A } = DEPRECATIONS;
   let REMOVED = DEPRECATE_ARRAY_PROXY.isRemoved || DEPRECATE_EMBER_ARRAY_A.isRemoved;
   let ENABLED = DEPRECATE_ARRAY_PROXY.isEnabled || DEPRECATE_EMBER_ARRAY_A.isEnabled;
@@ -15,7 +15,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   let array;
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: ArrayProxy - arrangedContent',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: ArrayProxy - arrangedContent',
     class extends AbstractTestCase {
       beforeEach() {
         expectDeprecation(DEPRECATION, ENABLED);
@@ -129,7 +129,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: ArrayProxy - arrangedContent matching content',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: ArrayProxy - arrangedContent matching content',
     class extends AbstractTestCase {
       beforeEach() {
         expectDeprecation(DEPRECATION, ENABLED);
@@ -170,7 +170,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: ArrayProxy - arrangedContent with transforms',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: ArrayProxy - arrangedContent with transforms',
     class extends AbstractTestCase {
       beforeEach() {
         expectDeprecation(DEPRECATION, ENABLED);
@@ -270,7 +270,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: ArrayProxy - with transforms',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: ArrayProxy - with transforms',
     class extends AbstractTestCase {
       beforeEach() {
         expectDeprecation(DEPRECATION, ENABLED);

@@ -6,12 +6,12 @@ import EmberObject from '@ember/object';
 import Namespace from '@ember/application/namespace';
 import { moduleFor, AbstractTestCase } from 'internal-test-helpers';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let originalLookup = context.lookup;
   let lookup;
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Namespace',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Namespace',
     class extends AbstractTestCase {
       beforeEach() {
         setNamespaceSearchDisabled(false);

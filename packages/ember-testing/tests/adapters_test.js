@@ -65,23 +65,22 @@ moduleFor(
   'ember-testing Adapters',
   class extends AdapterSetupAndTearDown {
     ['@test Setting a test adapter manually'](assert) {
-      assert.expect(1);
-      let CustomAdapter;
-
-      CustomAdapter = class extends Adapter {
+      class CustomAdapter extends Adapter {
         asyncStart() {
-          assert.ok(true, 'Correct adapter was used');
+          assert.step('asyncStart');
         }
-      };
+      }
 
       run(function () {
         App = EmberApplication.create({
           Resolver: ModuleBasedTestResolver,
         });
-        setAdapter(CustomAdapter.create());
+        setAdapter(new CustomAdapter());
       });
 
       getAdapter().asyncStart();
+
+      assert.verifySteps(['asyncStart']);
     }
 
     ['@test With adapter set, errors in synchronous Ember.run are bubbled out'](assert) {

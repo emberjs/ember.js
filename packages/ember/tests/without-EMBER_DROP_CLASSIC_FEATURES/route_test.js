@@ -12,12 +12,12 @@ import {
 } from 'internal-test-helpers';
 
 /*
-  The classic `Route` API, which the `EMBER_DROP_CLASSIC_FEATURES` build flag
+  The classic `Route` API, which the `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES` build flag
   removes. These tests run only in builds without the flag.
 */
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Route',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Route',
     class extends AbstractTestCase {
       ['@test Route extends EmberObject'](assert) {
         let owner = buildOwner();
@@ -113,7 +113,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Route in an application',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Route in an application',
     class extends ApplicationTestCase {
       async ['@test init runs and _super reaches the hooks of Route'](assert) {
         this.router.map(function () {

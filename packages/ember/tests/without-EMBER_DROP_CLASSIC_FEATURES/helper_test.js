@@ -5,12 +5,12 @@ import { getOwner } from '@ember/owner';
 import { RenderingTestCase, moduleFor, runTask } from 'internal-test-helpers';
 
 /*
-  The classic `Helper` API, which the `EMBER_DROP_CLASSIC_FEATURES` build
+  The classic `Helper` API, which the `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES` build
   flag removes. These tests run only in builds without the flag.
 */
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Helper',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Helper',
     class extends RenderingTestCase {
       ['@test Helper extends EmberObject'](assert) {
         let instance;

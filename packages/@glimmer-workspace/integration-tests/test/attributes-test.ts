@@ -545,6 +545,91 @@ export class AttributesTests extends RenderTest {
   }
 
   @test
+  'prefix attribute renders, updates, and removes properly'() {
+    this.render('<div prefix={{this.foo}}></div>', { foo: 'og: https://ogp.me/ns#' });
+    this.assertHTML('<div prefix="og: https://ogp.me/ns#"></div>');
+    this.assert.strictEqual(this.readDOMAttr('prefix'), 'og: https://ogp.me/ns#');
+    this.assertStableRerender();
+
+    this.rerender({ foo: 'dc: http://purl.org/dc/terms/' });
+    this.assertHTML('<div prefix="dc: http://purl.org/dc/terms/"></div>');
+    this.assert.strictEqual(this.readDOMAttr('prefix'), 'dc: http://purl.org/dc/terms/');
+    this.assertStableNodes();
+
+    this.rerender({ foo: null });
+    this.assertHTML('<div></div>');
+    this.assert.strictEqual(this.readDOMAttr('prefix'), null);
+    this.assertStableNodes();
+
+    this.rerender({ foo: 'og: https://ogp.me/ns#' });
+    this.assertHTML('<div prefix="og: https://ogp.me/ns#"></div>');
+    this.assertStableNodes();
+
+    this.rerender({ foo: undefined });
+    this.assertHTML('<div></div>');
+    this.assertStableNodes();
+  }
+
+  @test
+  'prefix attribute works case-insensitively on any element'() {
+    this.render('<span PREFIX={{this.foo}}></span>', { foo: 'og: https://ogp.me/ns#' });
+    this.assertHTML('<span prefix="og: https://ogp.me/ns#"></span>');
+    this.assert.strictEqual(this.readDOMAttr('PREFIX'), 'og: https://ogp.me/ns#');
+    this.assertStableRerender();
+
+    this.rerender({ foo: 'foaf: http://xmlns.com/foaf/0.1/' });
+    this.assertHTML('<span prefix="foaf: http://xmlns.com/foaf/0.1/"></span>');
+    this.assertStableNodes();
+  }
+
+  @test
+  'autocorrect attribute renders, updates, and removes properly on textarea'() {
+    this.render('<textarea autocorrect={{this.foo}}></textarea>', { foo: 'off' });
+    this.assertHTML('<textarea autocorrect="off"></textarea>');
+    this.assert.strictEqual(this.readDOMAttr('autocorrect'), 'off');
+    this.assertStableRerender();
+
+    this.rerender({ foo: 'on' });
+    this.assertHTML('<textarea autocorrect="on"></textarea>');
+    this.assert.strictEqual(this.readDOMAttr('autocorrect'), 'on');
+    this.assertStableNodes();
+
+    this.rerender({ foo: null });
+    this.assertHTML('<textarea></textarea>');
+    this.assert.strictEqual(this.readDOMAttr('autocorrect'), null);
+    this.assertStableNodes();
+
+    this.rerender({ foo: 'off' });
+    this.assertHTML('<textarea autocorrect="off"></textarea>');
+    this.assertStableNodes();
+
+    this.rerender({ foo: undefined });
+    this.assertHTML('<textarea></textarea>');
+    this.assert.strictEqual(this.readDOMAttr('autocorrect'), null);
+    this.assertStableNodes();
+  }
+
+  @test
+  'autocorrect attribute renders on contenteditable div'() {
+    this.render('<div contenteditable="true" autocorrect={{this.foo}}></div>', { foo: 'off' });
+    this.assertHTML('<div contenteditable="true" autocorrect="off"></div>');
+    this.assert.strictEqual(this.readDOMAttr('autocorrect'), 'off');
+    this.assertStableRerender();
+  }
+
+  @test
+  'autocorrect attribute works case-insensitively on any element'() {
+    this.render('<div AUTOCORRECT={{this.foo}}></div>', { foo: 'off' });
+    this.assertHTML('<div autocorrect="off"></div>');
+    this.assert.strictEqual(this.readDOMAttr('AUTOCORRECT'), 'off');
+    this.assertStableRerender();
+
+    this.rerender({ foo: 'on' });
+    this.assertHTML('<div autocorrect="on"></div>');
+    this.assertStableNodes();
+  }
+
+  @test
   'normalizes lowercase dynamic properties correctly'() {
     this.render('<div tiTle={{this.foo}} />', { foo: 'bar' });
     this.assertHTML('<div title="bar" />');
@@ -592,6 +677,149 @@ export class AttributesTests extends RenderTest {
 
     this.rerender({ foo: 'http://foo.bar' });
     this.assert.strictEqual(this.readDOMAttr('xlink:href', anchor), 'http://foo.bar');
+  }
+
+  @test
+  'math element [href] marks javascript: protocol as unsafe'() {
+    this.render('<math><mtext href={{this.foo}}>x</mtext></math>', { foo: 'javascript:foo()' });
+    let mtext = (this.element.firstChild as SimpleElement).firstChild as SimpleElement;
+    this.assert.strictEqual(this.readDOMAttr('href', mtext), 'unsafe:javascript:foo()');
+
+    this.rerender({ foo: 'http://foo.bar' });
+    this.assert.strictEqual(this.readDOMAttr('href', mtext), 'http://foo.bar');
+
+    this.rerender({ foo: 'javascript:foo()' });
+    this.assert.strictEqual(this.readDOMAttr('href', mtext), 'unsafe:javascript:foo()');
+  }
+
+  @test
+  'math element [xlink:href] marks javascript: protocol as unsafe'() {
+    this.render('<math><mrow xlink:href={{this.foo}}></mrow></math>', { foo: 'javascript:foo()' });
+    let mrow = (this.element.firstChild as SimpleElement).firstChild as SimpleElement;
+    this.assert.strictEqual(this.readDOMAttr('xlink:href', mrow), 'unsafe:javascript:foo()');
+
+    this.rerender({ foo: 'http://foo.bar' });
+    this.assert.strictEqual(this.readDOMAttr('xlink:href', mrow), 'http://foo.bar');
+  }
+
+  @test
+  'svg animate[to] and animate[from] mark javascript: protocol as unsafe'() {
+    this.render(
+      '<svg><a><animate attributeName="href" from={{this.foo}} to={{this.foo}} /></a></svg>',
+      { foo: 'javascript:foo()' }
+    );
+    let animate = ((this.element.firstChild as SimpleElement).firstChild as SimpleElement)
+      .firstChild as SimpleElement;
+    this.assert.strictEqual(this.readDOMAttr('to', animate), 'unsafe:javascript:foo()');
+    this.assert.strictEqual(this.readDOMAttr('from', animate), 'unsafe:javascript:foo()');
+
+    this.rerender({ foo: 'http://foo.bar' });
+    this.assert.strictEqual(this.readDOMAttr('to', animate), 'http://foo.bar');
+    this.assert.strictEqual(this.readDOMAttr('from', animate), 'http://foo.bar');
+  }
+
+  @test
+  'svg set[to] marks javascript: protocol as unsafe'() {
+    this.render('<svg><a><set attributeName="href" to={{this.foo}} /></a></svg>', {
+      foo: 'javascript:foo()',
+    });
+    let set = ((this.element.firstChild as SimpleElement).firstChild as SimpleElement)
+      .firstChild as SimpleElement;
+    this.assert.strictEqual(this.readDOMAttr('to', set), 'unsafe:javascript:foo()');
+
+    this.rerender({ foo: 'http://foo.bar' });
+    this.assert.strictEqual(this.readDOMAttr('to', set), 'http://foo.bar');
+
+    this.rerender({ foo: 'javascript:foo()' });
+    this.assert.strictEqual(this.readDOMAttr('to', set), 'unsafe:javascript:foo()');
+  }
+
+  @test
+  'set[to] outside svg is not sanitized'() {
+    this.render('<set attributeName="href" to={{this.foo}} />', { foo: 'javascript:foo()' });
+    this.assert.strictEqual(this.readDOMAttr('to'), 'javascript:foo()');
+  }
+
+  @test
+  'mtext[href] outside math is not sanitized'() {
+    this.render('<mtext href={{this.foo}}>x</mtext>', { foo: 'javascript:foo()' });
+    this.assert.strictEqual(this.readDOMAttr('href'), 'javascript:foo()');
+  }
+
+  @test
+  'svg animate[values] marks each javascript: item as unsafe'() {
+    this.render('<svg><a><animate attributeName="href" values={{this.foo}} /></a></svg>', {
+      foo: '#top;javascript:foo()',
+    });
+    let animate = ((this.element.firstChild as SimpleElement).firstChild as SimpleElement)
+      .firstChild as SimpleElement;
+    this.assert.strictEqual(this.readDOMAttr('values', animate), '#top;unsafe:javascript:foo()');
+
+    this.rerender({ foo: '#top; javascript:foo()' });
+    this.assert.strictEqual(this.readDOMAttr('values', animate), '#top;unsafe: javascript:foo()');
+
+    this.rerender({ foo: '#top;#bottom' });
+    this.assert.strictEqual(this.readDOMAttr('values', animate), '#top;#bottom');
+  }
+
+  @test
+  'svg animate[values] leaves values that are not urls alone'() {
+    this.render('<svg><circle><animate attributeName="r" values={{this.foo}} /></circle></svg>', {
+      foo: '0;10;0',
+    });
+    let animate = ((this.element.firstChild as SimpleElement).firstChild as SimpleElement)
+      .firstChild as SimpleElement;
+    this.assert.strictEqual(this.readDOMAttr('values', animate), '0;10;0');
+  }
+
+  @test
+  'sanitized properties are removed when set to false'() {
+    this.render(
+      '<a href={{this.url}}></a><img src={{this.url}} /><form action={{this.url}}></form>',
+      { url: false }
+    );
+    this.assertHTML('<a></a><img /><form></form>');
+    this.assertStableRerender();
+
+    this.rerender({ url: '/a' });
+    this.assertHTML('<a href="/a"></a><img src="/a" /><form action="/a"></form>');
+    this.assertStableNodes();
+
+    this.rerender({ url: false });
+    this.assertHTML('<a></a><img /><form></form>');
+    this.assertStableNodes();
+  }
+
+  @test
+  'sanitized attributes are removed when set to false'() {
+    this.render(
+      '<svg><a href={{this.foo}}><set attributeName="href" to={{this.foo}} /></a></svg><math><mtext href={{this.foo}}>x</mtext></math>',
+      { foo: false }
+    );
+    let [svg, math] = [this.element.firstChild, this.element.lastChild] as SimpleElement[];
+    let a = svg!.firstChild as SimpleElement;
+    let set = a.firstChild as SimpleElement;
+    let mtext = math!.firstChild as SimpleElement;
+
+    let assertValue = (expected: string | null) => {
+      this.assert.strictEqual(this.readDOMAttr('href', a), expected, 'svg a[href]');
+      this.assert.strictEqual(this.readDOMAttr('to', set), expected, 'svg set[to]');
+      this.assert.strictEqual(this.readDOMAttr('href', mtext), expected, 'mtext[href]');
+    };
+
+    assertValue(null);
+
+    this.rerender({ foo: 'javascript:foo()' });
+    assertValue('unsafe:javascript:foo()');
+
+    this.rerender({ foo: false });
+    assertValue(null);
+
+    this.rerender({ foo: true });
+    assertValue('');
+
+    this.rerender({ foo: { toHTML: () => 'javascript:foo()' } });
+    assertValue('javascript:foo()');
   }
 
   @test

@@ -11,9 +11,9 @@ import { get, set } from '@ember/object';
 import { trackedArray } from '@ember/reactive/collections';
 import ObjectProxy from '@ember/object/proxy';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#let as}}',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#let as}}',
     class extends RenderingTestCase {
       templateFor({ cond, truthy, falsy }) {
         return `{{#let ${cond} as |test|}}${truthy}{{else}}${falsy}{{/let}}`;
@@ -224,7 +224,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Syntax test: Multiple {{#let as}} helpers',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: Multiple {{#let as}} helpers',
     class extends RenderingTestCase {
       ['@test re-using the same variable with different {{#let}} blocks does not override each other']() {
         this.render(

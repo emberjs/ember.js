@@ -5,7 +5,7 @@ import EmberObject, { defineProperty, get, set, computed, observer } from '@embe
 import { moduleFor, AbstractTestCase, expectDeprecation, testUnless } from 'internal-test-helpers';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let EMBER_A = DEPRECATIONS.DEPRECATE_EMBER_ARRAY_A;
 
   function K() {
@@ -19,7 +19,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: EmberObject computed property',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: EmberObject computed property',
     class extends AbstractTestCase {
       ['@test computed property on instance'](assert) {
         let MyClass = class extends EmberObject {

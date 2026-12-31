@@ -16,7 +16,7 @@ import { getOwner } from '@ember/owner';
 import Engine from '@ember/engine';
 import { defer, reject, resolve } from 'rsvp';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let ContextOutlet = setComponentTemplate(
     precompileTemplate('<@Component @context={{@context}} @outlet={{@outlet}} />', {
       strictMode: true,
@@ -96,7 +96,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Route manager - integration',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Route manager - integration',
     class extends ApplicationTestCase {
       constructor() {
         super(...arguments);
@@ -143,7 +143,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Route manager - getDestroyable wiring',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Route manager - getDestroyable wiring',
     class extends ApplicationTestCase {
       constructor() {
         super(...arguments);
@@ -194,7 +194,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Route manager - wrapper-less rendering',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Route manager - wrapper-less rendering',
     class extends ApplicationTestCase {
       constructor() {
         super(...arguments);
@@ -268,7 +268,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Route manager - manager-provided outlet',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Route manager - manager-provided outlet',
     class extends ApplicationTestCase {
       constructor() {
         super(...arguments);
@@ -341,7 +341,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Route manager - outlet composition',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Route manager - outlet composition',
     class extends ApplicationTestCase {
       constructor() {
         super(...arguments);
@@ -439,7 +439,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Route manager - nested dynamic params with a normalizing resolver',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Route manager - nested dynamic params with a normalizing resolver',
     class extends ApplicationTestCase {
       get applicationOptions() {
         return Object.assign(super.applicationOptions, {
@@ -498,7 +498,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   // willExit -> exit -> didExit on the way out, plus the context-update and
   // enter-gates-didEnter guarantees.
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Route manager - lifecycle ordering',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Route manager - lifecycle ordering',
     class extends ApplicationTestCase {
       constructor() {
         super(...arguments);
@@ -624,7 +624,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   // (getContext), serializes URLs (serializeContext), runs redirects, and
   // surfaces metadata (getRouteInfoMetadata) through the manager boundary.
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Route manager - classic interop surface',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Route manager - classic interop surface',
     class extends ApplicationTestCase {
       constructor() {
         super(...arguments);
@@ -722,7 +722,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   // tracked base class, so the recording manager proves the router drives them
   // (via the intermediate transition) through the manager boundary.
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Route manager - substates',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Route manager - substates',
     class extends ApplicationTestCase {
       constructor() {
         super(...arguments);
@@ -829,7 +829,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   }
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Route manager - outlet opacity',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Route manager - outlet opacity',
     class extends ApplicationTestCase {
       constructor() {
         super(...arguments);
@@ -877,7 +877,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Route manager - module-stable wrapper across owners',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Route manager - module-stable wrapper across owners',
     class extends ApplicationTestCase {
       constructor() {
         super(...arguments);
@@ -1003,7 +1003,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   );
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Route manager - {{outlet}} under a non-classic level',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Route manager - {{outlet}} under a non-classic level',
     class extends ApplicationTestCase {
       constructor() {
         super(...arguments);

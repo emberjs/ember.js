@@ -3,7 +3,7 @@ import EmberObject from '@ember/object';
 import { moduleFor, AbstractTestCase, expectDeprecation, testUnless } from 'internal-test-helpers';
 import { DEPRECATIONS } from '@ember/-internals/deprecations';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let data = [];
   class Comp extends EmberObject {
     static compare(obj) {
@@ -14,7 +14,7 @@ if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
   let UTILS = DEPRECATIONS.DEPRECATE_EMBER_UTILS;
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Ember.compare()',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Ember.compare()',
     class extends AbstractTestCase {
       beforeEach() {
         data[0] = null;

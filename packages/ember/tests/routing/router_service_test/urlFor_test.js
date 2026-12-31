@@ -1,6 +1,5 @@
 import Controller from '@ember/controller';
 import Route from '@ember/routing/route';
-import { get } from '@ember/object';
 import { RouterTestCase, moduleFor } from 'internal-test-helpers';
 
 function setupController(app, name) {
@@ -89,7 +88,7 @@ moduleFor(
 
       return this.visit('/child/?sort=DESC').then(() => {
         let controller = this.applicationInstance.lookup('controller:parent.child');
-        assert.equal(get(controller, 'sort'), 'DESC', 'sticky is set');
+        assert.equal(controller.sort, 'DESC', 'sticky is set');
 
         let queryParams = this.buildQueryParams({ foo: 'derp' });
         let actual = this.routerService.urlFor('parent.child', queryParams);

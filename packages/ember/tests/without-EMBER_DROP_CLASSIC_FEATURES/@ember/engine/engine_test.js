@@ -11,12 +11,12 @@ import {
   verifyRegistration,
 } from 'internal-test-helpers';
 
-if (!import.meta.env?.EMBER_DROP_CLASSIC_FEATURES) {
+if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
   let engine;
   let originalLookup = context.lookup;
 
   moduleFor(
-    'without EMBER_DROP_CLASSIC_FEATURES: Engine',
+    'without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Engine',
     class extends TestCase {
       constructor() {
         super();
