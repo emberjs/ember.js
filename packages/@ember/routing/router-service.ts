@@ -468,13 +468,15 @@ class RouterService extends Service {
         true /* fromRouterService */
       );
 
-      let currentQueryParams = Object.assign({}, routerMicrolib.state!.queryParams);
+      let currentQueryParams: Record<string, unknown> = {};
       this._router._prepareQueryParams(
         targetRouteName,
         models,
         currentQueryParams,
         true /* fromRouterService */
       );
+      // These are already serialized, so they must not go through `_prepareQueryParams`.
+      Object.assign(currentQueryParams, routerMicrolib.state!.queryParams);
 
       return shallowEqual(queryParams, currentQueryParams);
     }
