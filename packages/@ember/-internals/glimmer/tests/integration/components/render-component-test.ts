@@ -557,6 +557,35 @@ moduleFor(
       await renderSettled();
     }
 
+    async '@test a root whose first render threw is released when the owner was defaulted'(
+      assert: QUnit['assert']
+    ) {
+      class Boom extends GlimmerComponent {
+        constructor(owner: Owner, args: object) {
+          super(owner, args);
+          throw new Error('boom');
+        }
+      }
+
+      let Thrower = setComponentTemplate(precompileTemplate(''), Boom);
+      let baseline = renderers.length;
+
+      for (let i = 0; i < 3; i++) {
+        assert.throws(
+          () => renderComponent(Thrower, { into: document.createElement('div') }),
+          /boom/
+        );
+        assert.strictEqual(
+          renderers.length,
+          baseline,
+          'the renderer of a failed ownerless render is deregistered'
+        );
+      }
+
+      destroy(this);
+      await renderSettled();
+    }
+
     async '@test destroying the result removes its root from a shared renderer'(
       assert: QUnit['assert']
     ) {
