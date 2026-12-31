@@ -100,7 +100,8 @@ export function requiresSanitization(
     checkDataURI(tagName, attribute) ||
     checkDataProtocol(tagName, attribute) ||
     checkMathML(namespaceURI, attribute) ||
-    checkAnimation(tagName, namespaceURI, attribute)
+    checkAnimation(tagName, namespaceURI, attribute) ||
+    checkHTMLContent(attribute)
   );
 }
 
@@ -218,6 +219,12 @@ export function sanitizeAttributeValue(
   if (value === false) return null;
 
   let str = normalizeStringValue(value);
+
+  if (checkHTMLContent(attribute)) {
+    // An `unsafe:` prefix would not neutralize markup in an HTML sink, so
+    // only SafeString values (handled above) may set these; drop the rest.
+    return '';
+  }
 
   if (checkURI(tagName, attribute) || checkMathML(element.namespaceURI, attribute)) {
     let protocol = protocolForUrl(str);
