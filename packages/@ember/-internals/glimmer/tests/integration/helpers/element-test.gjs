@@ -51,6 +51,32 @@ module('Helpers test: {{element}}', function (hooks) {
     );
   });
 
+  test('it throws when passed an invalid tag name', async function (assert) {
+    let tagName = 'not a tag';
+
+    await assert.rejects(
+      render(
+        <template>
+          {{#let (element tagName) as |Tag|}}<Tag>hello</Tag>{{/let}}
+        </template>
+      ),
+      /Invalid tagName passed to the `element` helper/
+    );
+  });
+
+  test('it throws when passed a tag name with uppercase letters', async function (assert) {
+    let tagName = 'DIV';
+
+    await assert.rejects(
+      render(
+        <template>
+          {{#let (element tagName) as |Tag|}}<Tag>hello</Tag>{{/let}}
+        </template>
+      ),
+      /Invalid tagName passed to the `element` helper/
+    );
+  });
+
   test('it throws when passed undefined', async function (assert) {
     if (!DEBUG) {
       assert.expect(0);
