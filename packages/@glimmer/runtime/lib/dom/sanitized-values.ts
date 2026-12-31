@@ -18,7 +18,10 @@ const badAttributesForMathML = ['href', 'xlink:href'];
 
 // SVG `<animate>` and `<set>` can animate an `href`, so the URL is in these values.
 const badTagsForAnimation = ['ANIMATE', 'SET'];
-const badAttributesForAnimation = ['to', 'from', 'values'];
+const badAttributesForAnimation = ['to', 'from', 'values']; 
+// These attributes/properties parse their value as HTML (`srcdoc` on an
+// iframe, `innerHTML`/`outerHTML` on any element).
+const badAttributesForHTMLContent = ['srcdoc', 'innerhtml', 'outerhtml'];
 
 // Every attribute that one of the checks below can match. Most dynamic
 // attributes are not in it, so they skip the other checks.
@@ -28,6 +31,7 @@ const sanitizedAttributes = new Set([
   ...badAttributesForDataProtocol,
   ...badAttributesForMathML,
   ...badAttributesForAnimation,
+  ...badAttributesForHTMLContent,
 ]);
 
 function has(array: Array<string>, item: string): boolean {
@@ -79,6 +83,10 @@ function checkAnimation(
     has(badTagsForAnimation, tagName.toUpperCase()) &&
     has(badAttributesForAnimation, attribute.toLowerCase())
   );
+}
+
+function checkHTMLContent(attribute: string): boolean {
+  return has(badAttributesForHTMLContent, attribute.toLowerCase());
 }
 
 export function requiresSanitization(
