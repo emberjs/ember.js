@@ -306,6 +306,10 @@ QUnit.module('[glimmer-syntax] Code generation - source -> source', () => {
     // whitespace control
     '\n{{~var~}}  ',
     '\n{{~#foo-bar~}} {{~else if x~}} {{~else~}} {{~/foo-bar~}}  ',
+    '{{#if a}}x {{~else if b~}} y {{else}} z{{/if}}',
+    '{{#if a}}x {{~else if b}} y{{/if}}',
+    '{{#if a}}x {{else if b}} y {{~else~}} z{{/if}}',
+    '{{#if a}}x {{else if b}} y {{~else if c~}} z{{/if}}',
 
     // newlines after opening block
     '{{#each}}\n  <li> foo </li>\n{{/each}}',

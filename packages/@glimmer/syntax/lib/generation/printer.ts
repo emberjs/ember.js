@@ -454,7 +454,7 @@ export default class Printer {
     }
 
     if (block.chained) {
-      this.buffer += block.inverseStrip.open ? '{{~' : '{{';
+      this.buffer += block.openStrip.open ? '{{~' : '{{';
       this.buffer += 'else ';
     } else {
       this.buffer += block.openStrip.open ? '{{~#' : '{{#';
@@ -467,11 +467,7 @@ export default class Printer {
       this.BlockParams(block.program.blockParams);
     }
 
-    if (block.chained) {
-      this.buffer += block.inverseStrip.close ? '~}}' : '}}';
-    } else {
-      this.buffer += block.openStrip.close ? '~}}' : '}}';
-    }
+    this.buffer += block.openStrip.close ? '~}}' : '}}';
 
     this.Block(block.program);
 
