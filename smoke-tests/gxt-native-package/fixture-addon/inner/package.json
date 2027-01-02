@@ -1,0 +1,22 @@
+{
+  "name": "gxt-native-fixture-inner-addon",
+  "version": "1.0.0",
+  "description": "A v2 addon that the fixture addon of the gxt-native package guide checks ships in its own node_modules: an app does not resolve it by name. It imports an ES module package whose dependency is a CommonJS package.",
+  "private": true,
+  "keywords": [
+    "ember-addon"
+  ],
+  "exports": {
+    ".": "./addon/index.js"
+  },
+  "files": [
+    "addon"
+  ],
+  "dependencies": {
+    "p-retry": "6.2.1"
+  },
+  "ember-addon": {
+    "version": 2,
+    "type": "addon"
+  }
+}
